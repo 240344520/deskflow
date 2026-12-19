@@ -64,12 +64,30 @@ function parse(html:string,selection=false){
   const template=document.createElement('template');
   template.innerHTML=html;
   if(selection&&!template.content.querySelector('dl[data-workbench-selection="2"]'))
-    throw Error('Chrome 书签扩展版本过旧。请重新加载「工作台 · 选择 Chrome 书签」扩展并刷新工作台，再导入。');
+    throw Error('Chrome 书签扩展版本过旧，请重新加载扩展后再导入。');
   const items:Entry[]=[];
-  for(const a of template.content.querySelectorAll('a[href]')){
-    items.push({url:a.getAttribute('href')!,title:a.textContent?.trim()||a.getAttribute('title')||a.querySelector('img')?.alt||'',
-      folder:a.getAttribute('data-workbench-folder')?.trim().slice(0,32).trim()||undefined});
-  }
+  const walk=(root:ParentNode,folder?:string)=>{
+    let nextFolder=folder;
+    for(const child of root.children){
+      const tag=child.tagName.toUpperCase();
+      if(tag==='A'&&child.hasAttribute('href')){
+        const explicit=child.getAttribute('data-workbench-folder')?.trim().slice(0,32).trim();
+        items.push({
+          url:child.getAttribute('href')!,
+          title:child.textContent?.trim()||child.getAttribute('title')||child.querySelector('img')?.alt||'',
+          folder:explicit||folder||undefined,
+        });
+      }else if(tag==='H3'){
+        const label=child.textContent?.trim().slice(0,32).trim();
+        if(label&&!/^(书签栏|Bookmarks Bar|Bookmarks Toolbar|收藏夹栏|Other Bookmarks|其他书签)$/i.test(label))nextFolder=label;
+      }else if(tag==='DL'){
+        walk(child,nextFolder);
+      }else{
+        walk(child,folder);
+      }
+    }
+  };
+  walk(template.content);
   return items;
 }
 export function dropped(data:DataTransfer):Source{
@@ -166,7 +184,7 @@ export function BookmarkEditor({bookmark,groups,currentGroup,fallbackIcon,view,c
     <label>描述<input name="description" defaultValue={bookmark.description??''} placeholder={new URL(bookmark.url).hostname} maxLength={160}/></label>
     <ChoiceField label="分组" name="group" value={currentGroup} options={groupOptions.map(name=>[name,name])}/>
     <label>网址<input name="url" type="url" required maxLength={4096} value={urlValue} onChange={e=>setUrlValue(e.target.value)}/></label>
-    <small>仅修改标题且网址未变时，同步当前 Chrome 中网址唯一匹配的书签。</small>
+    {document.documentElement.dataset.chromeBookmarkSync==='1'&&<small>仅修改标题且网址未变时，同步当前 Chrome 中网址唯一匹配的书签。</small>}
   </WorkbenchEditor>;
 }
 
@@ -180,11 +198,12 @@ export default function Bookmarks({group,layout,existing,locate,close,commit}:{
   const [error,warn]=useState('');
   const [pending,wait]=useState(false);
   const [limit,show]=useState(100);
-  async function load(file:File){
+  const htmlPicker=useRef<HTMLInputElement>(null);
+  async function load(file:File,selection=false){
     warn('');wait(true);read([]);exclude(new Set());setText('');rename('');
     try{
       if(file.size>16*1024*1024)throw Error('文件超过 16 MB，请减少选择数量。');
-      const entries=parse(await file.text(),true);
+      const entries=parse(await file.text(),selection);
       if(!entries.length)throw Error('未找到书签，请重新选择。');
       read(entries);
     }catch(e){warn((e as Error).message);}
@@ -232,14 +251,23 @@ export default function Bookmarks({group,layout,existing,locate,close,commit}:{
   return <WorkbenchEditor title="导入书签" subject={group+' · 仅自己可见'} close={close} save={save}
     pending={pending||!selected.length||full||foldersFull} done={'已导入 '+selected.length+' 个书签'}>
     <section className="desk-bookmarks">
-      {/* Private in-memory handoff from the installed Chrome picker. */}
+      {/* Private in-memory handoff from an optional Chrome picker extension. */}
       <div className="desk-import-file" hidden>
         <input type="file" data-workbench-folder-import="1" hidden tabIndex={-1} disabled={pending} onChange={e=>{
-          const file=e.target.files?.[0];if(file?.name==='selected.html')void load(file);e.target.value='';
+          const file=e.target.files?.[0];if(file?.name==='selected.html')void load(file,true);e.target.value='';
         }}/>
       </div>
+      <p className="desk-import-html">
+        <input ref={htmlPicker} type="file" accept=".html,.htm,text/html" hidden disabled={pending} onChange={e=>{
+          const file=e.target.files?.[0];if(file)void load(file,false);e.target.value='';
+        }}/>
+        <button type="button" className="btn btn-white" disabled={pending} onClick={()=>htmlPicker.current?.click()}>
+          <Upload size={15} aria-hidden="true"/>从浏览器导出的书签 HTML 导入
+        </button>
+        {items.length>0&&<button type="button" className="text-button" onClick={()=>{read([]);exclude(new Set());}}>返回粘贴网址</button>}
+      </p>
       {!items.length&&<>
-        <label>网址<textarea rows={3} placeholder="粘贴网址，每行一个" value={text} onChange={e=>{setText(e.target.value);warn('');}}/></label>
+        <label>网址<textarea rows={3} placeholder="粘贴网址，每行一个（也可直接从浏览器拖拽书签到工作台空白处）" value={text} onChange={e=>{setText(e.target.value);warn('');}}/></label>
         {rows.length<=1&&<label>书签名称<input value={name} maxLength={120} placeholder="默认使用网站域名"
           onChange={e=>rename(e.target.value)}/></label>}
       </>}

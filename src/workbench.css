@@ -1582,6 +1582,7 @@ button.desk-task-alarm[data-late=true]{color:var(--task-late)}
 .desk-lanes article.desk-lift{position:fixed;inset:0 auto auto 0;margin:0;pointer-events:none;z-index:10;box-shadow:0 12px 28px #09183b38}
 .workbench-directory[data-importing]::after{content:"松开即可预览书签";position:fixed;inset:12px;pointer-events:none;z-index:1000;display:grid;place-items:center;border:2px dashed #86caff;border-radius:22px;background:#10264799;color:white;font-size:20px;font-weight:600}
 .desk-bookmarks{display:grid;gap:14px;min-width:0}
+.desk-import-html{display:flex;align-items:center;gap:12px;margin:0;flex-wrap:wrap}
 .desk-bookmarks textarea{resize:vertical;font:inherit;color:inherit;padding:10px;border:1px solid var(--border);border-radius:10px;background:transparent;width:100%}
 .desk-import-file:focus-within{outline:2px solid var(--blue)}
 .desk-bookmarks>div{max-height:32dvh;overflow:auto;overscroll-behavior:contain}

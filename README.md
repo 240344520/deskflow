@@ -6,7 +6,7 @@
 
 **高颜值、零数据库、开箱即用的玻璃拟态自托管个人工作台**
 
-多分页启动器 · 9 套 WebGL 动态壁纸 · 农历休班日历 · 待办与四列看板 · 多机资源监控 · Webhook 消息中心
+拖拽收藏 · 8 种可拉伸小组件 · 9 套 WebGL 动态壁纸 · 拼音全局快启 · 农历休班日历 · 四列看板 · 多机监控 · Webhook 消息中心
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Node.js](https://img.shields.io/badge/Node.js-22+-339933.svg)](https://nodejs.org)
@@ -21,20 +21,32 @@
   <img src="docs/screenshots/hero-dashboard.png" alt="DeskFlow 深色单屏总控台" width="100%" />
 </p>
 
-## 为什么选择 DeskFlow
+## 核心亮点
 
-把每天最常用的**导航启动器、日程待办、多机监控、系统消息通知**收进同一块毛玻璃桌面——无需配置数据库，单容器一分钟跑起来，打开浏览器即可掌控全局。
+把每天离不开的**导航启动器、日程待办、多机监控、系统通知**装进同一块毛玻璃桌面——纯本地 JSON 存储，无需配置数据库，单容器一分钟跑起来。
 
-- **视觉与动态壁纸引擎**：内置精选静态壁纸、**9 套实时 WebGL/Canvas 动态场景**、渐变纯色及自定义图片/视频上传；支持模糊与亮度微调、收藏/隐藏、定时轮换、背景明暗自适应与沉浸顶栏。
-- **丝滑分页与缩略图总览**：支持无限分页与自由排序；悬停底部胶囊即展开 **macOS/iOS 风格实时缩略图条**，所见即所得切页与一键新建。
-- **磨砂文件夹与智能书签**：拖拽归类生成磨砂文件夹；添加书签自动抓取高清图标，支持自定义图标、**服务可达性绿点巡检**，并支持 **Chrome 书签一键导入**。
-- **多引擎聚合搜索**：集成 Google / 百度 / 必应 / 搜狗及自定义引擎，输入实时联想并同步秒搜本地书签、待办与分页。
-- **农历节假日日历与日程**：自带农历、二十四节气、法定节假日「休 / 班」角标、悬浮日程预览与本地日程新建编辑。
-- **待办与四列拖拽看板**：提供「全部 / 今天 / 明天 / 7 天 / 30 天」视图、优先级、定时提醒、逾期一键顺延、**四列拖拽看板**与历史完成检索。
-- **多设备实时状态监控**：一站查看本机与远程 **Linux / macOS / Windows（SSH）** 节点的 CPU、内存与磁盘占用，支持手动刷新与关联运维入口。
-- **悬浮消息中心与外部推送**：圆角抽屉按来源分组聚合、未读计数、Markdown 排版与附件展示；自带 **HTTP Webhook & CLI**，轻松接入 CI/CD、备份与监控告警（支持可选 Web Push）。
-- **全端自适应与可选锁屏**：桌面宽屏与笔记本主屏自适应单屏排布；手机端专属**「今日速览」**速查栏；配置密码即可启用登录锁屏，留空则免密直进。
-- **极致轻量架构**：React 19 + TypeScript 前端，后端基于**零外部框架原生 Node.js** 与本地 JSON 持久化，无数据库运维负担。
+### 极致顺手的导航与整理
+- **浏览器直接拖拽收藏**：直接把浏览器地址栏或书签栏里的网址拖进工作台空白处，松手即建卡片、自动去重与跳转提示、后台抓取高清图标。
+- **书签 HTML 一键导入**：支持直接导入 Chrome / Edge / Firefox / Safari 导出的 `.html` 书签文件（自动保留文件夹结构），也支持批量粘贴网址。
+- **自由定点排布与叠拖建夹**：卡片与组件可拖放到任意网格坐标；两张卡片叠放自动合并为磨砂文件夹；拖到屏幕边缘停顿即可跨页搬运。
+- **悬停缩略图切页**：鼠标轻触底部胶囊展开 macOS/iOS 风格实时缩略图条，所见即所得切页、新建页与拖拽排页。
+- **撤销与布局快照回滚**：支持 `Cmd/Ctrl + Z` 多步撤销布局，并内置桌面布局历史版本一键恢复。
+
+### 搜索、快启与桌面小组件
+- **全局快捷启动器（`Cmd/Ctrl + K`）**：支持中文**全拼、拼音首字母与自定义别名**秒搜应用；支持按 `待办:` / `消息:` / `文件:` 跨模块直达，还能一键找出长期未使用应用并整理成夹。
+- **多引擎聚合搜索**：内置 Google / 百度 / 必应 / 搜狗及自定义引擎，输入实时联想并同步匹配本地应用（可选唯一匹配时回车直开）。
+- **8 种可自由拉伸的桌面小组件**：内置**日历、待办、设备状态、服务健康、实时天气、便签（支持一键转待办）、消息快览、收藏夹**；均支持拖拽右下角自由调整列宽与行高。
+- **全键盘与右键操作**：`/` 聚焦搜索、`Cmd/Ctrl + K` 全局快启、`← / →` 翻页、`Alt + 方向键` 移卡、`Cmd/Ctrl + Z` 撤销；空白处右键或长按即可新建文件夹、添组件、换壁纸或随机切图。
+
+### 时间管理、运维监控与消息流
+- **中国农历与日程日历**：自带农历、二十四节气、法定节假日「休 / 班」角标、悬浮日程预览与单日日程待办弹窗。
+- **待办与四列拖拽看板**：提供「全部 / 今天 / 明天 / 7 天 / 30 天」筛选、语音录入、优先级、重复与习惯追踪、逾期一键顺延及**四列拖拽看板**（待办 / 进行中 / 暂停中 / 已完成）。
+- **多设备 SSH 监控与在线绿点**：一站实时监测本机及远程 **Linux / macOS / Windows** 节点的 CPU、内存与磁盘；书签卡片右上角绿点实时提示自托管服务在线状态。
+- **悬浮消息抽屉与 Webhook**：圆角抽屉按来源分组聚合、支持 Markdown 正文与附件预览；自带 **HTTP Webhook & CLI** 推送接口及可选 Web Push 浏览器系统通知。
+
+### 视觉引擎与全端体验
+- **内置动态壁纸与细粒度微调**：开箱即用静态风景 + **9 套零体积 WebGL/Canvas 动态壁纸** + 38 色纯色/渐变 + 自定义上传（最高 80 MB 图片/视频）；支持模糊/亮度、收藏/隐藏、定时轮换、卡片透明度/圆角/间距/列数、鼠标微光特效、沉浸顶栏与背景对比度自适应。
+- **多端自适应、PWA 与可选锁屏**：宽屏/笔记本自适应单屏排布，手机端提供专属**「今日速览」**并支持 PWA 添加到主屏幕；设密码即开启安全锁屏，留空免密直进。
 
 ---
 
@@ -50,62 +62,92 @@
     </td>
     <td width="50%" valign="top">
       <img src="docs/screenshots/settings-wallpaper.png" alt="壁纸与外观设置" />
-      <p align="center"><b>实时壁纸引擎</b><br /><sub>静态 / 9 套 WebGL 动态 / 渐变纯色 / 自定义上传，支持模糊、亮度与收藏隐藏</sub></p>
+      <p align="center"><b>内置动态壁纸引擎</b><br /><sub>静态 / 9 套 WebGL 动态 / 渐变纯色 / 自定义上传，支持模糊、亮度与收藏隐藏</sub></p>
     </td>
   </tr>
 </table>
 
-### 悬浮缩略图切页 & 磨砂文件夹整理
+### 悬停缩略图切页 & 磨砂文件夹整理
 
 <table>
   <tr>
     <td width="50%" valign="top">
       <img src="docs/screenshots/page-overview.png" alt="悬浮缩略图切页" />
-      <p align="center"><b>悬停缩略图切页</b><br /><sub>鼠标轻触底部胶囊展开全部页面缩略卡，秒速定位并支持快速新建分页</sub></p>
+      <p align="center"><b>悬停缩略图切页</b><br /><sub>鼠标轻触底部胶囊展开全部页面缩略卡，秒速切页与快速新建</sub></p>
     </td>
     <td width="50%" valign="top">
       <img src="docs/screenshots/folder-popup.png" alt="磨砂文件夹浮层" />
-      <p align="center"><b>磨砂文件夹与在线巡检</b><br /><sub>卡片拖入即成组，弹窗原地编辑；右上角绿点实时提示自托管服务在线状态</sub></p>
+      <p align="center"><b>磨砂文件夹与服务绿点</b><br /><sub>卡片叠拖自动成组、支持跨页拖拽与在线状态巡检，浏览器书签拖入即收</sub></p>
     </td>
   </tr>
 </table>
 
-### 多引擎聚合搜索 & 农历日程弹窗
+### 多引擎聚合搜索 & 全局快捷启动器（Cmd/Ctrl + K）
 
 <table>
   <tr>
     <td width="50%" valign="top">
       <img src="docs/screenshots/search-engines.png" alt="多搜索引擎切换" />
-      <p align="center"><b>多引擎聚合搜索</b><br /><sub>一键切换主流或自定义引擎，同时支持在线搜索联想与本地书签/待办直达</sub></p>
+      <p align="center"><b>多引擎聚合搜索</b><br /><sub>一键切换主流或自定义引擎，输入同时提供搜索联想与本地应用匹配</sub></p>
     </td>
     <td width="50%" valign="top">
-      <img src="docs/screenshots/calendar-agenda.png" alt="单日日程与待办弹窗" />
-      <p align="center"><b>农历日历与日程管理</b><br /><sub>完整展示农历、节气与休班角标，点选日期统一查看并新建日程与当日待办</sub></p>
+      <img src="docs/screenshots/quick-launcher.png" alt="Cmd+K 全局快捷启动器" />
+      <p align="center"><b>全局快捷启动器</b><br /><sub>支持全拼/首字母/别名模糊直达应用，按前缀跨模块秒搜待办、消息与附件</sub></p>
     </td>
   </tr>
 </table>
 
-### 四列任务看板 & 悬浮消息抽屉
+### 8 种可拉伸小组件 & 细粒度外观自定义
 
 <table>
   <tr>
     <td width="50%" valign="top">
-      <img src="docs/screenshots/kanban-board.png" alt="四列拖拽任务看板" />
-      <p align="center"><b>四列拖拽看板</b><br /><sub>待办 / 进行中 / 暂停中 / 已完成自由拖转，顶部回车速记并支持逾期一键顺延</sub></p>
+      <img src="docs/screenshots/widget-picker.png" alt="8 种桌面小组件面板" />
+      <p align="center"><b>8 种桌面小组件自由拼装</b><br /><sub>日历、待办、设备状态、服务监控、天气、便签、消息、收藏均支持拖拽调尺寸</sub></p>
     </td>
     <td width="50%" valign="top">
-      <img src="docs/screenshots/message-drawer.png" alt="悬浮消息中心抽屉" />
-      <p align="center"><b>悬浮消息抽屉与 Webhook</b><br /><sub>按来源分组聚合 CI/CD、备份与巡检告警，支持 Markdown、附件与一键已读</sub></p>
+      <img src="docs/screenshots/appearance-settings.png" alt="工作台基础外观设置" />
+      <p align="center"><b>细粒度外观与布局微调</b><br /><sub>沉浸顶栏、自适应对比度、透明度/图标尺寸/圆角/间距/列数一键微调与重置</sub></p>
     </td>
   </tr>
 </table>
 
-### 移动端专属「今日速览」体验
+### 农历日程弹窗 & 四列拖拽任务看板
 
-<p align="center">
-  <img src="docs/screenshots/mobile-view.png" alt="移动端今日速览与单列工作台" width="320" />
-</p>
-<p align="center"><sub>手机访问自动切换精简顶部与「今日速览」条，单手查看待办、日历、设备与常用入口</sub></p>
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/screenshots/calendar-agenda.png" alt="单日日程与待办弹窗" />
+      <p align="center"><b>农历日历与日程管理</b><br /><sub>完整展示农历、节气与休班角标，点选日期统一查看并新建日程与当日待办</sub></p>
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/screenshots/kanban-board.png" alt="四列拖拽任务看板" />
+      <p align="center"><b>四列拖拽看板与语音速记</b><br /><sub>待办 / 进行中 / 暂停中 / 已完成自由拖转，支持语音录入与逾期一键顺延</sub></p>
+    </td>
+  </tr>
+</table>
+
+### 悬浮消息抽屉 & 移动端「今日速览」
+
+<table>
+  <tr>
+    <td width="66%" valign="top">
+      <img src="docs/screenshots/message-drawer.png" alt="悬浮消息中心抽屉" />
+      <p align="center"><b>悬浮消息抽屉与 Webhook</b><br /><sub>按来源分组聚合 CI/CD、备份与巡检告警，支持 Markdown、附件预览与一键已读</sub></p>
+    </td>
+    <td width="34%" valign="top" align="center">
+      <img src="docs/screenshots/mobile-view.png" alt="移动端今日速览与单列工作台" width="235" />
+      <p align="center"><b>移动端「今日速览」</b><br /><sub>手机端自动呈现精简速查条与单手切换，支持 PWA 安装到主屏</sub></p>
+    </td>
+  </tr>
+</table>
+
+---
+
+## 壁纸资源说明
+
+- **已打包进仓库（开箱即用）**：3 套内置静态壁纸（雪山暮色、松间云海、雾蓝）+ **9 套实时渲染动态壁纸**（极光白、暗夜光束、姿态棱镜、日落流体、宇宙流体、深夜流体、潮汐光影、流星夜、湖畔落雪）+ 38 色纯色与 0–360° 渐变 + 自定义图片/视频上传（最高 80 MB）。
+- **可选外置图库/航拍视频包（按需自备）**：出于版权与仓库体积考虑，第三方 4K 航拍视频未内置打包；如需挂载自有壁纸或航拍视频库，只需把媒体文件与 `index.json` 放入 `data/wallpapers/`，前端会自动识别并提供画质切换与日夜适配。
 
 ---
 
@@ -120,7 +162,7 @@ cp .env.example .env
 docker compose up -d
 ```
 
-打开 `http://localhost:3800` 即可使用。首次启动会自动生成示例分页与小组件，所有数据持久化在 `./data`。
+打开 `http://localhost:3800` 即可使用。首次启动会自动初始化示例分页与小组件，所有持久化数据保存在 `./data`。
 
 ### 方式二：本地 Node.js 运行
 

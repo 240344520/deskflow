@@ -36,7 +36,7 @@ export function TaskEditor({view,draft,close,save,connected,remember,refresh}:{r
   const [recurrence,repeat]=useState(draft.recurrence??'');
   const [text,setText]=useState(draft.text);
   const [description,describe]=useState(draft.description??'');
-  const canSummarize=!!view.catalog?.canManage;
+  const canSummarize=false;
   const lookup=connected&&canSummarize&&!draft.task?.done?draft.task?.id:undefined;
   const [info,inspect]=useState<{series:boolean;revision?:string;editable?:boolean;error?:boolean}>();
   const [scope,choose]=useState('once');

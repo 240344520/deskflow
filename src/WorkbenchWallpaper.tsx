@@ -866,7 +866,6 @@ function WallpaperPicker({pending,prefs,change,selectFile,report,canManage,src,c
         })}
       </div>
       {wallFilter==='hidden'&&!builtIn.length&&!gallery.length&&<p className="desk-wall-empty">当前分类暂无隐藏壁纸。</p>}
-      {canManage&&!items?.length&&<p role="status">{items?'部分壁纸暂不可用。':'正在读取壁纸…'}</p>}
       {tab==='动态'&&<details hidden><summary>棱镜组件许可</summary>{prismLicense}</details>}
     </>}
     </div>
