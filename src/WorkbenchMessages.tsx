@@ -1,0 +1,405 @@
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { AlarmClock, Bell, ChevronRight, Download, FileBarChart2, FileText, Folder, MessageSquare, Newspaper, ShieldAlert, Sun } from 'lucide-react';
+import ResourceEmptyState from './ResourceEmptyState';
+import SideDrawer from './SideDrawer';
+import MessageBody from './MessageBody';
+import { mobilePageQuery } from './bodyScrollLock';
+import type { WorkbenchView } from './workbenchView';
+import { workbenchMessagesEndpoint as endpoint } from './workbenchMessageSummary';
+import { useAccount } from './WorkspaceProvider';
+import './workbench-messages.css';
+
+const time = new Intl.DateTimeFormat('zh-CN', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+type Attachment = { name: string; url: string; type: 'image' | 'video' | 'audio' | 'file' };
+type MessageGroup = { type: 'task' | 'project' | 'session'; title?: string; count?: number };
+type Message = {
+  taskReminder?: boolean;
+  id: string;
+  title: string;
+  source: string;
+  text: string;
+  createdAt: string;
+  attachments: Attachment[];
+  unread: boolean;
+  group?: MessageGroup;
+  kind?: 'notice' | 'report' | 'alert' | 'file';
+  icon?: string;
+};
+
+function ReminderActions({ id }: { id: string }) {
+  const [status, set] = useState('');
+  async function apply(action: string) {
+    if (status) return;
+    set('同步中…');
+    try {
+      const api = '/api/workbench';
+      const { preferencesToken } = await fetch(api, { cache: 'no-store' }).then(r => r.json());
+      const res = await fetch(api + '/preferences/reminder', {
+        method: 'PUT',
+        headers: { 'content-type': 'application/json', 'x-resource-token': preferencesToken },
+        body: JSON.stringify({ message: id, action }),
+      });
+      if (res.ok) {
+        set(action === 'complete' ? '已完成' : '提醒已更新');
+        window.dispatchEvent(new Event('desk-task-changed'));
+        return;
+      }
+      if ([409, 404].includes(res.status)) {
+        set('任务已更新，这条提醒已失效');
+        return;
+      }
+      throw Error();
+    } catch {
+      set('暂时无法同步，点击重试');
+    }
+  }
+  return (
+    <div className="desk-reminder-actions" role="status">
+      {status
+        ? (status.includes('重试') ? <button type="button" onClick={() => set('')}>{status}</button> : status)
+        : [['complete', '完成'], ['later', '10 分钟后'], ['hour', '1 小时后'], ['tomorrow', '明早 9 点']].map(([action, label]) => (
+            <button type="button" key={action} onClick={() => void apply(action)}>{label}</button>
+          ))}
+    </div>
+  );
+}
+
+const groupTitle = (message: Message) => message.group?.title ?? message.title;
+
+type MessagePage = { messages: Message[]; next: string | null; unreadCount: number };
+async function loadMessages(params: URLSearchParams, signal: AbortSignal): Promise<MessagePage> {
+  const response = await fetch(`${endpoint}?${params}`, { signal, cache: 'no-store' });
+  if (!response.ok) throw Error('暂时无法读取消息。');
+  return response.json();
+}
+
+export default function WorkbenchMessages({ view: _view }: { view: WorkbenchView }) {
+  const { workbenchMessages } = useAccount();
+  const { summary, acknowledge, refresh } = workbenchMessages;
+  const unreadCount = summary?.unreadCount ?? 0;
+  const [open, setOpen] = useState(false);
+  const [target, setTarget] = useState<string | null>(null);
+  const messageEntry = useRef<HTMLButtonElement>(null);
+
+  const closeMessages = useCallback(() => {
+    setOpen(false);
+    setTarget(null);
+  }, []);
+
+  function openMessages(trigger: HTMLButtonElement) {
+    refresh();
+    trigger.focus({ preventScroll: true });
+    setOpen(true);
+  }
+
+  useEffect(() => {
+    const url = new URL(location.href);
+    if (url.searchParams.get('messages') !== '1') return;
+    setTarget(url.searchParams.get('message'));
+    url.searchParams.delete('messages');
+    url.searchParams.delete('message');
+    window.history.replaceState(window.history.state, '', url);
+    messageEntry.current?.click();
+  }, []);
+
+  const unreadId = useId();
+  return (
+    <>
+      <button
+        ref={messageEntry}
+        type="button"
+        className="workbench-message-entry"
+        aria-label="查看工作台消息"
+        aria-describedby={unreadCount > 0 ? unreadId : undefined}
+        aria-haspopup="dialog"
+        onClick={event => openMessages(event.currentTarget)}
+      >
+        <span className="workbench-message-bell">
+          <Bell size={19} aria-hidden="true" />
+          {unreadCount > 0 && <span className="workbench-message-dot" aria-hidden="true" />}
+        </span>
+      </button>
+      {unreadCount > 0 && <span className="sr-only" id={unreadId}>{unreadCount} 条未读消息</span>}
+      {open && (
+        <MessageDialog
+          target={target}
+          close={closeMessages}
+          acknowledge={acknowledge}
+          unreadCount={unreadCount}
+        />
+      )}
+    </>
+  );
+}
+
+function MessageDialog({
+  target,
+  close,
+  acknowledge,
+  unreadCount,
+}: {
+  target: string | null;
+  close: () => void;
+  acknowledge: (count: number) => void;
+  unreadCount: number;
+}) {
+  const request = useRef<AbortController>(null);
+  const historyRequest = useRef<AbortController>(null);
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [next, setNext] = useState<string | null>(null);
+  const [pending, setPending] = useState(true);
+  const [error, setError] = useState(false);
+  const [selected, setSelected] = useState<Message | null>(null);
+  const [group, setGroup] = useState<Message | null>(null);
+  const [history, setHistory] = useState<Message[]>([]);
+  const [historyNext, setHistoryNext] = useState<string | null>(null);
+  const [historyPending, setHistoryPending] = useState(false);
+  const [savingAll, setSavingAll] = useState(false);
+  const detail = useRef<HTMLElement>(null);
+
+  async function markRead(id?: string) {
+    if (!id) setSavingAll(true);
+    try {
+      const res = await fetch(`${endpoint}/read`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(id ? { id } : { all: true }),
+      });
+      if (!res.ok) return;
+      const data = await res.json();
+      if (typeof data.unreadCount === 'number') acknowledge(data.unreadCount);
+      setMessages(items => items.map(m => (!id || m.id === id ? { ...m, unread: false } : m)));
+      setHistory(items => items.map(m => (!id || m.id === id ? { ...m, unread: false } : m)));
+    } finally {
+      if (!id) setSavingAll(false);
+    }
+  }
+
+  async function load(before?: string) {
+    request.current?.abort();
+    const current = (request.current = new AbortController());
+    setPending(true);
+    setError(false);
+    try {
+      const result = await loadMessages(new URLSearchParams(before ? { view: 'groups', before } : { view: 'groups' }), current.signal);
+      if (current.signal.aborted) return;
+      setMessages(items => (before ? appendMessages(items, result.messages) : result.messages));
+      setNext(result.next);
+      acknowledge(result.unreadCount);
+    } catch {
+      if (!current.signal.aborted) setError(true);
+    } finally {
+      if (!current.signal.aborted) setPending(false);
+    }
+  }
+
+  async function loadHistory(entry: Message, before?: string) {
+    historyRequest.current?.abort();
+    const current = (historyRequest.current = new AbortController());
+    setHistoryPending(true);
+    try {
+      const params = new URLSearchParams({ group: entry.id });
+      if (before) params.set('before', before);
+      const result = await loadMessages(params, current.signal);
+      if (current.signal.aborted) return;
+      setHistory(items => (before ? appendMessages(items, result.messages) : result.messages));
+      setHistoryNext(result.next);
+      for (const m of result.messages) if (m.unread) void markRead(m.id);
+    } finally {
+      if (!current.signal.aborted) setHistoryPending(false);
+    }
+  }
+
+  useEffect(() => {
+    void load();
+    if (target) {
+      void loadMessages(new URLSearchParams({ id: target }), new AbortController().signal)
+        .then(res => {
+          const item = res.messages[0];
+          if (item) {
+            setSelected(item);
+            if (item.unread) void markRead(item.id);
+          }
+        })
+        .catch(() => {});
+    }
+    return () => {
+      request.current?.abort();
+      historyRequest.current?.abort();
+    };
+  }, [target]);
+
+  useLayoutEffect(() => {
+    if (!selected && !group) return;
+    const pane = detail.current?.closest('.side-drawer-body');
+    if (pane) pane.scrollTop = 0;
+  }, [selected, group]);
+
+  function goBack() {
+    if (selected || group) {
+      setSelected(null);
+      setGroup(null);
+      setHistory([]);
+      return;
+    }
+    close();
+  }
+
+  function renderAttachments(attachments: Attachment[]) {
+    if (!attachments.length) return null;
+    return (
+      <div className="workbench-message-attachments" aria-label="消息附件">
+        {attachments.map(att => {
+          if (att.type === 'image') return <img key={att.url} className="df-msg-att-img" src={att.url} alt={att.name} loading="lazy" />;
+          if (att.type === 'video') return <video key={att.url} className="df-msg-att-video" src={att.url} controls preload="metadata" />;
+          if (att.type === 'audio') return <audio key={att.url} src={att.url} controls preload="metadata" />;
+          return (
+            <a key={att.url} className="workbench-message-file" href={`${att.url}?download=1`} download={att.name}>
+              <Download size={18} aria-hidden="true" />
+              <span>{att.name}</span>
+            </a>
+          );
+        })}
+      </div>
+    );
+  }
+
+  function renderMessage(message: Message) {
+    return (
+      <MessageBody text={message.text || ''} time={Date.parse(message.createdAt)}>
+        {renderAttachments(message.attachments)}
+        {message.taskReminder && <ReminderActions key={message.id} id={message.id} />}
+      </MessageBody>
+    );
+  }
+
+  const headingMessage = selected ?? group;
+  return (
+    <SideDrawer
+      mobilePage={matchMedia(mobilePageQuery).matches}
+      title={selected?.title ?? (group ? groupTitle(group) : '工作台消息')}
+      titleIcon={headingMessage ? <MessageSourceIcon message={headingMessage} heading /> : <Bell size={20} aria-hidden="true" />}
+      onBack={selected || group ? goBack : undefined}
+      backLabel="返回消息列表"
+      closeLabel="关闭工作台消息"
+      onClose={close}
+      width={selected || group ? 520 : 380}
+      className="workbench-message-drawer"
+      bodyClassName="workbench-message-drawer-body"
+    >
+      {() => (
+        <>
+          <div className="workbench-message-list" hidden={!!selected || !!group}>
+            {unreadCount > 0 && (
+              <div className="workbench-message-list-actions">
+                <div className="workbench-unread-actions">
+                  <span>{unreadCount} 条未读</span>
+                  <button type="button" className="text-button" disabled={savingAll || pending} onClick={() => void markRead()}>
+                    {savingAll ? '正在标为已读' : '全部标为已读'}
+                  </button>
+                </div>
+              </div>
+            )}
+            {messages.map(message => (
+              <MessageRow
+                key={message.id}
+                message={message}
+                grouped={!!message.group}
+                onOpen={() => {
+                  if (message.group) {
+                    setGroup(message);
+                    setHistory([]);
+                    setHistoryNext(null);
+                    void loadHistory(message);
+                  } else {
+                    setSelected(message);
+                    if (message.unread) void markRead(message.id);
+                  }
+                }}
+              />
+            ))}
+            {pending && <p role="status">正在读取消息…</p>}
+            {error && (
+              <div role="alert">
+                暂时无法读取消息。{' '}
+                <button className="text-button" type="button" onClick={() => void load(next ?? undefined)}>重试</button>
+              </div>
+            )}
+            {!pending && !error && !messages.length && <ResourceEmptyState title="暂无消息" />}
+            {!pending && !error && next && (
+              <button type="button" className="btn btn-white" disabled={savingAll} onClick={() => void load(next)}>
+                加载更早的消息
+              </button>
+            )}
+          </div>
+          {group && (
+            <section className="workbench-message-thread" ref={detail} aria-label="消息历史">
+              {historyPending && <p role="status">正在读取消息…</p>}
+              {!historyPending && historyNext && (
+                <button type="button" className="btn btn-white" onClick={() => void loadHistory(group, historyNext)}>
+                  加载更早的消息
+                </button>
+              )}
+              {[...history].reverse().map(message => (
+                <article className="workbench-message-detail" key={message.id}>
+                  {renderMessage(message)}
+                </article>
+              ))}
+            </section>
+          )}
+          {selected && (
+            <article className="workbench-message-detail" ref={detail}>
+              {renderMessage(selected)}
+            </article>
+          )}
+        </>
+      )}
+    </SideDrawer>
+  );
+}
+
+function appendMessages(items: Message[], page: Message[]) {
+  const existing = new Set(items.map(item => item.id));
+  return [...items, ...page.filter(item => !existing.has(item.id))];
+}
+
+function MessageSourceIcon({ message, heading = false }: { message: Message; heading?: boolean }) {
+  const haystack = `${message.source || ''} ${message.title || ''} ${message.group?.title || ''}`;
+  const isTodo = message.taskReminder || /待办|提醒|日程/.test(haystack);
+  const isAlert = message.kind === 'alert' || /告警|异常|故障|监控|离线|失败/.test(haystack);
+  const isReport = message.kind === 'report' || /日报|周报|汇总|巡检|简报/.test(haystack);
+  const isNews = /资讯|头条|新闻/.test(haystack);
+
+  const tone = isTodo ? 'tone-todo' : isAlert ? 'tone-alert' : isNews ? 'tone-news' : isReport ? 'tone-brief'
+    : message.kind === 'file' ? 'tone-file' : message.group?.type === 'session' ? 'tone-session'
+    : message.group?.type === 'project' ? 'tone-project' : 'tone-notice';
+  const Icon = isTodo ? AlarmClock : isAlert ? ShieldAlert : isNews ? Newspaper : isReport ? Sun
+    : message.kind === 'file' ? FileText : message.group?.type === 'session' ? MessageSquare
+    : message.group?.type === 'project' ? Folder : message.kind === 'report' ? FileBarChart2 : Bell;
+  const cls = heading ? 'workbench-message-heading-icon' : 'workbench-message-source-icon';
+
+  return (
+    <span className={`${cls} is-badge ${tone}`} aria-hidden="true">
+      <Icon size={heading ? 14 : 20} strokeWidth={2.1} />
+    </span>
+  );
+}
+
+function MessageRow({ message, grouped, onOpen }: { message: Message; grouped: boolean; onOpen: () => void }) {
+  const title = grouped ? groupTitle(message) : message.title;
+  const excerpt = (message.text || '').replace(/\s+/g, ' ').trim() || message.attachments[0]?.name || message.source;
+  return (
+    <button type="button" className="workbench-message-row" onClick={onOpen}>
+      <MessageSourceIcon message={message} />
+      <span className="workbench-message-row-text">
+        <strong>{title}</strong>
+        <span className="workbench-message-meta workbench-message-excerpt">{excerpt}</span>
+      </span>
+      <span className="workbench-message-row-end">
+        {message.unread && <span className="workbench-message-dot" aria-label="未读" />}
+        <time className="workbench-message-meta" dateTime={message.createdAt}>{time.format(new Date(message.createdAt))}</time>
+        <ChevronRight size={17} aria-hidden="true" />
+      </span>
+    </button>
+  );
+}

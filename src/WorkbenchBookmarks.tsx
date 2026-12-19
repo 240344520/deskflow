@@ -1,0 +1,261 @@
+import {useRef,useState} from 'react';
+import {RefreshCw,Upload} from 'lucide-react';
+import WorkbenchEditor from './WorkbenchEditor';
+import {ChoiceField} from './WorkbenchFields';
+import {folderId} from './WorkbenchFolder';
+import {ToolIcon,readIconFile} from './WorkbenchToolActions';
+import {deskId,saveBookmarkIcon,savedBookmarkIconUrl,type Bookmark,type Layout} from './workbenchPreferences';
+import type {WorkbenchView} from './workbenchView';
+
+type Entry={url:string;title:string;folder?:string};
+type Existing=Entry&{group:string};
+type Source={text:string;title?:string};
+export const bookmarkDropTypes=['text/uri-list','text/plain','text/x-moz-url','text/html'];
+export function checkBookmarkCapacity(bookmarks:Bookmark[]){
+  if(bookmarks.length>1000)throw Error('工作台最多保存 1000 个书签。');
+  if(new TextEncoder().encode(JSON.stringify(bookmarks)).length>256*1024)
+    throw Error('已超出工作台书签容量。');
+}
+
+export function droppedChromeTitle(url:string){
+  if(document.documentElement.dataset.chromeBookmarkDrop!=='1')return Promise.resolve(undefined);
+  return new Promise<string|undefined>(resolve=>{
+    function finish(title?:string){
+      window.clearTimeout(timer);
+      window.removeEventListener('workbench-bookmark-drop-title',receive);
+      resolve(title);
+    }
+    function receive(event:Event){
+      const result=(event as CustomEvent<{url?:string;title?:string}>).detail;
+      if(result?.url===url)finish(typeof result.title==='string'?result.title:undefined);
+    }
+    const timer=window.setTimeout(()=>finish(),1500);
+    window.addEventListener('workbench-bookmark-drop-title',receive);
+    window.dispatchEvent(new CustomEvent('workbench-bookmark-title',{detail:url}));
+  });
+}
+function address(value:string){
+  try{
+    const u=new URL(value.trim());
+    if(/^https?:$/.test(u.protocol)&&!u.username&&!u.password&&u.href.length<=4096)return u.href;
+  }catch{/* Ignore unsupported bookmark types. */}
+}
+const services=new Map(Object.entries({
+  'gemini.google.com':'Google Gemini','chatgpt.com':'ChatGPT','claude.ai':'Claude',
+  'chat.deepseek.com':'DeepSeek','www.perplexity.ai':'Perplexity','aistudio.google.com':'Google AI Studio',
+  'notebooklm.google.com':'NotebookLM','www.google.com':'Google','github.com':'GitHub',
+  'www.baidu.com':'百度','www.youtube.com':'YouTube','mail.google.com':'Gmail',
+}));
+function isRawAddressLabel(value:string,url:string){
+  const trimmed=value.trim();
+  if(!trimmed)return true;
+  const parsed=new URL(url);
+  const lower=trimmed.toLowerCase();
+  return lower===parsed.hostname.toLowerCase()||lower===parsed.host.toLowerCase()||lower===(parsed.host+'/').toLowerCase()||address(trimmed)===url;
+}
+export function bookmarkTitle(url:string,label=''){
+  const {hostname,host}=new URL(url);
+  const title=label.trim();
+  if(title&&!isRawAddressLabel(title,url))return title;
+  return services.get(hostname)??(host!==hostname?host:hostname);
+}
+function parse(html:string,selection=false){
+  // Template contents stay inert, including embedded icons and external resources.
+  const template=document.createElement('template');
+  template.innerHTML=html;
+  if(selection&&!template.content.querySelector('dl[data-workbench-selection="2"]'))
+    throw Error('Chrome 书签扩展版本过旧。请重新加载「工作台 · 选择 Chrome 书签」扩展并刷新工作台，再导入。');
+  const items:Entry[]=[];
+  for(const a of template.content.querySelectorAll('a[href]')){
+    items.push({url:a.getAttribute('href')!,title:a.textContent?.trim()||a.getAttribute('title')||a.querySelector('img')?.alt||'',
+      folder:a.getAttribute('data-workbench-folder')?.trim().slice(0,32).trim()||undefined});
+  }
+  return items;
+}
+export function dropped(data:DataTransfer):Source{
+  const [moz,title]=data.getData('text/x-moz-url').split(/\r?\n/);
+  const links=parse(data.getData('text/html'));
+  const urls=(raw:string)=>raw.split(/\r?\n/).flatMap(value=>address(value)??[]);
+  const uri=urls(data.getData('text/uri-list'));
+  const plain=data.getData('text/plain').trim();
+  const addresses=[uri,urls(moz),links.flatMap(link=>address(link.url)??[]),urls(plain)].find(list=>list.length);
+  if(!addresses?.length)return {text:''};
+  const [url]=addresses;
+  if(addresses.length>1)return {text:addresses.join('\n')};
+  const link=links.find(link=>address(link.url)===url);
+  // A drag can expose several representations. Only pair labels with the same URL.
+  const label=[address(moz)===url?title:'',link?.title,
+    address(moz)===url?data.getData('text/x-moz-url-desc'):'',uri.length?plain:''].find(value=>
+      value?.trim()&&!/[\r\n]/.test(value)&&!address(value)&&!isRawAddressLabel(value,url));
+  return {text:url,title:label?bookmarkTitle(url,label).slice(0,120):undefined};
+}
+
+export function BookmarkEditor({bookmark,groups,currentGroup,fallbackIcon,view,close,save}:{
+  bookmark:Bookmark;groups:string[];currentGroup:string;fallbackIcon?:string;view:WorkbenchView;
+  close:()=>void;
+  save:(changes:{title:string;url:string;description:string;group:string;icon?:string|null;titleField:HTMLInputElement|null})=>Promise<string|void>;
+}){
+  const groupOptions=groups.includes(currentGroup)?groups:[currentGroup,...groups];
+  const titleField=useRef<HTMLInputElement>(null);
+  const iconInput=useRef<HTMLInputElement>(null);
+  const [urlValue,setUrlValue]=useState(bookmark.url);
+  const [iconDraft,setIconDraft]=useState<{kind:'saved';id:string}|{kind:'upload';png:string}|{kind:'clear'}|undefined>();
+  const [busy,setBusy]=useState(false);
+  const [iconError,setIconError]=useState('');
+  const currentSaved=savedBookmarkIconUrl(bookmark.icon);
+  const previewSrc=iconDraft?.kind==='upload'?`data:image/png;base64,${iconDraft.png}`
+    :iconDraft?.kind==='saved'?savedBookmarkIconUrl(iconDraft.id)
+    :iconDraft?.kind==='clear'?fallbackIcon
+    :currentSaved??fallbackIcon;
+  const hasCustomIcon=iconDraft?iconDraft.kind!=='clear':!!bookmark.icon;
+  async function pickIcon(file?:File){
+    if(!file)return;
+    setIconError('');setBusy(true);
+    try{setIconDraft({kind:'upload',png:await readIconFile(file)});}
+    catch(e){setIconError(e instanceof Error?e.message:'无法读取这张图片，请选择其他图片。');}
+    finally{setBusy(false);}
+  }
+  async function refetchIcon(){
+    const target=address(urlValue);
+    if(!target){setIconError('请先填写有效的 http 或 https 网址。');return;}
+    setIconError('');setBusy(true);
+    try{
+      const saved=await saveBookmarkIcon(view,{url:target});
+      if(saved)setIconDraft({kind:'saved',id:saved});
+      else setIconError('未能自动抓到该站点图标，可手动上传图片。');
+    }catch{setIconError('抓取图标失败，请稍后重试或手动上传。');}
+    finally{setBusy(false);}
+  }
+  return <WorkbenchEditor title="编辑书签" subject={bookmark.title} done="书签已保存" pending={busy} close={close} save={async fields=>{
+    const title=String(fields.get('bookmarkTitle')||'').trim();
+    const rawUrl=String(fields.get('url')||'').trim();
+    const description=String(fields.get('description')||'').trim();
+    const group=String(fields.get('group')||currentGroup).trim()||currentGroup;
+    const validUrl=address(rawUrl);
+    if(!title)throw Error('请输入书签标题。');
+    if(!validUrl)throw Error('请输入有效的 http 或 https 网址。');
+    let nextIcon:string|null|undefined=undefined;
+    if(iconDraft?.kind==='upload'){
+      const uploaded=await saveBookmarkIcon(view,{iconPng:iconDraft.png});
+      if(!uploaded)throw Error('图标保存失败，请重试。');
+      nextIcon=uploaded;
+    }else if(iconDraft?.kind==='saved')nextIcon=iconDraft.id;
+    else if(iconDraft?.kind==='clear')nextIcon=null;
+    return save({title,url:validUrl,description,group,icon:nextIcon,titleField:titleField.current});
+  }}>
+    <label>标题<input ref={titleField} required maxLength={120} name="bookmarkTitle"
+      data-chrome-rename={bookmark.url} defaultValue={bookmark.title}/></label>
+    <div className="workbench-editor-icon" role="group" aria-label="书签图标">
+      <span>图标</span>
+      <div className="workbench-editor-icon-controls">
+        <ToolIcon key={previewSrc} src={previewSrc} title={bookmark.title} bookmarkUrl={bookmark.url}/>
+        <input ref={iconInput} type="file" aria-label="书签图标文件" accept="image/png,image/jpeg,image/webp" hidden disabled={busy}
+          onChange={e=>{void pickIcon(e.currentTarget.files?.[0]);e.currentTarget.value='';}}/>
+        <button type="button" className="btn btn-white" disabled={busy} onClick={()=>iconInput.current?.click()}>
+          <Upload size={16} aria-hidden="true"/>{busy?'处理中…':hasCustomIcon?'更换图标':'上传图标'}
+        </button>
+        <button type="button" className="btn btn-white" disabled={busy} onClick={()=>void refetchIcon()}>
+          <RefreshCw size={15} aria-hidden="true"/>重新抓取
+        </button>
+        {hasCustomIcon&&<button type="button" className="text-button" disabled={busy} onClick={()=>{
+          setIconDraft({kind:'clear'});setIconError('');
+        }}>恢复默认</button>}
+      </div>
+      {iconError&&<p role="alert">{iconError}</p>}
+    </div>
+    <label>描述<input name="description" defaultValue={bookmark.description??''} placeholder={new URL(bookmark.url).hostname} maxLength={160}/></label>
+    <ChoiceField label="分组" name="group" value={currentGroup} options={groupOptions.map(name=>[name,name])}/>
+    <label>网址<input name="url" type="url" required maxLength={4096} value={urlValue} onChange={e=>setUrlValue(e.target.value)}/></label>
+    <small>仅修改标题且网址未变时，同步当前 Chrome 中网址唯一匹配的书签。</small>
+  </WorkbenchEditor>;
+}
+
+export default function Bookmarks({group,layout,existing,locate,close,commit}:{
+  group:string;layout:Layout;existing:Existing[];locate:(group:string)=>void;close:()=>void;commit:(patch:Partial<Layout>)=>Promise<void>;
+}){
+  const [text,setText]=useState('');
+  const [name,rename]=useState('');
+  const [items,read]=useState<Entry[]>([]);
+  const [skip,exclude]=useState(new Set<string>());
+  const [error,warn]=useState('');
+  const [pending,wait]=useState(false);
+  const [limit,show]=useState(100);
+  async function load(file:File){
+    warn('');wait(true);read([]);exclude(new Set());setText('');rename('');
+    try{
+      if(file.size>16*1024*1024)throw Error('文件超过 16 MB，请减少选择数量。');
+      const entries=parse(await file.text(),true);
+      if(!entries.length)throw Error('未找到书签，请重新选择。');
+      read(entries);
+    }catch(e){warn((e as Error).message);}
+    finally{wait(false);}
+  }
+  const rows=items.length?items:
+    text.split(/\r?\n/).filter(v=>v.trim()).map(url=>({url,title:text.trim().includes('\n')?'':name.trim()}));
+  const seen=new Set(existing.map(t=>address(t.url)));
+  const singleUrl=rows.length===1?address(rows[0].url):undefined;
+  const duplicate=singleUrl&&existing.find(t=>address(t.url)===singleUrl);
+  const ready:Entry[]=[];
+  for(const row of rows){
+    const url=address(row.url);
+    if(!url||seen.has(url))continue;
+    seen.add(url);
+    ready.push({...row,url,title:bookmarkTitle(url,row.title).slice(0,120)});
+  }
+  const selected=ready.filter(t=>!skip.has(t.url));
+  const full=selected.length+(layout.bookmarks?.length??0)>1000;
+  const currentFolders=new Map(layout.folders.filter(f=>f.group===group).map(f=>[f.name,f]));
+  const newFolders=new Set(selected.flatMap(t=>t.folder&&!currentFolders.has(t.folder)?[t.folder]:[]));
+  const foldersFull=layout.folders.length+newFolders.size>200;
+  async function save(){
+    if(!selected.length||full||foldersFull)throw Error('请检查已选条目。');
+    const destinations=new Map<string,Layout['folders'][number]>();
+    const desktop:string[]=[];
+    const additions=selected.map(({url,title,folder})=>{
+      const id='bookmark-'+deskId();
+      if(folder){
+        const existing=currentFolders.get(folder);
+        const target=destinations.get(folder)??(existing?{...existing,items:[...existing.items]}:
+          {id:folderId(),name:folder,group,items:[]});
+        target.items.push(id);
+        destinations.set(folder,target);
+      }else desktop.push(id);
+      return {url,title,id,group};
+    });
+    const bookmarks=[...layout.bookmarks??[],...additions];
+    checkBookmarkCapacity(bookmarks);
+    const updates=new Map([...destinations.values()].map(f=>[f.id,f]));
+    const created=[...newFolders].map(name=>destinations.get(name)!);
+    await commit({bookmarks,tools:[...desktop,...created.map(f=>f.id),...layout.tools],
+      ...(updates.size?{folders:[...layout.folders.map(f=>updates.get(f.id)??f),...created]}:{})});
+  }
+  return <WorkbenchEditor title="导入书签" subject={group+' · 仅自己可见'} close={close} save={save}
+    pending={pending||!selected.length||full||foldersFull} done={'已导入 '+selected.length+' 个书签'}>
+    <section className="desk-bookmarks">
+      {/* Private in-memory handoff from the installed Chrome picker. */}
+      <div className="desk-import-file" hidden>
+        <input type="file" data-workbench-folder-import="1" hidden tabIndex={-1} disabled={pending} onChange={e=>{
+          const file=e.target.files?.[0];if(file?.name==='selected.html')void load(file);e.target.value='';
+        }}/>
+      </div>
+      {!items.length&&<>
+        <label>网址<textarea rows={3} placeholder="粘贴网址，每行一个" value={text} onChange={e=>{setText(e.target.value);warn('');}}/></label>
+        {rows.length<=1&&<label>书签名称<input value={name} maxLength={120} placeholder="默认使用网站域名"
+          onChange={e=>rename(e.target.value)}/></label>}
+      </>}
+      {error&&<p role="alert">{error}</p>}
+      {duplicate&&<p role="status">「{duplicate.title}」已在「{duplicate.group}」。
+        <button type="button" className="text-button" onClick={()=>locate(duplicate.group)}>查看所在分页</button>
+      </p>}
+      {!!rows.length&&<small>{'已选 '+selected.length+' 项'+(rows.length>ready.length?' · 跳过重复或无效网址 '+(rows.length-ready.length)+' 项':'')}</small>}
+      {full&&<p role="alert">工作台最多保存 1000 个书签，请缩小选择范围。</p>}
+      {foldersFull&&<p role="alert">工作台最多保存 200 个文件夹，请缩小选择范围。</p>}
+      {ready.length>1&&<button type="button" className="text-button" onClick={()=>exclude(new Set(selected.length?ready.map(t=>t.url):[]))}>{selected.length?'取消全选':'全选'}</button>}
+      <div>{ready.slice(0,limit).map(t=><label key={t.url}><input type="checkbox" checked={!skip.has(t.url)} onChange={()=>{
+        const next=new Set(skip);if(!next.delete(t.url))next.add(t.url);exclude(next);
+      }}/><span>{t.title}<small>{t.url}</small>{items.length>0&&<small>{t.folder?'文件夹 · '+t.folder:'分页桌面'}</small>}</span></label>)}
+        {ready.length>limit&&<button className="text-button" type="button" onClick={()=>show(limit+100)}>再显示 100 项</button>}
+      </div>
+    </section>
+  </WorkbenchEditor>;
+}

@@ -1,0 +1,137 @@
+import {useEffect,useMemo,useState,type CSSProperties} from 'react';
+import {ArrowUpRight,HardDrive,LaptopMinimal,Monitor,RefreshCw,Server} from 'lucide-react';
+import WorkbenchEditor from './WorkbenchEditor';
+import {settingsPath} from './workbenchPreferences';
+import type {WorkbenchTool as Tool} from './WorkbenchToolActions';
+
+type Capacity=[used:number,total:number];
+type Device={id:string;name:string;cpu?:number;memory?:number;disk?:number;memoryBytes?:Capacity;diskBytes?:Capacity};
+type Sample={devices:Device[]};
+const columns=[['cpu','CPU'],['memory','内存'],['disk','硬盘']] as const;
+const deviceIcons:Record<string,typeof Monitor>={
+  'home-nas':Server,'office-nas':Server,'macbook-pro':LaptopMinimal,'mac-mini':HardDrive,'home-pc':Monitor,
+};
+const capacityNumber=new Intl.NumberFormat('zh-CN',{maximumFractionDigits:1,useGrouping:false});
+function capacityLabel([used,total]:Capacity){
+  const divisor=total>=1e12?1e12:1e9;
+  return capacityNumber.format(used/divisor)+' / '+capacityNumber.format(total/divisor)+(divisor===1e12?' TB':' GB');
+}
+
+
+function deviceEntry(deviceId:string,tools:Tool[]){
+  const matches=tools.filter(t=>t.device===deviceId&&t.revision!=='bookmark'&&/^https?:\/\//i.test(t.url));
+  if(!matches.length)return undefined;
+  return matches.find(t=>t.id===deviceId||/dsm|nas|panel|netdata|monitor|系统/i.test(t.id+' '+t.title))??matches[0];
+}
+export default function DeviceStatus({active,tools=[]}:{active:boolean;tools?:Tool[]}){
+  const [details,setDetails]=useState(false);
+  const [sample,setSample]=useState<Sample>();
+  const [error,setError]=useState(false);
+  const [refreshing,setRefreshing]=useState(false);
+  const [retry,setRetry]=useState(0);
+  const links=useMemo(()=>new Map(sample?.devices.map(d=>[d.id,deviceEntry(d.id,tools)])??[]),[sample,tools]);
+  useEffect(()=>{
+    if(!active)return;
+    const timeoutMs=15_000;
+    let stopped=false;
+    let pending:{controller:AbortController;started:number}|undefined;
+    async function refresh(force=false){
+      if(!force&&(document.hidden||stopped||(pending&&Date.now()-pending.started<timeoutMs)))return;
+      if(stopped)return;
+      pending?.controller.abort();
+      const attempt={controller:new AbortController(),started:Date.now()};
+      pending=attempt;
+      if(force)setRefreshing(true);
+      const timeout=window.setTimeout(()=>attempt.controller.abort(),timeoutMs);
+      try{
+        const res=await fetch(settingsPath+'/device-health'+(force?'?fresh=1':''),{cache:'no-store',signal:attempt.controller.signal});
+        if(!res.ok)throw Error();
+        const data:Sample=await res.json();
+        if(!Array.isArray(data.devices))throw Error();
+        if(!stopped&&pending===attempt){setSample(data);setError(false);}
+      }catch{
+        if(!stopped&&pending===attempt)setError(true);
+      }finally{
+        window.clearTimeout(timeout);
+        if(pending===attempt){pending=undefined;if(!stopped)setRefreshing(false);}
+      }
+    }
+    void refresh(retry>0);
+    const timer=window.setInterval(()=>void refresh(false),60_000);
+    const onVisible=()=>void refresh(false);
+    document.addEventListener('visibilitychange',onVisible);
+    const restore=(event:PageTransitionEvent)=>{if(event.persisted)void refresh(false);};
+    window.addEventListener('pageshow',restore);
+    window.addEventListener('online',onVisible);
+    return ()=>{
+      stopped=true;
+      pending?.controller.abort();
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange',onVisible);
+      window.removeEventListener('pageshow',restore);
+      window.removeEventListener('online',onVisible);
+    };
+  },[active,retry]);
+
+  if(!sample?.devices.length)return <div className="desk-device-state">
+    <span role="status">{error?'设备数据暂不可用':sample?'设备采集尚未启用':'正在读取设备状态…'}</span>
+    {error&&<button type="button" onClick={()=>{setError(false);setRetry(count=>count+1);}}>重试</button>}
+  </div>;
+  const refreshNow=()=>setRetry(count=>count+1);
+  const table=<table className="desk-device-table" aria-label="设备使用率">
+      <thead><tr><th scope="col"><span className="desk-device-th-head"><span>设备</span><button type="button" className="desk-device-refresh" data-spinning={refreshing||undefined} disabled={refreshing} aria-label="立即刷新设备状态" title="立即刷新设备状态" onClick={refreshNow}><RefreshCw size={12} strokeWidth={2.1}/></button></span></th>{columns.map(([key,label])=><th key={key} scope="col">{label}</th>)}</tr></thead>
+      <tbody>{sample.devices.map(device=>{
+        const Icon=deviceIcons[device.id]??Monitor;
+        const entry=links.get(device.id);
+        return <tr key={device.id} data-unavailable={device.cpu===undefined||undefined} title={device.cpu===undefined?'设备离线或暂无法读取数据':undefined}>
+          <th scope="row"><span className="desk-device-identity">
+            <span className="desk-device-icon" aria-hidden="true"><Icon size={15} strokeWidth={1.75}/></span>
+            <span className="desk-device-name">{entry?<a className="desk-device-link" href={entry.url} target="_blank" rel="noopener noreferrer" title={'打开 '+entry.title}><span>{device.name}</span><ArrowUpRight size={12} aria-hidden="true"/></a>:device.name}</span>
+          </span></th>
+          {columns.map(([key,label])=>{
+            const value=device[key];
+            if(value===undefined)return <td key={key} className="desk-device-empty">
+              <span className="desk-device-metric-label" aria-hidden="true">{label}</span>
+              <span className="desk-device-value desk-device-empty-val" aria-label="暂无数据">—</span>
+              <span className="desk-device-gauge" aria-hidden="true"><span className="desk-device-track desk-device-track-empty"/></span>
+            </td>;
+            const bytes=key==='memory'?device.memoryBytes:key==='disk'?device.diskBytes:undefined;
+            const capacity=bytes?capacityLabel(bytes):undefined;
+            const tone=value>=95?'danger':value>=(key==='disk'?85:80)?'warning':'normal';
+            const status=tone==='danger'?'告警':tone==='warning'?'偏高':'正常';
+            return <td key={key} data-tone={tone}>
+              <span className="desk-device-metric-label" aria-hidden="true">{label}</span>
+              <span className="desk-device-value" aria-hidden="true"><span>{value}%</span>
+                {capacity&&<small className="desk-device-capacity" title={'已用 / 总容量 '+capacity}>{capacity.replace(' / ','/')}</small>}
+              </span>
+              <span className="desk-device-gauge">
+                <span className="desk-device-track" style={{'--usage':value+'%'} as CSSProperties}>
+                  <meter aria-label={device.name+' '+label} aria-valuetext={[value+'%',status,capacity].filter(Boolean).join('，')}
+                    min={0} max={100} value={value}/>
+                </span>
+                {tone!=='normal'&&<span className="desk-device-alert" aria-hidden="true">{status}</span>}
+              </span>
+            </td>;
+          })}
+        </tr>;
+      })}</tbody>
+    </table>;
+  const online=sample.devices.filter(d=>d.cpu!==undefined);
+  const missing=sample.devices.length-online.length;
+  const peaks=columns.map(([key,label])=>({label,value:Math.max(-1,...online.map(d=>d[key]??-1))}));
+  const stale=error&&<small className="desk-device-stale" role="status">更新失败 · 显示上次数据</small>;
+  return <>
+    {stale}
+    <button type="button" className="desk-health-summary" onClick={()=>setDetails(true)}>
+      <b className="desk-health-count">{online.length} 台在线{missing>0&&' · '+missing+' 台暂无数据'}　查看详情 ›</b>
+      <span>最高用量</span>
+      {peaks.map(({label,value})=><span key={label}>{label} <b>{value<0?'—':value+'%'}</b></span>)}
+      {sample.devices.map(d=><span className="desk-health-line" key={d.id}>
+        <span>{d.name}</span><b>{d.cpu===undefined?'未读到':columns.map(([key])=>d[key]===undefined?'—':d[key]+'%').join(' / ')}</b>
+      </span>)}
+    </button>
+    {details?<WorkbenchEditor browse title="设备状态" close={()=>setDetails(false)} save={async()=>{}} done="">
+      {stale}{table}
+    </WorkbenchEditor>:table}
+  </>;
+}

@@ -1,0 +1,528 @@
+import {ChoiceField,DateField} from './WorkbenchFields';
+import {useEffect,useLayoutEffect,useRef,useState} from 'react';
+import {TaskMenu,VoiceCapture,repeatChoices,dayOf,dayKey} from './WorkbenchTaskExtras';
+import {ArrowUpRight,CalendarDays,Send,Repeat2,AlarmClock,ArrowRightLeft,Bell,ListChecks,Columns3,GripVertical,Plus,RefreshCw,Undo2} from 'lucide-react';
+import {useProgressBar} from 'react-aria';
+import {quickReminder} from './workbenchTaskTime';
+import WorkbenchEditor,{showWorkbenchMenu,useWorkbenchLongPress} from './WorkbenchEditor';
+import {showSiteToast} from './SiteToast';
+import type {WorkbenchView} from './workbenchView';
+import {settingsPath,settingsSender,deskId,laneOf,taskLanes as lanes,todoRoot,type DeskTask} from './workbenchPreferences';
+
+type Lane=typeof lanes[number];
+const limit=300;
+const minute=60000;
+
+function localTime(at:number){
+  const date=new Date(at);
+  return new Date(at-date.getTimezoneOffset()*minute).toISOString().slice(0,16);
+}
+function reminderText(at:number,now:number){
+  const [date,time]=localTime(at).split('T');
+  const tomorrow=new Date(now);
+  tomorrow.setDate(tomorrow.getDate()+1);
+  const day=date===localTime(now).slice(0,10)?'今天':date===localTime(+tomorrow).slice(0,10)?'明天':date.slice(5).replace('-','/');
+  return day+' '+time;
+}
+
+type Draft=Pick<DeskTask,'text'|'description'|'remindAt'|'habit'|'priority'|'recurrence'|'date'>&{task?:DeskTask;preferToday?:boolean};
+export function TaskEditor({view,draft,close,save,connected,remember,refresh}:{refresh?:()=>Promise<void>;view:WorkbenchView;remember?:(title:string,description:string)=>void;draft:Draft;close:()=>void;save:(value:Draft)=>Promise<boolean>;connected:boolean}){
+  const calendarDay=!draft.task?draft.date:undefined;
+  const todayStr=dayKey(new Date());
+  const [when,setWhen]=useState(draft.remindAt?localTime(draft.remindAt):'');
+  const [inToday,setInToday]=useState(()=>!draft.remindAt&&(draft.task?!!draft.date&&draft.date<=todayStr:!!draft.preferToday));
+  const [habit,track]=useState(!!draft.habit);
+  const [priority,rank]=useState(draft.priority??4);
+  const [recurrence,repeat]=useState(draft.recurrence??'');
+  const [text,setText]=useState(draft.text);
+  const [description,describe]=useState(draft.description??'');
+  const canSummarize=!!view.catalog?.canManage;
+  const lookup=connected&&canSummarize&&!draft.task?.done?draft.task?.id:undefined;
+  const [info,inspect]=useState<{series:boolean;revision?:string;editable?:boolean;error?:boolean}>();
+  const [scope,choose]=useState('once');
+  const [day,setDay]=useState(draft.task?dayOf(draft.task)??'':'');
+  useEffect(()=>{
+    if(!lookup)return;
+    const controller=new AbortController();
+    fetch(settingsPath+'/apple-reminder?task='+encodeURIComponent(lookup),{cache:'no-store',signal:AbortSignal.any([controller.signal,AbortSignal.timeout(8000)])})
+      .then(async r=>{if(!r.ok)throw Error();return r.json();})
+      .then(data=>{if(!controller.signal.aborted)inspect(data);})
+      .catch(()=>{if(!controller.signal.aborted)inspect({series:false,error:lookup.startsWith('a-')});});
+    return ()=>controller.abort();
+  },[lookup]);
+  const series=info?.series;
+  const update=(title:string,body:string)=>{
+    setText(title);describe(body);remember?.(title,body);
+  };
+  const tomorrow=new Date();
+  tomorrow.setDate(tomorrow.getDate()+1);tomorrow.setHours(9,0,0,0);
+  return <WorkbenchEditor pending={!!lookup&&(!info||info.error||!!series&&!info.editable)} title={draft.task?'编辑待办':'新增待办'}
+    titleAction={calendarDay?<span className="desk-task-meta">{calendarDay} · 保存到工作台待办</span>:draft.task&&<span className="desk-task-meta">{laneOf(draft.task)}{dayOf(draft.task)&&' · '+dayOf(draft.task)}</span>}
+    close={close} done="待办已保存" save={async()=>{
+    const quick=connected&&!calendarDay&&!draft.task&&!when?quickReminder(text,Date.now()):undefined;
+    const remindAt=when?new Date(when).getTime():quick?.remindAt;
+    let title=quick?.text??text.trim();
+    if(!title&&(!description.trim()||!canSummarize))throw Error(canSummarize?'请填写标题或详情。':'请填写标题。');
+    if(calendarDay&&when&&!when.startsWith(calendarDay))throw Error('请选择 '+calendarDay+' 当天的提醒时间，或取消提醒。');
+    if(when&&remindAt!==draft.remindAt&&(!remindAt||remindAt<=Date.now()))throw Error('请选择未来的提醒时间。');
+    if(recurrence&&!remindAt&&!draft.date)throw Error('请选择第一次提醒时间。');
+    if(!title){
+      const send=await settingsSender(view);
+      title=(await send('/task-title',JSON.stringify({description}))).title;
+      if(!title?.trim())throw Error('没有生成标题，请手动填写。');
+      update(title,description);
+    }
+    if(series&&draft.task){
+      const date=when?undefined:day;
+      if(!date&&!when)throw Error('请保留重复提醒的日期。');
+      if(title!==draft.task.text||date!==draft.task.date||remindAt!==draft.task.remindAt){
+        const send=await settingsSender(view);
+        const task={...draft.task,text:title,remindAt,date,description:description.trim()?description:undefined,priority:priority===4?undefined:priority};
+        const result=await send('/apple-reminder',JSON.stringify({previous:draft.task,task,scope,revision:info.revision}));
+        if(!result.saved)throw Error('请刷新核对苹果提醒。');
+        await refresh?.();
+        return;
+      }
+    }
+    const nextDate=remindAt?undefined:calendarDay?calendarDay:inToday?(draft.date&&draft.date<=todayStr?draft.date:todayStr):(draft.date&&draft.date>todayStr?draft.date:undefined);
+    if(!await save({...draft,text:title,description:description.trim()?description:undefined,remindAt,habit:(!!recurrence&&habit)||undefined,priority:priority===4?undefined:priority,recurrence:recurrence||undefined,date:nextDate}))throw Error('未保存，请核对最新清单后重试。');
+  }}>
+    <div className="desk-task-form" data-simple={!connected||undefined}>
+    <section className="desk-task-edit">
+      <div className="desk-title-field">
+        <label>标题<input value={text} autoComplete="off" maxLength={160} onChange={e=>update(e.target.value,description)}
+          placeholder={canSummarize?'留空时由 AI 根据详情生成':'记一件事'}/></label>
+        {!draft.task&&<VoiceCapture receive={value=>update((text+value).slice(0,160),description)}/>}
+      </div>
+      {connected&&<>
+        {series&&!when&&<DateField label="提醒日期" allDay value={day} onChange={setDay}/>}
+        <DateField label="提醒时间" fixedDay={calendarDay} value={when} onChange={value=>{setWhen(value);if(value)setDay(value.slice(0,10));}}/>
+        {(!calendarDay||when)&&<div>{!calendarDay&&([['15 分钟后',Date.now()+15*minute],['1 小时后',Date.now()+60*minute],['明早 9 点',+tomorrow]] as const).map(([name,at])=>
+          <button type="button" key={name} onClick={()=>setWhen(localTime(at))}>{name}</button>)}
+          {when&&<button type="button" onClick={()=>{if(when.slice(0,10)<=todayStr)setInToday(true);setWhen('');}}>取消提醒</button>}
+        </div>}
+        {!calendarDay&&!series&&!when&&<button type="button" role="switch" aria-checked={inToday} className="desk-today-switch" onClick={()=>setInToday(v=>!v)}>
+          <span><strong>加入「今天」</strong><small>不设提醒也会留在「今天」，直到完成</small></span><i aria-hidden="true"/>
+        </button>}
+        <div className="desk-task-select">
+          <ChoiceField label="优先级" value={String(priority)} onChange={key=>rank(Number(key))}
+            options={['重要置顶','较高','中等','普通'].map((v,i)=>[String(i+1),v])}/>
+          {series?<ChoiceField label="修改范围" value={scope} onChange={choose}
+            options={[['once','仅修改本次'],['series','整个重复系列']]}/>:<ChoiceField label="重复" value={recurrence} onChange={repeat}
+            options={recurrence&&!repeatChoices.some(([key])=>key===recurrence)?[[recurrence,recurrence],...repeatChoices]:repeatChoices}/>}
+        </div>
+        {recurrence&&<label className="desk-check"><input type="checkbox" checked={habit} onChange={e=>track(e.target.checked)}/>作为习惯追踪</label>}
+        <p>{info?.error?'无法核对苹果提醒，请重新打开。':series?!info.editable?'这条提醒在苹果端不可编辑。':scope==='once'?'修改标题或时间只影响本次，下次仍按原规则提醒。':'标题和时间应用于本次及以后，已完成的记录不变。':calendarDay&&!when?'不设提醒也会保留在所选日期。':'到时提醒会出现在工作台消息里。已开启通知的设备也会收到推送。'}</p>
+      </>}
+      {!connected&&!calendarDay&&!when&&<button type="button" role="switch" aria-checked={inToday} className="desk-today-switch" onClick={()=>setInToday(v=>!v)}>
+        <span><strong>加入「今天」</strong><small>不设提醒也会留在「今天」，直到完成</small></span><i aria-hidden="true"/>
+      </button>}
+    </section>
+    <label className="desk-task-description">详情
+      <textarea value={description} maxLength={20000} onChange={e=>update(text,e.target.value)} placeholder="补充背景、步骤或其他信息"/>
+    </label>
+    </div>
+  </WorkbenchEditor>;
+}
+
+function liftCard(card:HTMLElement,row:HTMLElement){
+  const rect=card.getBoundingClientRect();
+  const ghost=card.cloneNode(true) as HTMLElement;
+  ghost.removeAttribute('data-task');
+  ghost.querySelectorAll('[popover]').forEach(n=>n.remove());
+  ghost.inert=true;
+  ghost.style.setProperty('--accent',getComputedStyle(card).getPropertyValue('--accent'));
+  ghost.className='desk-lift';
+  ghost.style.width=rect.width+'px';
+  row.append(ghost);
+  const base=ghost.getBoundingClientRect();
+  ghost.style.left=rect.left-base.left+'px';
+  ghost.style.top=rect.top-base.top+'px';
+  row.dataset.dragging='true';
+  card.dataset.held='true';
+  return ghost;
+}
+type Drag={preview?:Target;pointer:number;node:HTMLElement;x:number;y:number;ghost?:HTMLElement};
+type Target={lane:Lane;before?:string};
+function targetAt(event:{clientX:number;clientY:number},source:HTMLElement):Target|undefined{
+  const lane=document.elementFromPoint(event.clientX,event.clientY)?.closest<HTMLElement>('[data-lane]');
+  if(!lane)return;
+  const before=Array.from(lane.querySelectorAll('article')).find(node=>{
+    const rect=node.getBoundingClientRect();
+    return node!==source&&event.clientY<rect.top+rect.height/2;
+  });
+  return {lane:lane.dataset.lane as Lane,before:before?.dataset.task};
+}
+
+type Props={
+  view:WorkbenchView;id:string;drafts:Map<string,string>;visible:boolean;
+  tasks:DeskTask[];
+  save:(tasks:DeskTask[],changed:string)=>Promise<boolean>;
+  postpone?:(ids:string[],today:string)=>Promise<number>;
+  refresh:(minAge?:number)=>Promise<void>;
+  sync:'ready'|'saving'|'offline';
+  connected:boolean;native?:boolean;calendar:()=>void;
+};
+export default function Tasks({view,id:widgetId,drafts,visible,tasks,save,postpone,refresh,sync,connected,native,calendar}:Props){
+  const [board,open]=useState(false);
+  const [draft,edit]=useState<Draft>();
+  // Keep unfinished input per widget in this workspace only. Never send drafts with layout changes.
+  const [input,updateInput]=useState(()=>drafts.get(widgetId)??'');
+  function setInput(value:string){
+    if(value)drafts.set(widgetId,value);
+    else drafts.delete(widgetId);
+    updateInput(value);
+  }
+  const [now,tick]=useState(Date.now);
+  const [postponing,setPostponing]=useState(false);
+  const [deleted,remember]=useState<{task:DeskTask;index:number}>();
+  const [over,highlight]=useState<Target>();
+  const drag=useRef<Drag|null>(null);
+  const field=useRef<HTMLTextAreaElement>(null);
+  const pending=tasks.filter(t=>!t.done),done=tasks.filter(t=>t.done);
+  const full=(connected?pending.length:tasks.length)>=limit;
+  const [filter,select]=useState('今天');
+  const formKey=widgetId+':new';
+  useLayoutEffect(()=>{
+    const el=field.current;
+    if(!el)return;
+    const fit=()=>{
+      el.style.removeProperty('--draft-height');
+      // CSS owns the first three lines, including the focus transition.
+      const height=el.scrollHeight;
+      if(height>3*parseFloat(getComputedStyle(el).lineHeight))el.style.setProperty('--draft-height',height+'px');
+    };
+    fit();
+    let width=el.clientWidth;
+    const observer=new ResizeObserver(()=>{
+      if(width!==el.clientWidth){width=el.clientWidth;fit();}
+    });
+    observer.observe(el);
+    return ()=>observer.disconnect();
+  },[board,input]);
+  const offsetDay=(delta:number)=>{const d=new Date(now);d.setDate(d.getDate()+delta);return dayKey(d);};
+  const today=dayKey(new Date(now));
+  const tomorrowKey=offsetDay(1);
+  const weekKey=offsetDay(6);
+  const monthKey=offsetDay(29);
+  const inToday=(task:DeskTask)=>{
+    const day=dayOf(task);
+    return day?day<=today:!task.paused&&(!!task.doing||task.priority===1);
+  };
+  const matchesFilter=(task:DeskTask,key:string)=>{
+    if(key==='全部')return true;
+    if(key==='今天')return inToday(task);
+    const day=dayOf(task);
+    if(key==='明天')return day===tomorrowKey;
+    if(key==='7 天')return inToday(task)||(!!day&&day<=weekKey);
+    if(key==='30 天')return inToday(task)||(!!day&&day<=monthKey);
+    return true;
+  };
+  const overdue=pending.filter(t=>!t.recurrence&&((!!t.remindAt&&t.remindAt<=now)||(!t.remindAt&&!!t.date&&t.date<today)));
+  async function handlePostpone(){
+    if(postponing||!overdue.length||!postpone)return;
+    setPostponing(true);
+    try{
+      const count=await postpone(overdue.map(t=>t.id),today);
+      if(count>0)showSiteToast({text:`已顺延 ${count} 项逾期待办到今天`});
+    }finally{setPostponing(false);}
+  }
+  const shown=pending.filter(t=>matchesFilter(t,filter))
+    .sort((a,b)=>(a.priority??4)-(b.priority??4)||(filter==='全部'?0:(dayOf(a)??'9999-99-99').localeCompare(dayOf(b)??'9999-99-99')||(a.remindAt??Number.MAX_SAFE_INTEGER)-(b.remindAt??Number.MAX_SAFE_INTEGER)));
+  if(filter==='全部'||filter==='今天'){
+    shown.push(...done.filter(t=>t.completedAt&&dayKey(new Date(t.completedAt))===today));
+  }
+  const pressed=useRef<HTMLDivElement|null>(null);
+  const hold=useWorkbenchLongPress((x,y)=>{
+    if(pressed.current?.isConnected)showWorkbenchMenu(pressed.current,x,y);
+  },target=>{
+    const row=(target as Element).closest('.desk-task-list>div');
+    pressed.current=row?.querySelector<HTMLDivElement>('[data-task-menu]')??null;
+    return !!pressed.current;
+  });
+  function menu(e:React.MouseEvent){
+    const popup=e.currentTarget.querySelector<HTMLDivElement>('.workbench-tool-menu');
+    if(!popup)return;
+    e.preventDefault();e.stopPropagation();showWorkbenchMenu(popup,e.clientX,e.clientY);
+  }
+  const {progressBarProps}=useProgressBar({'aria-label':'待办完成进度',value:done.length,maxValue:tasks.length||1});
+  useEffect(()=>{
+    if(!visible)return;
+    const syncNow=()=>{tick(Date.now());if(!drag.current&&!touchCancel.current)void refresh();};
+    const poll=()=>{tick(Date.now());if(!drag.current&&!touchCancel.current)void refresh(40_000);};
+    syncNow();
+    const timer=setInterval(poll,45_000);
+    document.addEventListener('visibilitychange',syncNow);
+    window.addEventListener('online',syncNow);
+    return ()=>{clearInterval(timer);document.removeEventListener('visibilitychange',syncNow);window.removeEventListener('online',syncNow);};
+  },[refresh,visible]);
+  function move(task:DeskTask,to:Lane,before?:string,drop=false){
+    const next={...task,done:to==='已完成',
+      completedAt:to==='已完成'?(task.completedAt??Date.now()):undefined,
+      doing:to==='进行中'||undefined,paused:to==='暂停中'||undefined};
+    const rest=tasks.filter(t=>t.id!==task.id);
+    const last=rest.map(laneOf).lastIndexOf(to);
+    const index=before?rest.findIndex(t=>t.id===before):drop&&last>=0?last+1:next.done?rest.filter(t=>!t.done).length:0;
+    rest.splice(Math.max(index,0),0,next);
+    if(laneOf(task)!==to||tasks.some((t,i)=>t.id!==rest[i].id))void save(rest,task.id);
+  }
+  async function submit({task,text,description,remindAt,habit,priority,recurrence,date}:Draft){
+    if(task){
+      if(!tasks.includes(task)&&JSON.stringify(task)!==JSON.stringify(tasks.find(t=>t.id===task.id)))return false;
+      return save(tasks.map(t=>t.id===task.id?{...t,text,description,remindAt,habit,priority,recurrence,date}:t),task.id);
+    }
+    if(!text||full)return false;
+    if(remindAt&&remindAt<=Date.now())return false;
+    const id=deskId();
+    const original=input;
+    if(board)setInput('');
+    const created:DeskTask={id,text,description,done:false,remindAt,habit,priority,recurrence,date};
+    const ok=await save([created,...tasks],id);
+    // Keep the active filter when it already includes the new task.
+    if(ok&&!matchesFilter(created,filter))select('全部');
+    if(board&&!ok&&!drafts.has(widgetId))setInput(original||text);
+    if(ok&&!board)drafts.delete(formKey);
+    return ok;
+  }
+  function remove(task:DeskTask){
+    remember({task,index:tasks.indexOf(task)});
+    void save(tasks.filter(t=>t.id!==task.id),task.id);
+  }
+  useEffect(()=>{
+    if(!deleted)return;
+    const timer=setTimeout(()=>remember(undefined),6000);
+    return ()=>clearTimeout(timer);
+  },[deleted]);
+  const lanesRef=useRef<HTMLDivElement>(null);
+  const touchCancel=useRef<(()=>void)|null>(null);
+  const dropTask=useRef((id:string,to:Target)=>{});
+  dropTask.current=(id,to)=>{
+    const task=tasks.find(t=>t.id===id);
+    if(task)move(task,to.lane,to.before,true);
+  };
+  const ignoreClick=useRef(0);
+  useEffect(()=>{
+    const strip=lanesRef.current;
+    if(!strip)return;
+    let moving=false;
+    function start(event:TouchEvent){
+      touchCancel.current?.();
+      const el=event.target as Element;
+      const item=el.closest<HTMLElement>('article[data-task]');
+      if(!item||event.touches.length!==1||el.closest('footer')||!strip)return;
+      const row=strip,card=item;
+      const origin=event.touches[0];
+      let point=origin,frame=0,ghost:HTMLElement|undefined;
+      let preview:Target|undefined,drawn=false;
+      let shifted=false;
+      const hold=setTimeout(()=>{
+        moving=true;
+        ghost=liftCard(card,row);
+        frame=requestAnimationFrame(draw);
+      },360);
+      function draw(){
+        if(!ghost)return;
+        const {clientX:x,clientY:y}=point;
+        ghost.style.translate=(x-origin.clientX)+'px '+(y-origin.clientY)+'px';
+        if(shifted){
+          const edge=(v:number,min:number,max:number)=>v<min+34?-7:v>max-34?7:0;
+          const rect=row.getBoundingClientRect();
+          row.scrollLeft+=edge(x,rect.left,rect.right);
+          const lane=document.elementFromPoint(x,y)?.closest<HTMLElement>('[data-lane]');
+          if(lane){
+            const box=lane.getBoundingClientRect();
+            lane.scrollTop+=edge(y,box.top+30,box.bottom);
+          }
+          const next=preview=targetAt(point,card);drawn=true;
+          highlight(old=>old?.lane===next?.lane&&old?.before===next?.before?old:next);
+        }
+        frame=requestAnimationFrame(draw);
+      }
+      function track(e:TouchEvent){
+        if(e.touches.length!==1||!e.cancelable)return stop();
+        point=e.touches[0];
+        if(Math.hypot(point.clientX-origin.clientX,point.clientY-origin.clientY)>8)shifted=true;
+        if(moving)e.preventDefault();
+        else if(shifted)stop();
+      }
+      function finish(e:TouchEvent){
+        if(moving&&e.cancelable)e.preventDefault();
+        const to=moving&&shifted&&(drawn?preview:targetAt(point,card));
+        stop();
+        if(to)dropTask.current(card.dataset.task!,to);
+      }
+      function stop(){
+        clearTimeout(hold);cancelAnimationFrame(frame);
+        if(moving){
+          ignoreClick.current=performance.now()+400;
+          ghost?.remove();delete card.dataset.held;delete row.dataset.dragging;
+          highlight(undefined);moving=false;
+        }
+        touchCancel.current=null;
+        row.removeEventListener('touchmove',track);
+        row.removeEventListener('touchend',finish);
+        row.removeEventListener('touchcancel',stop);
+      }
+      touchCancel.current=stop;
+      row.addEventListener('touchmove',track,{passive:false});
+      row.addEventListener('touchend',finish,{passive:false});
+      row.addEventListener('touchcancel',stop);
+    }
+    strip.addEventListener('touchstart',start,{passive:true});
+    return ()=>{strip.removeEventListener('touchstart',start);touchCancel.current?.();};
+  },[board]);
+  function cancel(){
+    touchCancel.current?.();
+    const d=drag.current;
+    if(!d)return;
+    drag.current=null;
+    d.ghost?.remove();
+    delete d.node.dataset.held;
+    if(lanesRef.current)delete lanesRef.current.dataset.dragging;
+    if(d.node.hasPointerCapture(d.pointer))d.node.releasePointerCapture(d.pointer);
+    highlight(undefined);
+  }
+  useEffect(()=>{
+    if(!board)return;
+    function escape(e:KeyboardEvent){
+      if(e.key!=='Escape'||(!drag.current&&!touchCancel.current))return;
+      e.preventDefault();e.stopPropagation();cancel();
+    }
+    window.addEventListener('keydown',escape,true);
+    window.addEventListener('blur',cancel);
+    return ()=>{
+      window.removeEventListener('keydown',escape,true);
+      window.removeEventListener('blur',cancel);
+      cancel();
+    };
+  },[board]);
+  const quick=connected?quickReminder(input,now):undefined;
+  const entry=quick??{text:input.trim()};
+  const capture=()=><div className="desk-capture" onMouseDown={e=>{
+    if((e.target as Element).closest('button'))e.preventDefault();
+    else if(e.target===e.currentTarget){e.preventDefault();field.current?.focus();}
+  }}>
+    <textarea rows={1} ref={field} aria-label="新待办" disabled={full} maxLength={160} autoComplete="off" value={input}
+      onChange={e=>setInput(e.target.value)} placeholder={full?'已满 300 条，请清理旧任务':'记一件事，回车添加'} onKeyDown={e=>{
+        if(e.key==='Enter'&&!e.shiftKey&&!e.nativeEvent.isComposing){e.preventDefault();void submit(entry);}
+      }}/>
+    {!full&&<VoiceCapture receive={text=>{setInput((input+text).slice(0,160));requestAnimationFrame(()=>field.current?.focus());}}/>}
+    {connected&&<button type="button" title="添加带提醒的待办" aria-label="设置提醒" disabled={full} className="desk-quick-alarm" onClick={()=>edit(entry)}><Bell size={16}/>{quick&&<time>{reminderText(quick.remindAt,now)}</time>}</button>}
+    <button type="button" aria-label="添加待办" disabled={full||!entry.text.trim()} onClick={()=>{void submit(entry);field.current?.focus();}}><Send size={18}/></button>
+  </div>;
+  const undo=deleted&&!full&&!tasks.some(t=>t.id===deleted.task.id)&&
+    <button type="button" className="desk-task-undo" onClick={()=>{
+      const items=tasks.slice();items.splice(deleted.index,0,deleted.task);void save(items,deleted.task.id);remember(undefined);
+    }}><Undo2 size={14}/>撤销移除</button>;
+  const progress=<span className="desk-task-progress" {...progressBarProps}>
+    <i style={{background:'conic-gradient(var(--task-ok) '+(done.length/(tasks.length||1)*100)+'%,currentColor 0)'}}/>
+    {done.length} / {tasks.length}
+  </span>;
+  const retry=sync==='offline'&&<button type="button" className="desk-task-retry" onClick={()=>void refresh()} title="显示上次保存的清单，点击重新同步"><RefreshCw size={13}/>重试</button>;
+  const actions=(task:DeskTask,showButton=false)=><TaskMenu showButton={showButton} task={task} actions={{
+    change:patch=>{
+      if(patch.done!==undefined&&patch.done!==task.done)return move(task,patch.done?'已完成':'待办');
+      void save(tasks.map(t=>t.id===task.id?{...t,...patch}:t),task.id);
+    },
+    edit:()=>edit({...task,task}),duplicate:()=>edit({text:task.text,description:task.description,priority:task.priority}),
+    remove:()=>remove(task),
+  }}/>;
+  const modify=(task:DeskTask)=><button type="button" className="desk-task-alarm" data-late={!!task.remindAt&&task.remindAt<=now&&!task.done}
+    data-set={!!task.remindAt&&!task.done} aria-label={'编辑待办'+task.text} title="编辑待办和提醒" onClick={()=>edit({...task,task})}>
+    <AlarmClock size={14}/>
+  </button>;
+  return <>
+    <div className="desk-task-bar">{retry||undo||(overdue.length>0&&postpone&&<button type="button" className="desk-task-postpone" disabled={postponing}
+        title="把已逾期的非重复待办顺延到今天" onClick={()=>void handlePostpone()}>{postponing?'顺延中…':`顺延 ${overdue.length} 项逾期`}</button>)}
+      <nav>
+      <button type="button" className="desk-calendar-link" title="打开日历" aria-label="打开日历" onClick={calendar}><CalendarDays size={15}/></button>
+      <button type="button" className="desk-open-board" onClick={()=>open(true)}><Columns3 size={14}/>看板</button>
+      {native&&<a href={todoRoot} target="_blank" rel="noreferrer" title="打开 OpenTodo 完整版" aria-label="打开 OpenTodo 完整版"><ArrowUpRight size={16}/></a>}
+      <button type="button" className="desk-task-add" aria-label="新增待办" aria-haspopup="dialog" disabled={full} onClick={()=>edit({...JSON.parse(drafts.get(formKey)??'{"text":""}'),preferToday:filter==='今天'})}><Plus size={18}/></button></nav>
+    </div>
+    <div className="desk-task-tabs-row">
+      <nav className="desk-task-tabs">{['全部','今天','明天','7 天','30 天'].map(key=><button key={key} type="button" aria-pressed={filter===key} onClick={()=>select(key)}>{key}</button>)}
+      </nav>
+    </div>
+    <section aria-label="任务清单" className="desk-task-list" aria-busy={sync==='saving'}
+      {...hold.pointerEvents} onClickCapture={e=>{
+        if(hold.suppressClick.current&&!(e.target as Element).closest('[popover]')){
+          e.preventDefault();e.stopPropagation();hold.suppressClick.current=false;
+        }
+      }}>
+      {!shown.length&&<span className="desk-task-empty"><ListChecks size={22}/>{filter==='今天'?'今天暂无待办':filter==='明天'?'明天暂无待办':filter==='7 天'?'未来 7 天暂无待办':filter==='30 天'?'未来 30 天暂无待办':'暂无待办'}</span>}
+      {shown.map(task=><div key={task.id} data-priority={task.priority}
+        onContextMenu={e=>{if(hold.claimContext()){e.preventDefault();e.stopPropagation();}else menu(e);}} draggable={connected} onDragStart={e=>{
+          e.dataTransfer.setData('application/x-desk-task',task.id);e.dataTransfer.effectAllowed='move';e.stopPropagation();
+        }}>
+        <input type="checkbox" aria-label={task.text} checked={task.done} onChange={()=>move(task,task.done?'待办':'已完成')}/>
+        <button type="button" className="desk-task-detail" onClick={()=>edit({...task,task})}>
+          {task.recurrence&&<Repeat2 size={13} aria-label="重复任务"/>}
+          <span>{task.text}</span>
+          {(task.doing||task.paused)&&<small data-paused={!!task.paused}>{laneOf(task)}</small>}
+          {task.date&&!task.remindAt&&!task.done&&<time dateTime={task.date} data-late={task.date<today||undefined} aria-label={'计划日期 '+task.date}>
+            <CalendarDays size={13}/>{task.date.slice(5)}
+          </time>}
+          {!!task.remindAt&&!task.done&&<time aria-label={'提醒 '+reminderText(task.remindAt,now)} data-late={task.remindAt<=now} dateTime={new Date(task.remindAt).toISOString()}>
+            <AlarmClock size={13}/>{reminderText(task.remindAt,now)}
+          </time>}
+        </button>
+        {actions(task)}
+      </div>)}
+    </section>
+    {board&&<WorkbenchEditor browse title="任务看板"
+      titleAction={<span className="desk-task-summary">{progress}{tasks.length&&!pending.length?'全部完成':'已完成'}</span>}
+      done="" close={()=>{cancel();open(false);}} save={async()=>{}}>
+      <section className="desk-board" onContextMenu={e=>e.stopPropagation()}>
+        <div className="desk-board-tools">{capture()}{retry||undo}</div>
+        <div className="desk-lanes" ref={lanesRef}>
+          {lanes.map(lane=>{
+            const entries=tasks.filter(t=>laneOf(t)===lane);
+            const target=over?.lane===lane;
+            return <section key={lane} data-lane={lane} data-over={target} aria-label={lane} data-append={target&&!over.before}>
+              <h3>{lane}<span>{entries.length}</span></h3>
+              {!entries.length&&<small>{target?'松开放在这里':'拖到这里'}</small>}
+              {entries.map(task=><article key={task.id} onContextMenu={e=>{if(touchCancel.current)e.preventDefault();else menu(e);}}
+                onClick={e=>{if(performance.now()>ignoreClick.current&&!(e.target as Element).closest('footer'))edit({...task,task});}} data-task={task.id} data-before={over?.before===task.id} onPointerDown={e=>{
+                if(e.pointerType==='touch'||!e.isPrimary||e.button!==0||(e.target as Element).closest('button,select'))return;
+                // Keep the lanes under the pointer until the drop position is resolved.
+                if(document.activeElement===field.current)e.preventDefault();
+                const node=e.currentTarget;
+                node.setPointerCapture(e.pointerId);
+                drag.current={node,pointer:e.pointerId,x:e.clientX,y:e.clientY};
+              }} onPointerMove={e=>{
+                const d=drag.current;
+                if(!d||d.pointer!==e.pointerId||d.node!==e.currentTarget)return;
+                const dx=e.clientX-d.x,dy=e.clientY-d.y;
+                if(!d.ghost&&Math.hypot(dx,dy)<5)return;
+                d.ghost??=liftCard(d.node,lanesRef.current!);
+                d.ghost.style.translate=dx+'px '+dy+'px';
+                d.preview=targetAt(e,d.node);highlight(d.preview);
+              }} onLostPointerCapture={e=>{if(e.pointerType!=="touch")cancel();}} onPointerCancel={e=>{if(e.pointerType!=="touch")cancel();}} onPointerUp={e=>{
+                if(e.pointerId!==drag.current?.pointer)return;
+                if(drag.current.ghost)ignoreClick.current=performance.now()+350;
+                const target=drag.current.ghost&&drag.current.preview;
+                cancel();
+                if(target){field.current?.blur();move(task,target.lane,target.before,true);}
+              }}>
+                <div><GripVertical size={15}/>{task.done?<s>{task.text}</s>:task.text}</div>
+                {task.remindAt&&!task.done&&<time data-late={task.remindAt<=now} dateTime={new Date(task.remindAt).toISOString()}>
+                  <AlarmClock size={12}/>{reminderText(task.remindAt,now)}
+                </time>}
+                <footer>
+                  <span className="desk-task-status">
+                    <ArrowRightLeft size={14}/>
+                    <ChoiceField compact label={'进度 · '+task.text} value={lane} onChange={key=>move(task,key as Lane)}
+                      options={lanes.map(name=>[name,name])}/>
+                  </span>
+                  {modify(task)}{actions(task,true)}
+                </footer>
+              </article>)}
+            </section>;
+          })}
+        </div>
+      </section>
+    </WorkbenchEditor>}
+    {draft&&<TaskEditor view={view} refresh={refresh} remember={!draft.task&&!board?(text,description)=>drafts.set(formKey,JSON.stringify({text,description})):undefined} draft={draft} connected={connected} close={()=>edit(undefined)} save={submit}/>}
+  </>;
+}
