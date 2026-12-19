@@ -282,7 +282,7 @@ export function useWallpaper(view:WorkbenchView,openingSeed:number,canManage:boo
   const [deleteFrom,setDeleteFrom]=useState(new Set<string>());
   const visiblePages=order??pages.names;
   const removed=pages.names.filter(name=>!visiblePages.includes(name));
-  const key='personal-workbench-wallpaper:'+view.accountId;
+  const key='deskflow-wallpaper:'+view.accountId;
   // Playback quality follows this browser and account, independently of synced wallpaper choices.
   const qualityKey=key+':video-quality';
   const [quality,setQuality]=useState<string>(()=>readQuality(qualityKey));

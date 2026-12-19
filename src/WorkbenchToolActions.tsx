@@ -232,14 +232,23 @@ export async function readIconFile(file: File): Promise<string> {
   }
 }
 
-export function WorkbenchToolEditor({tool, groups, defaultGroup = tool?.group ?? groups[0], defaultDevice = tool?.device, save, close}: {
+export function WorkbenchToolEditor({tool, groups, devices, defaultGroup = tool?.group ?? groups[0], defaultDevice = tool?.device, save, close}: {
   tool?: WorkbenchTool;
   defaultGroup?: string;
   defaultDevice?: WorkbenchTool['device'];
   groups: string[];
+  devices?: Record<string, string>;
   save: (changes: WorkbenchChanges) => Promise<void>;
   close: () => void;
 }) {
+  const [deviceMap, setDeviceMap] = useState<Record<string, string>>(() => devices ?? defaultDevices);
+  useEffect(() => {
+    if (devices) { setDeviceMap(devices); return; }
+    fetch('/api/workbench/devices', { cache: 'no-store' })
+      .then(r => (r.ok ? r.json() : null))
+      .then(data => { if (data && typeof data === 'object') setDeviceMap(data); })
+      .catch(() => {});
+  }, [devices]);
   const groupOptions = groups.includes(defaultGroup) ? groups : [defaultGroup, ...groups];
   const [iconPng, setIconPng] = useState<string | null>();
   const [readingIcon, setReadingIcon] = useState(false);
@@ -300,7 +309,7 @@ export function WorkbenchToolEditor({tool, groups, defaultGroup = tool?.group ??
     <label>描述<textarea name="description" defaultValue={tool?.description} maxLength={160} rows={2}/></label>
     <ChoiceField label="分组" name="group" value={defaultGroup} options={groupOptions.map(name=>[name,name])}/>
     <ChoiceField label="部署设备" name="device" value={defaultDevice??''}
-      options={[['','未设置'],...Object.entries(defaultDevices)]}/>
+      options={[['','未设置'],...Object.entries(deviceMap)]}/>
     <label>默认地址<input name="url" type="url" defaultValue={tool?.url} maxLength={1500} required/></label>
     <label>内网地址<input name="lanUrl" type="url" defaultValue={tool?.lanUrl??''} maxLength={1500}/></label>
   </WorkbenchEditor>;

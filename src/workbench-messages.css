@@ -12,15 +12,26 @@
  .side-drawer.workbench-message-drawer:not(.workbench-document-drawer){
   inset:12px auto 12px 12px;height:calc(100dvh - 24px);border-radius:20px;
   border:1px solid color-mix(in srgb,var(--border) 80%,transparent);
-  transition:width .22s cubic-bezier(.22,1,.36,1);
+  will-change:transform;
+ }
+ .side-drawer.workbench-message-drawer[open]{
+  --drawer-backdrop-filter:none;
+  animation:side-drawer-enter .19s cubic-bezier(.22,1,.36,1);
+ }
+ :root[data-appearance] body>dialog.side-drawer.workbench-message-drawer::backdrop{
+  background:rgba(8,14,26,.34);
+  -webkit-backdrop-filter:none;
+  backdrop-filter:none;
+  animation:side-drawer-backdrop-enter .16s ease-out both;
  }
 }
 .workbench-message-meta{font-size:12px;color:var(--muted)}
 .workbench-message-bell{position:relative;display:grid;place-items:center}
 .workbench-message-dot{display:block;flex:none;width:8px;height:8px;border-radius:50%;background:var(--dialog-danger,#d92d46)}
 .workbench-message-bell .workbench-message-dot{position:absolute;top:0;inset-inline-end:1px;box-shadow:0 0 0 2px var(--surface)}
-.workbench-message-row{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:60px;text-align:left;padding:10px 12px;border:0;border-radius:12px;color:var(--ink);background:transparent;font:inherit;cursor:pointer}
+.workbench-message-row{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:60px;text-align:left;padding:10px 12px;border:0;border-radius:12px;color:var(--ink);background:transparent;font:inherit;cursor:pointer;contain:layout style;transition:background .12s ease,transform .12s cubic-bezier(.22,1,.36,1)}
 .workbench-message-row:is(:hover,:focus-visible){background:var(--action-hover-bg)}
+.workbench-message-row:active{transform:scale(.988)}
 .workbench-message-row>span{min-width:0}
 .workbench-message-drawer-body{
  scrollbar-width:thin;
@@ -141,6 +152,20 @@
   border-top: 1px solid var(--line, #dce4ee);
   margin-top: 18px;
   padding-top: 18px;
+}
+.workbench-message-thread > article {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 160px;
+}
+@media(prefers-reduced-motion:no-preference){
+  .workbench-message-detail,
+  .workbench-message-thread {
+    animation: wb-msg-slide-in .16s cubic-bezier(.22,1,.36,1);
+  }
+  @keyframes wb-msg-slide-in {
+    from { opacity: 0; transform: translateX(10px); }
+    to { opacity: 1; transform: none; }
+  }
 }
 
 @media(min-width:701px) and (pointer:fine) and (max-width:1620px),

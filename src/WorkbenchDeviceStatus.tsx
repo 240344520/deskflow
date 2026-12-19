@@ -8,9 +8,13 @@ type Capacity=[used:number,total:number];
 type Device={id:string;name:string;cpu?:number;memory?:number;disk?:number;memoryBytes?:Capacity;diskBytes?:Capacity};
 type Sample={devices:Device[]};
 const columns=[['cpu','CPU'],['memory','内存'],['disk','硬盘']] as const;
-const deviceIcons:Record<string,typeof Monitor>={
-  'home-nas':Server,'office-nas':Server,'macbook-pro':LaptopMinimal,'mac-mini':HardDrive,'home-pc':Monitor,
-};
+function deviceIcon(id:string,name:string){
+  const hay=(id+' '+name).toLowerCase();
+  if(/nas|server|node|vps|cloud|linux/.test(hay))return Server;
+  if(/macbook|laptop|book/.test(hay))return LaptopMinimal;
+  if(/mini|studio|box/.test(hay))return HardDrive;
+  return Monitor;
+}
 const capacityNumber=new Intl.NumberFormat('zh-CN',{maximumFractionDigits:1,useGrouping:false});
 function capacityLabel([used,total]:Capacity){
   const divisor=total>=1e12?1e12:1e9;
@@ -81,7 +85,7 @@ export default function DeviceStatus({active,tools=[]}:{active:boolean;tools?:To
   const table=<table className="desk-device-table" aria-label="设备使用率">
       <thead><tr><th scope="col"><span className="desk-device-th-head"><span>设备</span><button type="button" className="desk-device-refresh" data-spinning={refreshing||undefined} disabled={refreshing} aria-label="立即刷新设备状态" title="立即刷新设备状态" onClick={refreshNow}><RefreshCw size={12} strokeWidth={2.1}/></button></span></th>{columns.map(([key,label])=><th key={key} scope="col">{label}</th>)}</tr></thead>
       <tbody>{sample.devices.map(device=>{
-        const Icon=deviceIcons[device.id]??Monitor;
+        const Icon=deviceIcon(device.id,device.name);
         const entry=links.get(device.id);
         return <tr key={device.id} data-unavailable={device.cpu===undefined||undefined} title={device.cpu===undefined?'设备离线或暂无法读取数据':undefined}>
           <th scope="row"><span className="desk-device-identity">

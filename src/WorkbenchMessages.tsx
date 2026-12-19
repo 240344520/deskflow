@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { AlarmClock, Bell, ChevronRight, Download, FileBarChart2, FileText, Folder, MessageSquare, Newspaper, ShieldAlert, Sun } from 'lucide-react';
 import ResourceEmptyState from './ResourceEmptyState';
 import SideDrawer from './SideDrawer';
@@ -67,6 +67,9 @@ function ReminderActions({ id }: { id: string }) {
 const groupTitle = (message: Message) => message.group?.title ?? message.title;
 
 type MessagePage = { messages: Message[]; next: string | null; unreadCount: number };
+const listCache = { messages: null as Message[] | null, next: null as string | null };
+const groupHistoryCache = new Map<string, { messages: Message[]; next: string | null }>();
+
 async function loadMessages(params: URLSearchParams, signal: AbortSignal): Promise<MessagePage> {
   const response = await fetch(`${endpoint}?${params}`, { signal, cache: 'no-store' });
   if (!response.ok) throw Error('暂时无法读取消息。');
@@ -145,9 +148,9 @@ function MessageDialog({
 }) {
   const request = useRef<AbortController>(null);
   const historyRequest = useRef<AbortController>(null);
-  const [messages, setMessages] = useState<Message[]>([]);
-  const [next, setNext] = useState<string | null>(null);
-  const [pending, setPending] = useState(true);
+  const [messages, setMessages] = useState<Message[]>(() => listCache.messages ?? []);
+  const [next, setNext] = useState<string | null>(() => listCache.next);
+  const [pending, setPending] = useState(!listCache.messages);
   const [error, setError] = useState(false);
   const [selected, setSelected] = useState<Message | null>(null);
   const [group, setGroup] = useState<Message | null>(null);
@@ -178,12 +181,16 @@ function MessageDialog({
   async function load(before?: string) {
     request.current?.abort();
     const current = (request.current = new AbortController());
-    setPending(true);
+    if (before || !listCache.messages) setPending(true);
     setError(false);
     try {
       const result = await loadMessages(new URLSearchParams(before ? { view: 'groups', before } : { view: 'groups' }), current.signal);
       if (current.signal.aborted) return;
-      setMessages(items => (before ? appendMessages(items, result.messages) : result.messages));
+      setMessages(items => {
+        const merged = before ? appendMessages(items, result.messages) : result.messages;
+        if (!before) { listCache.messages = merged; listCache.next = result.next; }
+        return merged;
+      });
       setNext(result.next);
       acknowledge(result.unreadCount);
     } catch {
@@ -196,13 +203,18 @@ function MessageDialog({
   async function loadHistory(entry: Message, before?: string) {
     historyRequest.current?.abort();
     const current = (historyRequest.current = new AbortController());
-    setHistoryPending(true);
+    const gKey = `${entry.group?.type ?? 'm'}:${entry.group?.title ?? entry.id}`;
+    if (before || !groupHistoryCache.has(gKey)) setHistoryPending(true);
     try {
       const params = new URLSearchParams({ group: entry.id });
       if (before) params.set('before', before);
       const result = await loadMessages(params, current.signal);
       if (current.signal.aborted) return;
-      setHistory(items => (before ? appendMessages(items, result.messages) : result.messages));
+      setHistory(items => {
+        const merged = before ? appendMessages(items, result.messages) : result.messages;
+        if (!before) groupHistoryCache.set(gKey, { messages: merged, next: result.next });
+        return merged;
+      });
       setHistoryNext(result.next);
       for (const m of result.messages) if (m.unread) void markRead(m.id);
     } finally {
@@ -308,8 +320,10 @@ function MessageDialog({
                 onOpen={() => {
                   if (message.group) {
                     setGroup(message);
-                    setHistory([]);
-                    setHistoryNext(null);
+                    const gKey = `${message.group.type}:${message.group.title ?? message.id}`;
+                    const cached = groupHistoryCache.get(gKey);
+                    setHistory(cached ? cached.messages : [message]);
+                    setHistoryNext(cached ? cached.next : null);
                     void loadHistory(message);
                   } else {
                     setSelected(message);
@@ -385,7 +399,7 @@ function MessageSourceIcon({ message, heading = false }: { message: Message; hea
   );
 }
 
-function MessageRow({ message, grouped, onOpen }: { message: Message; grouped: boolean; onOpen: () => void }) {
+const MessageRow = memo(function MessageRow({ message, grouped, onOpen }: { message: Message; grouped: boolean; onOpen: () => void }) {
   const title = grouped ? groupTitle(message) : message.title;
   const excerpt = (message.text || '').replace(/\s+/g, ' ').trim() || message.attachments[0]?.name || message.source;
   return (
@@ -402,4 +416,4 @@ function MessageRow({ message, grouped, onOpen }: { message: Message; grouped: b
       </span>
     </button>
   );
-}
+});

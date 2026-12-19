@@ -81,11 +81,11 @@ function WorkbenchAccess({view}:{view:WorkbenchView}) {
         return;
       }
       if(!response.ok)throw Error('Workbench unavailable');
-      const {tools,groups,canManage,preferences,openTodoApp,taskService,preferencesToken,preferencesOwner}=await response.json();
+      const {tools,groups,canManage,preferences,devices,openTodoApp,taskService,preferencesToken,preferencesOwner}=await response.json();
       if(!request.signal.aborted&&view.accountId===preferencesOwner)view.grant={preferencesToken,preferencesOwner,at:Date.now()};
       if(!request.signal.aborted){
         if(view.catalog===initial){
-          view.catalog={tools,groups,canManage,preferences,openTodoApp,taskService};
+          view.catalog={tools,groups,canManage,preferences,devices,openTodoApp,taskService};
           // On a return visit the cached directory can predate a save on another device.
           if(initial&&JSON.stringify(initial.preferences)!==JSON.stringify(preferences)&&
             !document.querySelector('.workbench-tool-editor[open],.workbench-directory[data-dragging=true],.desk-search:focus-within'))
@@ -246,7 +246,7 @@ function ToolCardContent({tool,recent,items,folderSize,onCaptureIcon}:{tool:Tool
   return <>
     <span className="workbench-drag-icon">{items?<FolderIcons items={items} folderSize={folderSize} onCaptureIcon={onCaptureIcon}/>:<ToolIcon key={tool.icon} src={tool.icon} title={tool.title} bookmarkUrl={tool.revision==='bookmark'?tool.url:undefined} onCaptureIcon={tool.revision==='bookmark'&&onCaptureIcon?png=>onCaptureIcon(tool.id,png):undefined}/>}</span>
     <strong>{tool.title}{recent&&<span className="workbench-recent">上次打开</span>}</strong>
-    <p data-auto-url={autoUrl||undefined}>{tool.device&&<span aria-hidden="true" className="desk-device" data-label={{'home-nas':'家庭','office-nas':'公司','mac-mini':'Mini','macbook-pro':'Mac'}[tool.device]}/>}{tool.description}</p>
+    <p data-auto-url={autoUrl||undefined}>{tool.device&&<span aria-hidden="true" className="desk-device" data-label={tool.device}/>}{tool.description}</p>
   </>;
 }
 
@@ -256,7 +256,7 @@ function bookmarkIcon(url:string,known:Map<string,string>){
 }
 
 function WorkbenchDirectory({openingSeed,view,tools:shared,groups,save,saveGroup,createTool}: {openingSeed:number;view:WorkbenchView;tools: Tool[]; groups: string[]; save?: SaveTool; saveGroup?: SaveGroup; createTool?: CreateTool}) {
-  const recentKey='personal-workbench-last:'+view.accountId;
+  const recentKey='deskflow-last:'+view.accountId;
   const [recent,setRecent]=useState(()=>{try{return sessionStorage.getItem(recentKey);}catch{return null;}});
   const search=useSearchSettings(view);
   const studio=useStudio(view,!!saveGroup);
@@ -288,7 +288,7 @@ function WorkbenchDirectory({openingSeed,view,tools:shared,groups,save,saveGroup
     const remote=view.catalog?.preferences?.layout;
     let legacy=false;
     try{
-      const key='personal-workbench-layout-owner';
+      const key='deskflow-layout-owner';
       if(!localStorage.getItem(key))localStorage.setItem(key,view.accountId);
       legacy=localStorage.getItem(key)===view.accountId;
     }catch{/* No local storage. */}
