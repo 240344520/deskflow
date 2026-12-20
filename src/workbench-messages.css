@@ -70,7 +70,16 @@
 .workbench-video-card{padding:0;border:0;background:var(--surface);color:var(--ink);cursor:pointer}
 .workbench-message-file{display:flex;align-items:center;gap:10px;width:min(320px,100%);min-height:60px;padding:10px 16px;border:1px solid var(--border);border-radius:16px;background:var(--surface);color:var(--ink);text-align:left;font:inherit;cursor:pointer}
 .workbench-message-file:hover{background:var(--action-hover-bg)}
-.workbench-message-file span:last-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.df-file-icon{flex:none;position:relative;display:grid;color:#62728a}
+.df-file-icon:after{content:attr(data-ext);position:absolute;inset:5px 0 0;display:grid;place-items:center;color:white;font:800 10px/1 system-ui;letter-spacing:-.35px}
+.df-file-icon[data-long]:after{font-size:8px}
+.df-file-icon:is([data-ext=TXT],[data-ext=LOG],[data-ext=SRT],[data-ext=VTT]){color:#087f86}
+.df-file-icon:is([data-ext=MD],[data-ext=MDX],[data-ext=DOC],[data-ext=DOCX],[data-ext=RTF],[data-ext=ODT]){color:#3665c8}
+.df-file-icon[data-ext=PDF]{color:#ce3434}
+.df-file-icon:is([data-ext=XLS],[data-ext=XLSX],[data-ext=ODS],[data-ext=CSV],[data-ext=TSV]){color:#158042}
+.df-file-icon:is([data-ext=PPT],[data-ext=PPTX],[data-ext=ODP]){color:#c54c1b}
+.df-file-icon:is([data-ext=ZIP],[data-ext=RAR],[data-ext="7Z"],[data-ext=GZ],[data-ext=TAR],[data-ext=XZ],[data-ext=BZ2]){color:#b55b16}
+.workbench-message-file .df-file-icon+span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .workbench-message-file svg{flex:none}
 .workbench-file-card{min-width:0}
 .workbench-file-row{display:flex;align-items:center;min-width:0;min-height:60px;border:1px solid var(--border);border-radius:16px;background:var(--surface-raised,var(--surface))}

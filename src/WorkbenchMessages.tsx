@@ -1,5 +1,5 @@
 import { memo, useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
-import { AlarmClock, Bell, ChevronRight, Download, FileBarChart2, FileText, Folder, MessageSquare, Newspaper, ShieldAlert, Sun } from 'lucide-react';
+import { AlarmClock, Bell, ChevronRight, Download, File, FileBarChart2, FileText, Folder, MessageSquare, Newspaper, ShieldAlert, Sun } from 'lucide-react';
 import ResourceEmptyState from './ResourceEmptyState';
 import SideDrawer from './SideDrawer';
 import {motionAllowed} from './workbenchMotion';
@@ -315,8 +315,9 @@ function MessageDialog({
           if (att.type === 'audio') return <audio key={att.url} src={att.url} controls preload="metadata" />;
           return (
             <a key={att.url} className="workbench-message-file" href={`${att.url}?download=1`} download={att.name}>
-              <Download size={18} aria-hidden="true" />
+              <AttachmentIcon name={att.name} />
               <span>{att.name}</span>
+              <Download size={18} aria-hidden="true" />
             </a>
           );
         })}
@@ -417,6 +418,13 @@ function appendMessages(items:Message[],page:Message[],byGroup=false){
   const key=(item:Message)=>(byGroup?item.group?.key:undefined)??item.id;
   const existing=new Set(items.map(key));
   return [...items,...page.filter(item=>!existing.has(key(item)))];
+}
+
+function AttachmentIcon({name}: {name: string}) {
+  const ext = /\.([a-z0-9]{1,4}|markdown)$/i.exec(name)?.[1].toUpperCase().replace('MARKDOWN','MD');
+  return <span className="df-file-icon" data-ext={ext} data-long={ext?.length===4||undefined} aria-hidden="true">
+    <File size={38} fill="currentColor" strokeWidth={1} />
+  </span>;
 }
 
 function MessageSourceIcon({ message, heading = false }: { message: Message; heading?: boolean }) {
