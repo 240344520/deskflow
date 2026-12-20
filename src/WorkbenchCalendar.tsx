@@ -53,6 +53,7 @@ export default function Calendar({studio,active}:{studio:ReturnType<typeof useSt
   const {manager,view,refreshTasks}=studio;
   const path='/calendar?month='+key;
   const sequence=useRef(0);
+  const lastRead=useRef(0);
   const refresh=useCallback(async(alsoTasks=true)=>{
     if(document.hidden)return;
     if(alsoTasks)void refreshTasks();
@@ -63,13 +64,13 @@ export default function Calendar({studio,active}:{studio:ReturnType<typeof useSt
       if(!response.ok)throw Error();
       const data=await response.json();
       if(!Array.isArray(data.events))throw Error();
-      if(n===sequence.current){show({...data,month:key});fail(false);}
+      if(n===sequence.current){lastRead.current=Date.now();show({...data,month:key});fail(false);}
     }catch{if(n===sequence.current)fail(true);}
   },[manager,path,refreshTasks]);
   useEffect(()=>{
     if(!active)return;
     void import('lunar-typescript').then(({Solar})=>load(()=>Solar)).catch(()=>showSiteToast({type:'error',text:'农历加载失败，请刷新后重试。'}));
-    fail(false);void refresh(true);
+    if(!feed||Date.now()-lastRead.current>=60_000){fail(false);void refresh(true);}
     const poll=()=>void refresh(false);
     const onVisible=()=>void refresh(true);
     const timer=setInterval(poll,60_000);

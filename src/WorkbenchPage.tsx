@@ -6,7 +6,7 @@ import {ChoiceField} from './WorkbenchFields';
 import Bookmarks,{BookmarkEditor,bookmarkDropTypes,bookmarkTitle,checkBookmarkCapacity,dropped,droppedChromeTitle} from './WorkbenchBookmarks';
 import Calendar from './WorkbenchCalendar';
 import {createPortal,flushSync} from 'react-dom';
-import {useEffect, useLayoutEffect, useMemo, useRef, useState} from 'react';
+import {memo, useEffect, useLayoutEffect, useMemo, useRef, useState} from 'react';
 import SectionIcon from './SectionIcon';
 import {BookMarked,Trash2,Pencil,Plus,Image,Shuffle,ThumbsDown,Settings,FolderPlus,Folder as FolderIcon,Star,Tag,LayoutGrid} from 'lucide-react';
 import WorkbenchToolActions, {ToolIcon,WorkbenchToolEditor,type WorkbenchChanges, type WorkbenchTool as Tool} from './WorkbenchToolActions';
@@ -264,6 +264,10 @@ function bookmarkIcon(url:string,known:Map<string,string>){
   return known.get(origin) ?? origin+'/favicon.ico';
 }
 
+// Keep visited cards mounted without rebuilding inactive grids on every desk update.
+const DeskGrid=memo(({render}:{parked:boolean;layout:Layout;render:()=>React.ReactNode})=>render(),
+  (before,after)=>before.parked&&after.parked&&before.layout===after.layout);
+
 function WorkbenchDirectory({openingSeed,view,tools:shared,groups,save,saveGroup,createTool}: {openingSeed:number;view:WorkbenchView;tools: Tool[]; groups: string[]; save?: SaveTool; saveGroup?: SaveGroup; createTool?: CreateTool}) {
   const recentKey='deskflow-last:'+view.accountId;
   const [recent,setRecent]=useState(()=>{try{return sessionStorage.getItem(recentKey);}catch{return null;}});
@@ -290,7 +294,7 @@ function WorkbenchDirectory({openingSeed,view,tools:shared,groups,save,saveGroup
     return ()=>document.removeEventListener('keydown',key);
   },[]);
 
-  const [moving,setMoving]=useState<{tool:Tool}|{folder:Folder}>();
+  const [moving,setMoving]=useState<Tool>();
   const [addingFolder,setAddingFolder]=useState(false);
   const [selected,select]=useState(view.group??'');
 
@@ -789,7 +793,7 @@ function WorkbenchDirectory({openingSeed,view,tools:shared,groups,save,saveGroup
     else moveGroup(item.group,target.group);
   });
   useReflow(directory,layout,current+'|'+capacity);
-  const {choose,turn,track,slide,events:pageEvents}=useDeskPages(groupNames,current,select,!!preview);
+  const {choose,turn,track,slide,pages,events:pageEvents}=useDeskPages(groupNames,current,select,!!preview);
   const edgeTurned=useRef(false);
   const edge=preview?.item.kind==='tool'?(preview.x<32?-1:preview.x>innerWidth-32?1:0):0;
   const dwell=preview?.item.kind==='tool'&&(edge?groupNames[(groupNames.indexOf(current)+edge+groupNames.length)%groupNames.length]:preview.target?.group);
@@ -1062,9 +1066,12 @@ function WorkbenchDirectory({openingSeed,view,tools:shared,groups,save,saveGroup
           return {name,count:groupTools.length,columns:cols,items};
         })}/>
       <div className="desk-collection">
-      <div ref={track} data-sliding={!!slide} className="desk-track" style={{transform:slide?.phase==='follow'?'translateX('+slide.offset+'px)':undefined}}>
+      <div ref={track} data-sliding={!!slide} className="desk-track">
       {!current&&<ResourceEmptyState title="工作台暂无工具入口"/>}
-      {(current?[current,...(slide&&slide.peer!==current?[slide.peer]:[])]:[]).map(name=>{
+      {pages.map(name=>{
+        const peer=name!==current;
+        const parked=peer&&name!==slide?.peer;
+        return <DeskGrid key={name} layout={layout} parked={parked} render={()=>{
         const groupTools=forGroup(name);
         // A native client may have placed single-cell cards over a web-only widget.
         // Keep the first valid rectangle and auto-flow any conflicts.
@@ -1119,7 +1126,6 @@ function WorkbenchDirectory({openingSeed,view,tools:shared,groups,save,saveGroup
             if(lone)mobileFullSpanIds.add(lone.id);
           }
         }
-        const peer=name!==current;
         const serviceStatus=(id:string)=>studio.manager&&toolsById.get(id)?.revision!=='bookmark'&&<Status check={studio.health?.checks.find(c=>c.id===id)}
           fallback={studio.health?'尚无检测结果':'暂未取得服务状态'}/>;
         const renderCard=(tool:Tool,inside=false,folderSize?:string)=>{
@@ -1141,9 +1147,9 @@ function WorkbenchDirectory({openingSeed,view,tools:shared,groups,save,saveGroup
           {!folder&&serviceStatus(tool.id)}
         </a>;
         };
-        return <section key={name} inert={peer} aria-hidden={peer||undefined}
-          style={peer&&slide?{left:slide.direction*(slide.phase==='turn'?-100:100)+'vw'}:undefined}
-          className={peer?'desk-peer':'workbench-group'} data-capacity={capacity} data-positioned={positioned||undefined} data-workbench-group={peer?undefined:name} aria-label={name}>
+        return <section hidden={parked} inert={peer} aria-hidden={peer||undefined}
+          style={!parked&&peer&&slide?{left:slide.direction*(slide.phase==='turn'?-100:100)+'vw'}:undefined}
+          className={parked?undefined:peer?'desk-peer':'workbench-group'} data-capacity={capacity} data-positioned={positioned||undefined} data-workbench-group={peer?undefined:name} aria-label={name}>
           {!peer&&!merge&&preview?.target?.group===name&&preview.target.marker&&<div aria-hidden="true" className="desk-widget-slot" style={preview.target.marker}/>}
           <div className="workbench-grid" style={{...(positioned?undefined:grid(renderTools))??(capacity?{gridTemplateColumns:'repeat('+capacity+',minmax(0,1fr))'}:undefined),"--capacity":capacity} as React.CSSProperties & {"--capacity":number}}>
             {renderTools.map(tool => {
@@ -1167,7 +1173,7 @@ function WorkbenchDirectory({openingSeed,view,tools:shared,groups,save,saveGroup
                 const found=bookmarks.find(b=>b.id===bookmarkTool.id);
                 if(found)editBookmark({bookmark:found,group:name});
               }}><Pencil size={16}/>编辑</button>;
-              if(folder)return <FolderCard add={loose.length?()=>setMoving({folder}):undefined} cellWidth={cellWidth} position={position} capacity={capacity} size={sizes[tool.id]||'1x1'} resize={resize}
+              if(folder)return <FolderCard cellWidth={cellWidth} position={position} capacity={capacity} size={sizes[tool.id]||'1x1'} resize={resize}
                 groupNames={groupNames}
                 renderPreview={t=><ToolCardContent tool={t} recent={recent===t.id}/>}
                 renderItem={t=>
@@ -1223,7 +1229,7 @@ function WorkbenchDirectory({openingSeed,view,tools:shared,groups,save,saveGroup
               return <WorkbenchToolActions placement={cardPlacement} extra={<>
                 {!!destinations.length&&<button type="button" className="desk-touch-action" onClick={e=>{
                   e.currentTarget.closest<HTMLElement>('[popover]')?.hidePopover();
-                  setMoving({tool});
+                  setMoving(tool);
                 }}><FolderIcon size={16}/>移动到…</button>}
                 {tool.revision==='bookmark'&&editBookmarkAction(tool)}
                 {tool.revision==='bookmark'&&<button type="button" className="workbench-menu-danger" onClick={e=>{
@@ -1253,6 +1259,7 @@ function WorkbenchDirectory({openingSeed,view,tools:shared,groups,save,saveGroup
             <div>{pageActions(name)}</div>
           </div>}
         </section>;
+        }}/>;
       })}
       </div></div>
     </div>
@@ -1285,19 +1292,19 @@ function WorkbenchDirectory({openingSeed,view,tools:shared,groups,save,saveGroup
         <button type="button" onClick={()=>{groupMenu.current!.hidePopover();wallpaper.open('基础设置');}}><Settings size={16}/>设置</button>
       </>}
     </div>
-    {moving&&<WorkbenchEditor title={'tool' in moving?'移动到':'添加已有工具'}
-      subject={'tool' in moving?moving.tool.title:moving.folder.name} close={()=>setMoving(undefined)} done="已移动"
+    {moving&&<WorkbenchEditor title="移动到"
+      subject={moving.title} close={()=>setMoving(undefined)} done="已移动"
       save={async fields=>{
         const key=String(fields.get('choice'));
-        const id='tool' in moving?moving.tool.id:key;
-        const target='tool' in moving?destinations.find(d=>d.key===key)?.target:{group:moving.folder.group,card:moving.folder.id,merge:true};
+        const id=moving.id;
+        const target=destinations.find(d=>d.key===key)?.target;
         if(!target||!loose.some(t=>t.id===id)||(target.card&&!foldersById.has(target.card)))throw Error('请重新选择。');
         const patch=movePatch(id,target);
         if(!patch)throw Error('无法移动该工具。');
         await commit(patch);
       }}>
-      <ChoiceField label={'tool' in moving?'目标位置':'选择工具'} name="choice" value=""
-        options={'tool' in moving?destinations.map(d=>[d.key,d.label]):loose.map(t=>[t.id,(assignments[t.id]||t.group)+' / '+t.title])}/>
+      <ChoiceField label="目标位置" name="choice" value=""
+        options={destinations.map(d=>[d.key,d.label])}/>
     </WorkbenchEditor>}
     {addingFolder&&<WorkbenchEditor title="新建文件夹" close={()=>setAddingFolder(false)} done="文件夹已创建" save={async fields=>{
       const name=String(fields.get('folder')).trim();

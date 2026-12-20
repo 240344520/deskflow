@@ -229,7 +229,7 @@ export default function Tasks({view,id:widgetId,drafts,visible,tasks,save,postpo
     if(!visible)return;
     const syncNow=()=>{tick(Date.now());if(!drag.current&&!touchCancel.current)void refresh();};
     const poll=()=>{tick(Date.now());if(!drag.current&&!touchCancel.current)void refresh(40_000);};
-    syncNow();
+    poll();
     const timer=setInterval(poll,45_000);
     document.addEventListener('visibilitychange',syncNow);
     window.addEventListener('online',syncNow);

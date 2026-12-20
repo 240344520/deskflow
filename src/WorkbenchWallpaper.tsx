@@ -8,7 +8,7 @@ import {artPoster} from './workbench-scenes/art';
 import {useEffect,useLayoutEffect,useRef,useState,useSyncExternalStore,type CSSProperties} from 'react';
 import {PagePreviewStage,type PagePreview} from './WorkbenchStart';
 import {useAppearance} from './Appearance';
-import {ChevronLeft,ChevronRight,BookMarked,Keyboard,History,Play,Shuffle,Maximize2,Heart,Eye,EyeOff,Trash2,PanelsTopLeft,Image,SlidersHorizontal,Search,Check,RotateCcw,GripVertical,ChevronUp,ChevronDown} from 'lucide-react';
+import {Palette,Upload,ChevronLeft,ChevronRight,BookMarked,Keyboard,History,Play,Shuffle,Maximize2,Heart,Eye,EyeOff,Trash2,PanelsTopLeft,Image,SlidersHorizontal,Search,Check,RotateCcw,GripVertical,ChevronUp,ChevronDown} from 'lucide-react';
 import WorkbenchEditor from './WorkbenchEditor';
 import {colors,colorNames,defaults,dynamicScenes,staticScenes,readPreferences,validMacId,wallpaperFile,type Preferences,type SceneChoice} from './workbench-scenes/preferences';
 import {startScene} from './workbench-scenes/runtime';
@@ -42,6 +42,7 @@ const sections=[
   ['搜索引擎',Search,'搜索引擎'],['书签管理',BookMarked,'书签管理'],
   ['数据与恢复',History,'数据与恢复'],['快捷操作',Keyboard,'快捷操作'],
 ] as const;
+const libraries=[['静态',Image],['动态',Play],['颜色',Palette],['自定义',Upload],['收藏',Heart],['最近',History]] as const;
 type Section=typeof sections[number][0];
 type Change=(patch:Partial<Preferences>)=>void;
 const macPatch=({id,video,portrait}:MacScene)=>({scene:'mac',macId:id,macVideo:!!video,macPortrait:!!portrait});
@@ -306,6 +307,8 @@ export function useWallpaper(view:WorkbenchView,openingSeed:number,canManage:boo
     catch{return '壁纸设置';}
   });
   const [index,showIndex]=useState(true);
+  const [wallOpened,setWallOpened]=useState(false);
+  const compact=useSyncExternalStore(observeDisplay,()=>matchMedia('(max-width:700px)').matches,()=>false);
   const [engineChanged,markEngine]=useState(false);
   const initial=useRef('');
   const [pending,setPending]=useState<File>();
@@ -415,7 +418,9 @@ export function useWallpaper(view:WorkbenchView,openingSeed:number,canManage:boo
     finally{randomizing.current=false;}
   }
   const open=(tab?:Section,remove?:string)=>{
-    initial.current=JSON.stringify(prefs);markEngine(false);showIndex(!tab&&matchMedia('(max-width:700px)').matches);
+    const menu=!tab&&compact;
+    initial.current=JSON.stringify(prefs);markEngine(false);showIndex(menu);
+    setWallOpened(!menu&&(tab??section)==='壁纸设置');
     setOrder(remove&&pages.names.length>1?pages.names.filter(n=>n!==remove):null);setDeleteFrom(new Set());setSection(tab??section);setDraft(prefs);setError('');};
   const change:Change=patch=>{if(patch.scene||patch.macId!==undefined||patch.macVideo!==undefined||patch.color!==undefined)setError('');setDraft({...prefs,...patch});};
   const remote=cloud&&!pending?settingsPath+'/'+cloud:'';
@@ -454,8 +459,9 @@ export function useWallpaper(view:WorkbenchView,openingSeed:number,canManage:boo
         <nav className="desk-sections" aria-label="设置分类">{sections.map(([name,Icon,text])=>
           <button key={name} type="button" aria-pressed={name===section} onClick={()=>{
             setSection(name);showIndex(false);
+            if(name==='壁纸设置')setWallOpened(true);
             try{sessionStorage.setItem(key+':section',name);}catch{/* Keep the current visit. */}
-          }}><Icon size={18}/>{text}<ChevronRight size={16}/></button>)}
+          }}><Icon size={18} aria-hidden="true"/>{text}<ChevronRight size={16}/></button>)}
         </nav>
         {!full&&<button className="desk-settings-back" type="button" aria-label="返回设置" onClick={()=>showIndex(true)}><ChevronLeft size={18}/>{sections.find(([name])=>name===section)?.[2]}</button>}
         {section==='书签管理'&&<div className="desk-pane desk-fields">
@@ -492,7 +498,7 @@ export function useWallpaper(view:WorkbenchView,openingSeed:number,canManage:boo
           {prefs.cycle!=='off'&&prefs.cycleScope==='favorites'&&!prefs.favorites.length&&<small className="desk-cycle-note">
             还没有收藏，暂时轮换全部壁纸。
           </small>}
-          <WallpaperPicker list={gallery} quality={selectedQuality} setQuality={setQualityDraft} {...{prefs,change,canManage,pending}} items={macItems} selectFile={setPending} report={setError} src={remote||url} cloud={cloud}/>
+          {(wallOpened||!compact&&section==='壁纸设置')&&<WallpaperPicker list={gallery} quality={selectedQuality} setQuality={setQualityDraft} {...{prefs,change,canManage,pending}} items={macItems} selectFile={setPending} report={setError} src={remote||url} cloud={cloud}/>}
         </div>
         {section==='分页排序'&&<div className="desk-pane desk-page-order arc-ui" data-order-scroll>
           <div className="desk-order-help"><span className="desk-order-instruction">拖动或用方向键排序</span><span className="desk-order-touch-hint">长按手柄拖动</span>{pages.rename&&<button type="button" disabled={dirty} onClick={()=>{close();pages.rename?.(null);}}>新增分页</button>}<span>{visiblePages.length} 页</span></div>
@@ -802,7 +808,7 @@ function Sliders({prefs,change,options}:{prefs:Preferences;change:Change;options
 function Thumbnail({src}:{src:string}){
   const [failed,setFailed]=useState('');
   if(failed===src)return <span className="desk-preview-failed" aria-hidden="true">暂无预览</span>;
-  return <span className="desk-thumbnail"><img alt="" loading="lazy" src={src} onError={()=>setFailed(src)}/></span>;
+  return <span className="desk-thumbnail"><img alt="" loading="lazy" decoding="async" src={src} onError={()=>setFailed(src)}/></span>;
 }
 function MotionPreview({id,clip}:{id:string;clip?:string}){
   const host=useRef<HTMLSpanElement>(null);
@@ -883,6 +889,18 @@ function WallpaperPicker({list,pending,prefs,change,selectFile,report,canManage,
   const hiddenBuiltIn=rawBuiltIn.filter(item=>isDisliked({...baseChoice,scene:item.id}));
   const gallery=wallFilter==='hidden'?hiddenGallery:visibleGallery;
   const builtIn=wallFilter==='hidden'?hiddenBuiltIn:visibleBuiltIn;
+  const [limit,setLimit]=useState(18);
+  const more=useRef<HTMLDivElement>(null);
+  useEffect(()=>setLimit(18),[tab,keyword,category,wallFilter]);
+  useEffect(()=>{
+    const end=more.current;
+    if(!end)return;
+    const observer=new IntersectionObserver(([entry])=>{
+      if(entry.isIntersecting)setLimit(n=>n+18);
+    },{root:end.closest('.desk-pane'),rootMargin:'360px 0px'});
+    observer.observe(end);
+    return ()=>observer.disconnect();
+  },[tab,limit,gallery.length]);
   const visibleCount=visibleBuiltIn.length+visibleGallery.length;
   const hiddenCount=hiddenBuiltIn.length+hiddenGallery.length;
   const recentVisible=prefs.recent.filter(item=>!isDisliked(item));
@@ -907,8 +925,8 @@ function WallpaperPicker({list,pending,prefs,change,selectFile,report,canManage,
       {prefs.macVideo?<Image size={16}/>:<Play size={16}/>}{prefs.macVideo?'切换为静态':'播放航拍'}</button>}
     <div className="desk-wall-sticky">
       <div className="desk-libraries" role="group" aria-label="壁纸类型">
-        {['静态','动态','颜色','自定义','收藏','最近'].map(name=><button type="button" key={name} aria-pressed={name===tab}
-          onClick={()=>{setTab(name);setWallFilter('visible');filterCategory('');search('');}}>{name}</button>)}
+        {libraries.map(([name,Icon])=><button type="button" key={name} aria-pressed={name===tab}
+          onClick={()=>{setTab(name);setWallFilter('visible');filterCategory('');search('');}}><Icon size={16} aria-hidden="true"/>{name}</button>)}
       </div>
     </div>
     {(tab==='静态'||tab==='动态')&&<div className="desk-wall-bar">
@@ -1023,7 +1041,7 @@ function WallpaperPicker({list,pending,prefs,change,selectFile,report,canManage,
             </div>
           </div>;
         })}
-        {gallery.map(item=>{
+        {gallery.slice(0,limit).map(item=>{
           const patch=macPatch(item);
           const cand={...baseChoice,...patch};
           const fav=isFav(cand),selected=scene==='mac'&&prefs.macId===item.id&&!!prefs.macVideo===!!item.video;
@@ -1055,6 +1073,7 @@ function WallpaperPicker({list,pending,prefs,change,selectFile,report,canManage,
           </div>;
         })}
       </div>
+      {gallery.length>limit&&<div ref={more} aria-hidden="true"/>}
       {!builtIn.length&&!gallery.length&&(keyword||wallFilter==='hidden')&&<p className="desk-wall-empty" role="status">
         {keyword?'没有匹配的壁纸':'暂无隐藏壁纸'}
         {keyword&&<button type="button" onClick={()=>search('')}>清空搜索</button>}

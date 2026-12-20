@@ -31,21 +31,36 @@ export default function WorkbenchEditor({originId,title, titleAction, container,
   const [error, setError] = useState('');
   const pull=useRef<number|null>(null);
   const closing=useRef(false);
-  const dismiss=()=>{
-    if(running.current||closing.current)return;
+  const dismiss=(saved=false)=>{
+    if(running.current&&!saved||closing.current)return;
     const node=dialog.current;
-    const exit=node&&originId&&folderMotion(node,originId,true);
+    if(!node||!motionAllowed()||node.querySelector('.desk-picker[data-full=true]')){close();return;}
+    const exit=originId?folderMotion(node,originId,true):node.animate(
+      [{opacity:1,translate:'0 0',scale:'1'},{opacity:0,translate:'0 12px',scale:'.98'}],
+      {duration:145,easing:'ease-in',fill:'forwards'});
     if(!exit){close();return;}
     closing.current=true;
-    node.style.pointerEvents='none';
-    exit.onfinish=()=>{if(node.isConnected)close();};
+    node.dataset.closing='true';
+    exit.onfinish=()=>{
+      if(!node.isConnected)return;
+      close();
+      requestAnimationFrame(()=>{
+        if(!node.isConnected)return;
+        exit.cancel();
+        closing.current=false;
+        delete node.dataset.closing;
+      });
+    };
   };
-  const backdrop = useDialogBackdrop(dismiss);
+  const backdrop = useDialogBackdrop(()=>dismiss());
   useLayoutEffect(() => {
     const element = dialog.current!, restore = document.activeElement as HTMLElement | null;
     const release = acquireBodyScrollLock();
     element.showModal();
     if(originId)folderMotion(element,originId);
+    else if(motionAllowed())element.animate(
+      [{opacity:0,translate:'0 18px',scale:'.975'},{opacity:1,translate:'0 0',scale:'1'}],
+      {duration:215,easing:'cubic-bezier(.2,.8,.25,1)'});
     if (!settings && !browse && matchMedia('(pointer:fine)').matches) element.querySelector<HTMLElement>('input:not([type=hidden]):not(:disabled),textarea:not(:disabled),.desk-choice:not(:disabled)')?.focus({preventScroll: true});
     return () => {
       element.close();
@@ -58,7 +73,7 @@ export default function WorkbenchEditor({originId,title, titleAction, container,
   useEditorViewport(dialog);
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (browse || running.current || pending) return;
+    if (browse || running.current || closing.current || pending) return;
     const fields = new FormData(event.currentTarget);
     running.current = true;
     setBusy(true);
@@ -66,7 +81,7 @@ export default function WorkbenchEditor({originId,title, titleAction, container,
     try {
       const saved = await save(fields);
       showSiteToast({type: 'success', text: saved||done});
-      close();
+      dismiss(true);
     } catch (reason) {
       setError((reason as Error).message);
     } finally {
@@ -98,7 +113,7 @@ export default function WorkbenchEditor({originId,title, titleAction, container,
       <div className="workbench-editor-heading">
         <div><h2 id={id}>{title}</h2>{titleAction}{subject && <p>{subject}</p>}</div>
       </div>
-      <button type="button" className="page-media-close" aria-label="关闭" onClick={dismiss} disabled={busy}><X size={20}/></button>
+      <button type="button" className="page-media-close" aria-label="关闭" onClick={()=>dismiss()} disabled={busy}><X size={20}/></button>
     </header>
     <form aria-busy={busy} onSubmit={event => void submit(event)}>
       <div className="page-media-editor-body">
@@ -106,7 +121,7 @@ export default function WorkbenchEditor({originId,title, titleAction, container,
         {error && <p role="alert">{error}</p>}
       </div>
       {!browse&&<footer className="page-media-editor-footer">
-        <button className="btn btn-white" type="button" onClick={dismiss} disabled={busy}>取消</button>
+        <button className="btn btn-white" type="button" onClick={()=>dismiss()} disabled={busy}>取消</button>
         <button className="btn btn-primary" type="submit" disabled={busy || pending}>{busy ? '正在保存' : '保存'}</button>
       </footer>}
     </form>

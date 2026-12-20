@@ -162,6 +162,8 @@
   contain-intrinsic-size: auto 160px;
 }
 @media(prefers-reduced-motion:no-preference){
+  .workbench-message-list:not([hidden]){animation:wb-msg-return .16s ease-out}
+  @keyframes wb-msg-return{from{opacity:.5;translate:-10px 0}}
   .workbench-message-detail,
   .workbench-message-thread {
     animation: wb-msg-slide-in .16s cubic-bezier(.22,1,.36,1);

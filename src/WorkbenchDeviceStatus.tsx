@@ -1,4 +1,4 @@
-import {useEffect,useMemo,useState,type CSSProperties} from 'react';
+import {useEffect,useMemo,useRef,useState,type CSSProperties} from 'react';
 import {ArrowUpRight,HardDrive,LaptopMinimal,Monitor,RefreshCw,Server} from 'lucide-react';
 import WorkbenchEditor from './WorkbenchEditor';
 import {settingsPath} from './workbenchPreferences';
@@ -34,6 +34,7 @@ export default function DeviceStatus({active,tools=[]}:{active:boolean;tools?:To
   const [error,setError]=useState(false);
   const [refreshing,setRefreshing]=useState(false);
   const [retry,setRetry]=useState(0);
+  const last=useRef({at:0,retry:0});
   const links=useMemo(()=>new Map(sample?.devices.map(d=>[d.id,deviceEntry(d.id,tools)])??[]),[sample,tools]);
   useEffect(()=>{
     if(!active)return;
@@ -53,7 +54,7 @@ export default function DeviceStatus({active,tools=[]}:{active:boolean;tools?:To
         if(!res.ok)throw Error();
         const data:Sample=await res.json();
         if(!Array.isArray(data.devices))throw Error();
-        if(!stopped&&pending===attempt){record(h=>[...h.slice(-9),data]);setError(false);}
+        if(!stopped&&pending===attempt){last.current.at=Date.now();record(h=>[...h.slice(-9),data]);setError(false);}
       }catch{
         if(!stopped&&pending===attempt)setError(true);
       }finally{
@@ -61,7 +62,10 @@ export default function DeviceStatus({active,tools=[]}:{active:boolean;tools?:To
         if(pending===attempt){pending=undefined;if(!stopped)setRefreshing(false);}
       }
     }
-    void refresh(retry>0);
+    const force=last.current.retry!==retry;
+    last.current.retry=retry;
+    if(force||Date.now()-last.current.at>=60_000)void refresh(force);
+    else setRefreshing(false);
     const timer=window.setInterval(()=>void refresh(false),60_000);
     const onVisible=()=>void refresh(false);
     document.addEventListener('visibilitychange',onVisible);
@@ -91,7 +95,7 @@ export default function DeviceStatus({active,tools=[]}:{active:boolean;tools?:To
         return <tr key={device.id} data-unavailable={device.cpu===undefined||undefined} title={device.cpu===undefined?'设备离线或暂无法读取数据':undefined}>
           <th scope="row"><span className="desk-device-identity">
             <span className="desk-device-icon" aria-hidden="true"><Icon size={15} strokeWidth={1.75}/></span>
-            <span className="desk-device-name">{entry?<a className="desk-device-link" href={entry.url} target="_blank" rel="noopener noreferrer" title={'打开 '+entry.title}><span>{device.name}</span><ArrowUpRight size={12} aria-hidden="true"/></a>:device.name}</span>
+            <span className="desk-device-name">{entry?<a className="desk-device-link" href={entry.url} target="_blank" rel="noopener noreferrer" title={'打开 '+entry.title}><span>{device.name}</span><ArrowUpRight size={12} aria-hidden="true"/></a>:device.name}{device.cpu===undefined&&<small className="desk-device-unavailable">未读到</small>}</span>
           </span></th>
           {columns.map(([key,label])=>{
             const value=device[key];

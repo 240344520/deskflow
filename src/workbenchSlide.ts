@@ -3,6 +3,12 @@ import {useLayoutEffect,useRef,useState,type PointerEvent} from 'react';
 type Slide={speed?:number;peer:string;direction:number;offset:number;phase:'follow'|'turn'|'home'};
 export function useDeskPages(names:string[],current:string,select:(name:string)=>void,held:boolean){
   const [slide,setSlide]=useState<Slide>();
+  const visited=useRef(new Set<string>());
+  const pages=names.filter(name=>name===current||name===slide?.peer||visited.current.has(name));
+  useLayoutEffect(()=>{
+    for(const name of visited.current)if(!names.includes(name))visited.current.delete(name);
+    if(current)visited.current.add(current);
+  },[current,names]);
   const start=useRef<{x:number;y:number;time:number;pointer:number;el:HTMLElement;moving:boolean;slide?:Omit<Slide,'phase'>}|undefined>(undefined);
   const prevent=useRef(false);
   const track=useRef<HTMLDivElement>(null);
@@ -43,24 +49,18 @@ export function useDeskPages(names:string[],current:string,select:(name:string)=
   });
   useLayoutEffect(()=>{
     const el=track.current;
-    if(!el||!slide||slide.phase==='follow')return;
+    if(!el||slide?.phase==='follow')return;
+    el.style.removeProperty('transform');
+    if(!slide)return;
     if(matchMedia('(prefers-reduced-motion: reduce)').matches){setSlide(undefined);return;}
     const dx=slide.offset+(slide.phase==='turn'?slide.direction*innerWidth:0);
     const duration=slide.phase==='turn'?Math.max(185,395-120*Math.abs(slide.offset)/innerWidth-70*Math.min(1.4,slide.speed??0)):220;
     const animation=el.animate([{transform:'translateX('+dx+'px)'},{transform:'translateX(0px)'}],
       {duration,easing:'cubic-bezier(.2,.79,.25,1)'});
-    const incoming=slide.phase==='turn';
-    const distance=Math.abs(slide.offset)/innerWidth;
-    // Keep the backdrop visible through both grids throughout the slide.
-    const twins=[el.querySelector('.workbench-group'),el.querySelector('.desk-peer')].map((node,i)=>{
-      const loss=incoming===(i===0)?1-distance:distance;
-      return node?.animate([{scale:String(1-.03*loss)},
-        {scale:i===0?'1':'.97'}],{duration,easing:'ease-out',fill:'forwards'});
-    });
-    const heading=incoming?document.querySelector('.desk-category h1')?.animate([
+    const heading=slide.phase==='turn'?document.querySelector('.desk-category h1')?.animate([
       {translate:slide.direction*22+'px 0',opacity:.25},{translate:'0 0',opacity:1}],{duration:Math.min(305,duration),easing:'ease-out'}):null;
     animation.onfinish=()=>setSlide(undefined);
-    return ()=>{animation.onfinish=null;animation.cancel();twins.forEach(a=>a?.cancel());heading?.cancel();};
+    return ()=>{animation.onfinish=null;animation.cancel();heading?.cancel();};
   },[slide]);
   function finish(event:PointerEvent,cancel=false){
     const s=start.current;
@@ -73,7 +73,7 @@ export function useDeskPages(names:string[],current:string,select:(name:string)=
       choose(cur.peer,cur.direction,cur.offset,distance/Math.max(1,performance.now()-s.time));
     else setSlide({...cur,phase:'home'});
   }
-  return {choose,turn,slide,track,events:{
+  return {choose,turn,slide,track,pages,events:{
     onPointerDown(e:PointerEvent){
       prevent.current=false;
       if(!e.isPrimary||e.button!==0||names.length<2||!(e.target instanceof Element)||
@@ -109,8 +109,10 @@ export function useDeskPages(names:string[],current:string,select:(name:string)=
       }
       const direction=dx<0?1:-1;
       const next={peer:peer(direction),direction,offset:Math.max(-innerWidth,Math.min(innerWidth,dx))};
+      // Only switching sides changes the companion grid. Movement only translates the track.
+      if(s.slide?.direction!==direction)setSlide({...next,phase:'follow'});
       s.slide=next;
-      setSlide({...next,phase:'follow'});
+      if(track.current)track.current.style.transform='translate3d('+next.offset+'px,0,0)';
     },
     onPointerUp:(e:PointerEvent)=>finish(e),onPointerCancel:(e:PointerEvent)=>finish(e,true),
     onClickCapture(e:React.MouseEvent){if(prevent.current&&e.detail){prevent.current=false;e.preventDefault();e.stopPropagation();}},

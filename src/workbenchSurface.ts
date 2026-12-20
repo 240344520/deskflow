@@ -88,6 +88,7 @@ export function useSurface(p:Preferences,root:RefObject<HTMLDivElement|null>){
     let frame=0;
     function paint(){
       frame=0;
+      if(track!.getAttribute('data-sliding')==='true')return;
       const w=Math.max(innerWidth,innerHeight*sample!.ratio),h=w/sample!.ratio;
       const light=host!.dataset.cardLight==='true';
       const cards=track!.querySelectorAll<HTMLElement>('.workbench-group .workbench-card');

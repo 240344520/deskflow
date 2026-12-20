@@ -2,6 +2,7 @@ import { memo, useCallback, useEffect, useId, useLayoutEffect, useRef, useState 
 import { AlarmClock, Bell, ChevronRight, Download, FileBarChart2, FileText, Folder, MessageSquare, Newspaper, ShieldAlert, Sun } from 'lucide-react';
 import ResourceEmptyState from './ResourceEmptyState';
 import SideDrawer from './SideDrawer';
+import {motionAllowed} from './workbenchMotion';
 import MessageBody from './MessageBody';
 import { mobilePageQuery } from './bodyScrollLock';
 import type { WorkbenchView } from './workbenchView';
@@ -148,7 +149,17 @@ function MessageDialog({
   acknowledge: (count: number) => void;
   unreadCount: number;
 }) {
-  const request = useRef<AbortController>(null);
+  const request=useRef<AbortController>(null);
+  const listNode=useRef<HTMLDivElement>(null);
+  function dismissMessages(){
+    // Keep the opaque mobile page in place until its contents have left.
+    const body=listNode.current?.closest<HTMLElement>('.workbench-message-drawer-body');
+    if(!body||!matchMedia(mobilePageQuery).matches||!motionAllowed()){close();return;}
+    if(body.inert)return;
+    body.inert=true;
+    body.animate([{opacity:1,translate:'0 0'},{opacity:0,translate:'18px 0'}],
+      {duration:145,easing:'ease-in',fill:'forwards'}).onfinish=()=>{if(body.isConnected)close();};
+  }
   const historyRequest = useRef<AbortController>(null);
   const [messages, setMessages] = useState<Message[]>(() => listCache.messages ?? []);
   const [next, setNext] = useState<string | null>(() => listCache.next);
@@ -331,14 +342,14 @@ function MessageDialog({
       onBack={selected || group ? goBack : undefined}
       backLabel="返回消息列表"
       closeLabel="关闭工作台消息"
-      onClose={close}
+      onClose={dismissMessages}
       width={selected || group ? 520 : 380}
       className="workbench-message-drawer"
       bodyClassName="workbench-message-drawer-body"
     >
       {() => (
         <>
-          <div className="workbench-message-list" hidden={!!selected || !!group}>
+          <div ref={listNode} className="workbench-message-list" hidden={!!selected || !!group}>
             {unreadCount > 0 && (
               <div className="workbench-message-list-actions">
                 <div className="workbench-unread-actions">

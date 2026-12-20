@@ -489,6 +489,14 @@ body:has(.desk-pages[data-choosing=true],.workbench-directory[data-selecting]) :
 /* The strip follows the pointer, then the two pages finish their travel together. */
 .workbench-directory{overflow-x:clip;touch-action:pan-y pinch-zoom}
 .desk-track{position:relative}
+.desk-track[data-sliding=true]{will-change:transform}
+.workbench-tool-editor[data-closing]{pointer-events:none}
+@media(prefers-reduced-motion:no-preference){
+  .workbench-tool-editor::backdrop{animation:desk-shade .2s ease-out}
+  .workbench-tool-editor[data-closing]::backdrop{animation:desk-shade-out .145s ease-in forwards}
+  @keyframes desk-shade{from{opacity:0}}
+  @keyframes desk-shade-out{to{opacity:0}}
+}
 .desk-peer{position:absolute;top:0;width:100%;pointer-events:none}
 .workbench-grid{gap:var(--desk-gap,12px);grid-auto-rows:minmax(78px,auto)}
 .workbench-tool-shell[data-size^="2"]{grid-column:span 2}
@@ -665,7 +673,21 @@ body:has(.desk-pages[data-choosing=true],.workbench-directory[data-selecting]) :
 .desk-scene iframe{position:absolute;inset:0;width:100%;height:100%;border:0;pointer-events:none}
 .desk-sample>div+div{display:grid;gap:6px}
 .desk-libraries{display:flex;border-radius:10px;background:color-mix(in srgb,var(--muted) 8%,transparent);padding:3px;margin-bottom:10px}
-.desk-picker .desk-libraries button{flex:1;padding:7px 4px;border-radius:8px;white-space:nowrap}
+.desk-picker .desk-libraries button{display:flex;align-items:center;justify-content:center;gap:5px;flex:1;min-width:0;padding:7px 4px;border-radius:8px;white-space:nowrap}
+.desk-picker :is(.desk-sections,.desk-libraries) button>svg:first-child{flex:none}
+@media(max-width:700px){
+  .desk-dialog .desk-picker .desk-libraries button{flex-direction:column;gap:3px;min-height:46px;padding:5px 0}
+}
+@media(prefers-reduced-motion:no-preference){
+  .desk-picker :is(.desk-sections,.desk-libraries) button>svg:first-child{transition:translate .17s,scale .17s,rotate .17s}
+  .desk-picker :is(.desk-sections,.desk-libraries) button:is(:focus-visible,[aria-pressed=true])>svg:first-child{scale:1.1}
+  .desk-picker :is(.desk-sections,.desk-libraries) button[aria-pressed=true]>svg:first-child{animation:desk-tick .28s ease-out}
+  .desk-picker :is(.desk-sections,.desk-libraries) button:active>svg:first-child{scale:.85}
+  @media(hover:hover) and (pointer:fine){
+    .desk-picker :is(.desk-sections,.desk-libraries) button:hover>svg:first-child{translate:0 -2px;rotate:-8deg}
+  }
+  .desk-picker .desk-gallery,.desk-picker .desk-wall-step,.desk-picker .desk-return{animation:desk-content-in .18s ease-out}
+}
 .desk-picker .desk-libraries button[aria-pressed=true]{background:var(--dialog-panel);box-shadow:0 1px 4px #00143319}
 .desk-gallery{min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable;scrollbar-width:thin;padding:4px 4px 18px 0}
 .desk-video-quality{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:0 0 6px}
@@ -761,8 +783,13 @@ body:has(.desk-pages[data-choosing=true],.workbench-directory[data-selecting]) :
  .desk-check input[type=checkbox]::before{transition:translate .18s ease}
  .desk-words{animation:desk-pop-in .2s cubic-bezier(.22,1,.36,1)}
  .desk-pane:not([hidden]){animation:desk-in .16s ease-out}
- .workbench-tool-menu:popover-open{animation:desk-menu-in .14s ease-out}
- @keyframes desk-menu-in{from{opacity:0}}
+ :is(.workbench-tool-menu,.desk-field-popup)[popover]{
+   opacity:0;translate:0 -4px;scale:.985;
+   transition:opacity .13s,translate .15s,scale .15s,display .15s allow-discrete,overlay .15s allow-discrete
+ }
+ :is(.workbench-tool-menu,.desk-field-popup):popover-open{opacity:1;translate:none;scale:1}
+ :is(.workbench-tool-menu,.desk-field-popup)[popover]:not(:popover-open){pointer-events:none}
+ @starting-style{ :is(.workbench-tool-menu,.desk-field-popup):popover-open{opacity:0;translate:0 -4px;scale:.985} }
 }
 .desk-options .desk-thumbnail{position:relative}
 .desk-options .desk-thumbnail img{position:absolute;inset:0;height:100%}
@@ -1083,7 +1110,6 @@ body[data-desk-overview-open="true"] :is(.chat-capsule,.chat-launcher,.chat-pane
 }
 @media(prefers-reduced-motion:no-preference){
  .desk-overview-shell{animation:desk-overview-in .26s cubic-bezier(.22,1,.36,1)}
- .workbench-tool-menu{animation:desk-pop-in .22s cubic-bezier(.22,1,.36,1)}
  .desk-category .workbench-group-title{animation:desk-title-in .22s cubic-bezier(.22,1,.36,1)}
  .desk-undo{animation:desk-in .2s ease-out}
  .desk-pages .desk-dots button::before{transition:width .34s cubic-bezier(.2,.84,.25,1.3),background .24s}
@@ -1812,7 +1838,6 @@ html:has(.workbench-directory),body:has(.workbench-directory){overscroll-behavio
 .desk-page-order li::before{content:"";order:1;width:18px}
 .desk-picker .desk-page-order .order-drag-handle:active{cursor:grabbing}
 @media(max-width:480px),(pointer:coarse){
-  .desk-picker .desk-sections button:not(.desk-reset) svg{display:none}
   .desk-page-icons{gap:3px}
   .desk-page-icons>span{width:18px;height:18px}
   .desk-page-icons>span:nth-child(n+3){display:none}
@@ -1981,8 +2006,8 @@ dialog.workbench-tool-editor .desk-field-popup [role=option][aria-selected=true]
 }
 .workbench-directory[data-card-light=true] .desk-widget .desk-device-table,
 :root:not([data-appearance=dark]) .workbench-tool-editor .desk-device-table{
- --desk-device-normal:#3b82f6;--desk-device-warning:#ed780c;--desk-device-danger:#e73448;
- --desk-device-bar:linear-gradient(90deg,#60a5fa,#2563eb);
+ --desk-device-normal:#455d78;--desk-device-warning:#ed780c;--desk-device-danger:#e73448;
+ --desk-device-bar:linear-gradient(90deg,#607893,#455d78);
 }
 .desk-device-th-head{display:inline-flex;align-items:center;gap:5px}
 .desk-device-refresh{
@@ -2016,6 +2041,7 @@ dialog.workbench-tool-editor .desk-field-popup [role=option][aria-selected=true]
 .desk-device-table [data-unavailable]{opacity:.54}
 .desk-device-table [data-unavailable] .desk-device-icon{opacity:.65}
 .desk-device-table [data-unavailable] .desk-device-name{font-weight:500}
+.desk-device-unavailable{margin-inline-start:3px;font-size:9px;font-weight:500}
 .desk-device-name{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .desk-device-value{justify-content:space-between;flex-wrap:wrap;gap:0 4px;white-space:nowrap}
 .desk-device-value>span{font-weight:600}
@@ -2095,7 +2121,7 @@ dialog.workbench-tool-editor .desk-field-popup [role=option][aria-selected=true]
   .desk-body .desk-category .workbench-group-title{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .desk-body .desk-category{padding-right:9px;margin-right:9px}
   .workbench-directory .desk-collection{margin-top:14px}
-  .workbench-directory .workbench-group:not([data-positioned]) .workbench-grid{grid-auto-flow:dense}
+  .workbench-directory :is(.workbench-group,.desk-peer):not([data-positioned]) .workbench-grid{grid-auto-flow:dense}
 }
 @media(orientation:landscape) and (max-height:540px) and (pointer:coarse){
   .workbench-directory{padding-top:8px}
@@ -2119,7 +2145,7 @@ dialog.workbench-tool-editor .desk-field-popup [role=option][aria-selected=true]
 }
 
 @media(min-width:701px) and (pointer:fine){
-  .workbench-tool-menu .desk-touch-action,.desk-folder-open .desk-touch-action{display:none}
+  .workbench-tool-menu .desk-touch-action{display:none}
 }
 .desk-widget .desk-health-summary{display:none}
 @media(max-width:700px),(pointer:coarse){
@@ -2474,7 +2500,8 @@ dialog.workbench-tool-editor .desk-field-popup [role=option][aria-selected=true]
   .desk-picker .desk-order-grip{display:block;touch-action:none;width:34px;height:42px;padding:7px;flex:none}
 }
 @media(prefers-reduced-motion:no-preference){
-  .desk-picker[data-index=true] .desk-sections{animation:desk-content-in .18s ease-out}
+  .desk-picker[data-index=true] .desk-sections{animation:desk-settings-return .18s ease-out}
+  @keyframes desk-settings-return{from{opacity:.5;translate:-12px 0}}
 }
 
 .workbench-tool-editor .desk-picker .desk-sample details,.workbench-tool-editor details:is(.desk-more-task,.desk-more-engine,.desk-versions),.workbench-tool-editor .desk-receipt details{margin:0;padding:0;min-height:0;border:0;background:transparent;box-shadow:none}

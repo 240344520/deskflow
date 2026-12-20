@@ -144,6 +144,7 @@ function Messages(){
 }
 function Weather({studio:{desk:{city},change},active}:{studio:Studio;active:boolean}){
   const [weather,report]=useState('');
+  const last=useRef({city:'',at:0});
   useEffect(()=>{
     if(!active||!city)return;
     const ctrl=new AbortController();
@@ -152,11 +153,16 @@ function Weather({studio:{desk:{city},change},active}:{studio:Studio;active:bool
       const place=(await get('https://geocoding-api.open-meteo.com/v1/search?count=1&language=zh&name='+encodeURIComponent(city!))).results?.[0];
       if(!place){report('未找到城市');return;}
       const current=(await get('https://api.open-meteo.com/v1/forecast?latitude='+place.latitude+'&longitude='+place.longitude+'&current=temperature_2m,relative_humidity_2m')).current;
+      if(ctrl.signal.aborted)return;
+      last.current={city:city!,at:Date.now()};
       report(place.name+'  '+current.temperature_2m+'°C · 湿度 '+current.relative_humidity_2m+'%');
     }
     const run=()=>{if(!document.hidden)void load().catch(()=>{if(!ctrl.signal.aborted)report('天气暂不可用');});};
-    report('正在查询…');
-    queueMicrotask(()=>{if(!ctrl.signal.aborted)run();});
+    if(last.current.city!==city){
+      last.current={city,at:0};
+      report('正在查询…');
+    }
+    if(Date.now()-last.current.at>=1800000)queueMicrotask(()=>{if(!ctrl.signal.aborted)run();});
     const timer=setInterval(run,1800000);
     return ()=>{ctrl.abort();clearInterval(timer);};
   },[active,city]);

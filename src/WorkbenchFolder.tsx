@@ -10,7 +10,7 @@ export function folderId(){
   return 'folder-'+Array.from(crypto.getRandomValues(new Uint8Array(8)),n=>n.toString(16).padStart(2,'0')).join('');
 }
 type DragPreview={tool:WorkbenchTool;x:number;y:number;dx:number;dy:number;width:number;height:number;out:boolean;targetFolderName?:string;targetGroupName?:string};
-export function FolderCard({capacity,cellWidth,position,size,resize,add,folder,folders,groupNames=[],lookup,children,update,releaseTo,renderItem,renderPreview,remove}:{add?:()=>void;capacity:number;cellWidth:number;position?:WidgetPosition;size:string;resize:(value:string)=>void;renderItem:(tool:WorkbenchTool)=>ReactNode;renderPreview?:(tool:WorkbenchTool)=>ReactNode;folder:Folder;folders:Folder[];groupNames?:string[];lookup:Map<string,WorkbenchTool>;children:ReactNode|((display:string)=>ReactNode);
+export function FolderCard({capacity,cellWidth,position,size,resize,folder,folders,groupNames=[],lookup,children,update,releaseTo,renderItem,renderPreview,remove}:{capacity:number;cellWidth:number;position?:WidgetPosition;size:string;resize:(value:string)=>void;renderItem:(tool:WorkbenchTool)=>ReactNode;renderPreview?:(tool:WorkbenchTool)=>ReactNode;folder:Folder;folders:Folder[];groupNames?:string[];lookup:Map<string,WorkbenchTool>;children:ReactNode|((display:string)=>ReactNode);
   update:(next:Folder[])=>Promise<void>;releaseTo?:(id:string,target:{folderId?:string;group?:string;point?:{x:number;y:number}})=>Promise<void>;remove:(withBookmarks:boolean)=>Promise<void>}){
   const {placement,display,grip}=useCardSize('文件夹',size,capacity,resize,position);
   const menu=useRef<HTMLDivElement>(null);
@@ -157,7 +157,6 @@ export function FolderCard({capacity,cellWidth,position,size,resize,add,folder,f
       mode==='open'?<div className="desk-folder-open" data-releasing={(over==='out'||over.startsWith('folder:')||over.startsWith('group:'))||undefined} onContextMenu={e=>e.stopPropagation()} onPointerDown={e=>e.stopPropagation()}>
         {error&&<p role="alert">{error}</p>}
         {!items.length&&<p>文件夹为空</p>}
-        {add&&<button type="button" className="btn btn-white desk-touch-action" onClick={()=>{open(undefined);add();}}>添加已有工具</button>}
         <div className="desk-folder-content workbench-grid"
           onKeyDown={e=>{
             if(e.key==='Escape'&&drag.current?.live){e.preventDefault();e.stopPropagation();endDrag();return;}
