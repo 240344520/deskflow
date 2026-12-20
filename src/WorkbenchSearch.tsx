@@ -3,7 +3,7 @@ import {mobilePageQuery} from './bodyScrollLock';
 import {useLayoutEffect,useEffect,useId,useRef,useState} from 'react';
 import {ArrowDown,ArrowUp,CornerDownLeft,Plus,Search,Check,ChevronDown} from 'lucide-react';
 import {ToolIcon,type WorkbenchTool as Tool} from './WorkbenchToolActions';
-import {useToolMatches} from './WorkbenchStudio';
+import {Highlight,useToolMatches} from './WorkbenchStudio';
 import SearchField from './SearchField';
 import {saveSettings,type SearchSettings as Prefs} from './workbenchPreferences';
 import {showSiteToast} from './SiteToast';
@@ -100,22 +100,23 @@ export function readEngineFields(fields:FormData,prefs:Prefs){
 export function EngineFields({prefs}:{prefs:Prefs}){
   return <>
     <strong>搜索偏好</strong>
-    <ChoiceField label="默认搜索引擎" name="defaultEngine" value={prefs.name}
+    <ChoiceField label="默认引擎" name="defaultEngine" value={prefs.name}
       options={[...engines,...prefs.custom].map(item=>[item.name,item.name])}/>
-    <label className="desk-check"><input type="checkbox" name="suggest" defaultChecked={prefs.suggest}/>输入时向百度请求搜索联想</label>
-    <label className="desk-check"><input type="checkbox" name="history" defaultChecked={prefs.history}/>在本机记录搜索历史</label>
-    <label className="desk-check"><input type="checkbox" name="directAppEnter" defaultChecked={!!prefs.directAppEnter}/>唯一匹配应用时回车直接打开</label>
-    {prefs.custom.map(item=><label key={item.name} className="desk-check"><input type="checkbox" name="remove" value={item.name}/>移除 {item.name}</label>)}
-    <strong>自定义搜索引擎</strong>
-    <label>新增引擎名称<input name="name" autoComplete="off" maxLength={24} placeholder="例如 DuckDuckGo"/></label>
+    <label className="desk-check"><input type="checkbox" name="suggest" defaultChecked={prefs.suggest}/><span>百度搜索联想<em>输入内容会发给百度</em></span></label>
+    <label className="desk-check"><input type="checkbox" name="history" defaultChecked={prefs.history}/>保存本机搜索记录</label>
+    <label className="desk-check"><input type="checkbox" name="directAppEnter" defaultChecked={!!prefs.directAppEnter}/>单个结果直接打开</label>
+    {prefs.custom.map(item=><label key={item.name} className="desk-check"><input type="checkbox" name="remove" value={item.name}/><span>移除 {item.name}<em>保存后生效</em></span></label>)}
+    <details className="desk-more-engine"><summary>添加搜索引擎</summary>
+    <label>引擎名称<input aria-label="新增引擎名称" name="name" autoComplete="off" maxLength={24} placeholder="例如 DuckDuckGo"/></label>
     <div className="desk-engine-url">
       <label>搜索地址<input name="url" autoComplete="off" maxLength={1000} placeholder="https://duckduckgo.com/?q=%s" aria-describedby="desk-url-help"/></label>
-      <small id="desk-url-help">使用 HTTPS 地址，用 %s 代表搜索词。</small>
+      <small id="desk-url-help">使用 HTTPS，%s 代表搜索词。</small>
     </div>
+    </details>
   </>;
 }
 
-export default function DeskSearch({view,settings,edit,tools,aliases,openTool,ask}:{tools:Tool[];aliases:Record<string,string>;openTool:(t:Tool)=>void;ask:(q:string)=>void;view:WorkbenchView;settings:ReturnType<typeof useSearchSettings>;edit:()=>void}){
+export default function DeskSearch({view,settings,edit,tools,aliases,openTool,ask,used}:{used?:Record<string,number>;tools:Tool[];aliases:Record<string,string>;openTool:(t:Tool)=>void;ask:(q:string)=>void;view:WorkbenchView;settings:ReturnType<typeof useSearchSettings>;edit:()=>void}){
   const {prefs,apply}=settings;
   const historyKey='desk-history:'+view.accountId;
   const [history,setHistory]=useState<string[]>(()=>{
@@ -149,9 +150,9 @@ export default function DeskSearch({view,settings,edit,tools,aliases,openTool,as
   const recent=panel==='words'&&!text&&prefs.history;
   const query=!composing?trimmed:'';
   const {candidates,check,unused,group}=useToolMatches(query,tools,aliases);
-  const apps=candidates.slice(0,4);
+  const apps=recent&&used?tools.filter(t=>used[t.id]).sort((a,b)=>used[b.id]-used[a.id]).slice(0,3):candidates.slice(0,4);
   const web=recent?history:words.length?[...new Set([term,...words])].slice(0,10):[];
-  const items:{id:string;label:string;tool?:Tool;note:string;run:()=>void}[]=panel==='words'?apps.map(tool=>({id:'app:'+tool.id,label:tool.title,tool,note:'应用 · '+tool.group,run:()=>openTool(tool)})):[];
+  const items:{id:string;label:string;tool?:Tool;note:string;run:()=>void}[]=panel==='words'?apps.map(tool=>({id:'app:'+tool.id,label:tool.title,tool,note:recent?'最近使用':'应用 · '+tool.group,run:()=>openTool(tool)})):[];
   if(panel==='words'&&query&&(check||unused||group||/待办|消息|文件|附件|今日安排|整理周报|延期检查/.test(query)||candidates.length>4)){
     items.push({id:'desk',label:query,note:'快速启动',run:()=>ask(query)});
   }
@@ -200,7 +201,7 @@ export default function DeskSearch({view,settings,edit,tools,aliases,openTool,as
     if(composing)return;
     const item=items[i];
     if(item){dismiss();input.current?.blur();item.run();return;}
-    if(i<0&&prefs.directAppEnter&&apps.length===1){dismiss();input.current?.blur();openTool(apps[0]);return;}
+    if(i<0&&query&&prefs.directAppEnter&&apps.length===1){dismiss();input.current?.blur();openTool(apps[0]);return;}
     search(text);
   }
   const choice=useRef(0);
@@ -270,7 +271,7 @@ export default function DeskSearch({view,settings,edit,tools,aliases,openTool,as
         onClick={()=>{
           select('');setPanel(panel==='engines'?null:'engines');
           if(panel!=='engines')requestAnimationFrame(focusEngine);
-        }}>{logo(engine)}<ChevronDown size={12}/></button>
+        }}><span key={engine.name}>{logo(engine)}</span><ChevronDown size={12}/></button>
       <SearchField ref={input} label="搜索网页" autoComplete="off" spellCheck={false} enterKeyHint="search"
         aria-autocomplete="list" aria-controls={items.length?listId:undefined}
         aria-activedescendant={items[active]?listId+active:undefined}
@@ -286,12 +287,12 @@ export default function DeskSearch({view,settings,edit,tools,aliases,openTool,as
         <button type="button" aria-label="管理搜索引擎" title="管理搜索引擎" data-tooltip-overflow="span" onClick={()=>{dismiss();edit();}}><Plus size={18}/><span>管理引擎</span></button>
       </div>
       {!!items.length&&<div ref={results} className="desk-popup desk-words">
-        {recent&&<button type="button" className="desk-clear" onClick={()=>{remember([]);input.current?.focus();}}>清空搜索历史</button>}
+        {recent&&history.length>0&&<button type="button" className="desk-clear" onClick={()=>{remember([]);input.current?.focus();}}>清空搜索历史</button>}
         <div role="listbox" id={listId} aria-label="搜索联想">
           {items.map(({id,label,tool,note},i)=><button key={id} role="option" type="button" id={listId+i} tabIndex={-1}
             aria-selected={i===active} onMouseDown={e=>e.preventDefault()} onClick={()=>pick(i)}>
             {tool?<span className="desk-app-icon"><ToolIcon src={tool.icon} title={label} bookmarkUrl={tool.revision==='bookmark'?tool.url:undefined}/></span>:<Search size={15}/>}
-            <span>{label}</span>{note&&<small>{note}</small>}
+            <Highlight text={label} term={query}/>{note&&<small>{note}</small>}
           </button>)}
         </div>
         <div className="desk-keys" aria-hidden="true"><ArrowUp/><ArrowDown/>选择<CornerDownLeft/>{items[active]?.note?'打开':'搜索网页'}</div>

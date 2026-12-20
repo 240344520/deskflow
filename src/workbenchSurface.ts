@@ -34,15 +34,20 @@ export function useSurface(p:Preferences,root:RefObject<HTMLDivElement|null>){
     probe.remove();
     return ()=>{shell.style.removeProperty('--desk-scrollbar');};
   },[root]);
-  const [sample,set]=useState<{id:string;mean:number;topMean:number;edge:[number,number,number]}>();
+  const [sample,set]=useState<{id:string;mean:number;topMean:number;tones:number[];ratio:number;edge:[number,number,number]}>();
   const id=p.scene+p.macId+(p.macVideo?':video':'');
   useLayoutEffect(()=>{
     const img=root.current?.querySelector<HTMLImageElement|HTMLVideoElement>('.desk-scene img,.desk-scene video');
     if(!img)return;
     let alive=true;
-    function read(source:HTMLImageElement|HTMLVideoElement=img!){
+    async function read(source:HTMLImageElement|HTMLVideoElement=img!){
       if(!alive||!source)return;
       try{
+        // WebKit can expose naturalWidth at load while drawImage still returns a blank frame.
+        if(source instanceof HTMLImageElement){
+          await source.decode();
+          if(!alive||(img instanceof HTMLVideoElement&&img.readyState>=2))return;
+        }
         const canvas=document.createElement('canvas');
         canvas.width=24;canvas.height=16;
         const ctx=canvas.getContext('2d');
@@ -50,17 +55,19 @@ export function useSurface(p:Preferences,root:RefObject<HTMLDivElement|null>){
         ctx.drawImage(source,0,0,24,16);
         const pixels=ctx.getImageData(0,0,24,16).data;
         let topSum=0,bodySum=0,edgeR=0,edgeG=0,edgeB=0,edgeN=0;
+        const tones:number[]=[];
         const topPixels=24*3;
         for(let pIdx=0;pIdx<384;pIdx++){
           const i=pIdx*4;
           const r=pixels[i],g=pixels[i+1],b=pixels[i+2];
-          const l=luminance(r,g,b);
+          const l=luminance(r,g,b);tones.push(l);
           if(pIdx<topPixels)topSum+=l;
           else bodySum+=l;
           const row=Math.floor(pIdx/24),col=pIdx%24;
           if(row===0||col===0||col===23){edgeR+=r;edgeG+=g;edgeB+=b;edgeN++;}
         }
-        set({id,mean:bodySum/(384-topPixels),topMean:topSum/topPixels,edge:[edgeR/edgeN,edgeG/edgeN,edgeB/edgeN]});
+        const ratio=source instanceof HTMLImageElement?source.naturalWidth/source.naturalHeight:source.videoWidth/source.videoHeight;
+        set({id,tones,ratio,mean:bodySum/(384-topPixels),topMean:topSum/topPixels,edge:[edgeR/edgeN,edgeG/edgeN,edgeB/edgeN]});
       }catch{/* Keep the default text color if a poster cannot be sampled. */}
     }
     const onReady=()=>read(img);
@@ -74,6 +81,42 @@ export function useSurface(p:Preferences,root:RefObject<HTMLDivElement|null>){
     img.addEventListener(event,onReady);
     return ()=>{alive=false;img.removeEventListener(event,onReady);};
   },[root,id]);
+  // Reuse the still sample and account for object-fit:cover. No per-frame video sampling.
+  useLayoutEffect(()=>{
+    const host=root.current,track=host?.querySelector('.desk-track'),shell=host?.closest('#site-content');
+    if(!host||!track||!p.autoContrast||sample?.id!==id||!sample.ratio)return;
+    let frame=0;
+    function paint(){
+      frame=0;
+      const w=Math.max(innerWidth,innerHeight*sample!.ratio),h=w/sample!.ratio;
+      const light=host!.dataset.cardLight==='true';
+      const cards=track!.querySelectorAll<HTMLElement>('.workbench-group .workbench-card');
+      const styles=Array.from(cards,card=>{
+        const r=card.getBoundingClientRect();
+        let sum=0;
+        for(const dx of [.2,.5,.8])for(const dy of [.2,.5,.8]){
+          const x=Math.max(0,Math.min(23,Math.floor((r.left+r.width*dx+(w-innerWidth)/2)*24/w)));
+          const y=Math.max(0,Math.min(15,Math.floor((r.top+r.height*dy+(h-innerHeight)/2)*16/h)));
+          sum+=sample!.tones[y*24+x];
+        }
+        const l=sum*p.brightness/900;
+        const alpha=Math.min(.32,Math.max(0,(light?148-l:l-108)/365))*p.transparency/100;
+        return 'rgb('+(light?'255 255 255':'0 7 22')+' / '+alpha.toFixed(2)+')';
+      });
+      cards.forEach((card,i)=>card.style.setProperty('--desk-local',styles[i]));
+    }
+    const schedule=()=>{if(!frame)frame=requestAnimationFrame(paint);};
+    const size=new ResizeObserver(schedule);size.observe(track);
+    const observer=new MutationObserver(schedule);
+    observer.observe(track,{childList:true,subtree:true,attributes:true,attributeFilter:['data-sliding','data-positioned']});
+    observer.observe(host,{attributes:true,attributeFilter:['data-card-light']});
+    shell?.addEventListener('scroll',schedule,{passive:true});paint();
+    return ()=>{
+      shell?.removeEventListener('scroll',schedule);cancelAnimationFrame(frame);
+      observer.disconnect();size.disconnect();
+      track.querySelectorAll<HTMLElement>('.workbench-card').forEach(card=>card.style.removeProperty('--desk-local'));
+    };
+  },[sample,id,p.autoContrast,p.brightness,p.transparency,root]);
   const gradTopWeight=p.scene==='gradient'?Math.max(0,Math.min(1,0.5-0.4*Math.cos(p.angle*Math.PI/180))):0.5;
   const color=p.scene==='color'?solid(p.color):p.scene==='gradient'?(solid(p.color)+solid(p.endColor))/2:
     id===sample?.id?sample.mean:p.scene==='cloud'?190:80;
@@ -123,7 +166,8 @@ export function useSurface(p:Preferences,root:RefObject<HTMLDivElement|null>){
     const blended=color*p.brightness/100*(1-tint)+surface*tint;
     return p.autoContrast&&blended>117?'#191919':p.textColor;
   }
-  return {light,headerLight,cardInk};
+  const cardLight=(surface:number)=>solid(cardInk(surface))<128;
+  return {light,headerLight,cardInk,cardLight};
 }
 export function useGrid(root:RefObject<HTMLDivElement|null>,columns:number,gap:number,align:string,preferredCols=0){
   const [{capacity,cellWidth},resize]=useState({capacity:0,cellWidth:0});

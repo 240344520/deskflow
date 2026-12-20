@@ -60,7 +60,7 @@ function Field({label,text,date,compact,color,disabled,labelClass,children}:{
     className={color?'desk-color-button':compact?'desk-compact-choice':'desk-choice'} aria-label={label}
     aria-haspopup={date||color?'dialog':'listbox'}>
     {color?<><span className="desk-spectrum"><span style={{background:text}}/></span>
-      {!compact&&<>{text.toUpperCase()}<ChevronDown size={14}/></>}</>:<><span data-placeholder={!text||undefined}>{text||'选择日期和时间'}</span>{date?<CalendarDays size={17}/>:<ChevronDown size={15}/>}</>}
+      {!compact&&<>{text.toUpperCase()}<ChevronDown size={14}/></>}</>:<><span data-placeholder={!text||undefined}>{text||(label==='提醒时间'?'设置提醒':'选择日期和时间')}</span>{date?<CalendarDays size={17}/>:<ChevronDown size={15}/>}</>}
   </button>;
   return <>
     {color&&!compact?<div className="desk-check">{label}{button}</div>:compact?button:<label className={labelClass}>{label}{button}</label>}

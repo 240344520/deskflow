@@ -79,11 +79,14 @@ export function useStudio(view:WorkbenchView,manager:boolean){
       return false;
     }finally{saving.current--;}
   }
-  async function postponeTasks(ids:string[],today:string){
+  async function postponeTasks(ids:string[],today:string,at?:number){
     const target=new Set(ids);
+    const eligibleNow=(t:DeskTask)=>target.has(t.id)&&!t.done&&!t.recurrence&&
+      (t.remindAt?t.remindAt<=Date.now():!!t.date&&t.date<today);
     if(!target.size)return 0;
     const apply=(list:DeskTask[],match:(t:DeskTask)=>boolean)=>list.map(t=>{
       if(!match(t))return t;
+      if(t.remindAt&&at)return {...t,date:undefined,remindAt:at};
       const {remindAt:_,...rest}=t;
       return {...rest,date:today};
     });
@@ -91,7 +94,7 @@ export function useStudio(view:WorkbenchView,manager:boolean){
       let count=0;
       for(const id of ids){
         const current=live.current.tasks??[];
-        const item=current.find(t=>t.id===id&&!t.done&&!t.recurrence);
+        const item=current.find(t=>t.id===id&&eligibleNow(t));
         if(!item)continue;
         const ok=await saveTasks(apply(current,t=>t.id===id),id);
         if(!ok)break;
@@ -100,9 +103,9 @@ export function useStudio(view:WorkbenchView,manager:boolean){
       return count;
     }
     const current=live.current.tasks??[];
-    const eligible=current.filter(t=>target.has(t.id)&&!t.done&&!t.recurrence);
+    const eligible=current.filter(eligibleNow);
     if(!eligible.length)return 0;
-    const ok=await saveTasks(apply(current,t=>target.has(t.id)&&!t.done&&!t.recurrence),eligible[0].id);
+    const ok=await saveTasks(apply(current,eligibleNow),eligible[0].id);
     return ok?eligible.length:0;
   }
   function change(patch:DeskData){
@@ -282,7 +285,7 @@ export function WidgetCard({id,kind,size,capacity,position,resize,remove,draggin
     panel.style.left=Math.max(8,rect.right-panel.offsetWidth)+'px';
     if(rect.bottom+5+panel.offsetHeight>innerHeight-8)panel.style.top=Math.max(8,rect.top-panel.offsetHeight-5)+'px';
   }
-  return <div className="workbench-tool-shell" style={placement} data-size={display}>
+  return <div className="workbench-tool-shell" style={placement} data-size={display} data-resizing={display!==size?display.replace('x',' × '):undefined}>
     <div className="workbench-card desk-widget site-card site-card-neutral" data-workbench-tool={id}
       {...press.pointerEvents} data-widget={kind} data-drag-source={dragging||undefined} data-insert={insert} tabIndex={0}
       aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown Alt+ArrowLeft Alt+ArrowRight"
@@ -379,8 +382,13 @@ export function useToolMatches(q:string,tools:Tool[],aliases:Record<string,strin
   });
   return {key,terms,check,unused,group,candidates};
 }
-export function DeskLauncher({initial,studio,tools,aliases,current,names,close,choose,organize,openTool}:{
-  initial:string;studio:Studio;tools:Tool[];aliases:Record<string,string>;current:string;names:string[];close:()=>void;
+export function Highlight({text,term}:{text:string;term:string}){
+  const at=term?text.toLowerCase().indexOf(term.toLowerCase()):-1;
+  return at<0?<span>{text}</span>:<span>{text.slice(0,at)}<mark>{text.slice(at,at+term.length)}</mark>{text.slice(at+term.length)}</span>;
+}
+
+export function DeskLauncher({create,initial,studio,tools,aliases,current,names,close,choose,organize,openTool}:{
+  create:(text:string)=>void;initial:string;studio:Studio;tools:Tool[];aliases:Record<string,string>;current:string;names:string[];close:()=>void;
   choose:(name:string)=>void;organize:(ids:string[],name:string)=>void;openTool:(t:Tool)=>void;
 }){
   const [q,type]=useState(initial),[cursor,move]=useState(0),[confirm,request]=useState(false);
@@ -394,28 +402,34 @@ export function DeskLauncher({initial,studio,tools,aliases,current,names,close,c
   const results=useResults(tasks||check||group||unused?'':localQuery,files);
   const inbox=scope?.[1]==='消息'&&!localQuery;
   const needle=normalize(localQuery);
-  const rows:{label:string;note:string;tool?:Tool;run:()=>void}[]=[];
-  if(inbox)rows.push({label:'查看工作台消息',note:'消息',run:()=>{close();document.querySelector<HTMLButtonElement>('button.workbench-message-entry')?.click();}});
+  const rows:{section:string;label:string;note:string;tool?:Tool;run:()=>void}[]=[];
+  function filterBy(name:string){
+    type((name?name+' ':'')+localQuery);
+    move(0);request(false);input.current?.focus();
+  }
+  if(inbox)rows.push({section:'消息',label:'查看工作台消息',note:'消息',run:()=>{close();document.querySelector<HTMLButtonElement>('button.workbench-message-entry')?.click();}});
   if((scope||key)&&!group&&!check&&!unused){
     for(const t of studio.desk.tasks??[])if((!scope||tasks)&&normalize(t.text).includes(needle))
-      rows.push({label:t.text,note:laneOf(t),run:()=>{close();studio.inspect(t.id);}});
+      rows.push({section:'待办',label:t.text,note:!t.done&&t.remindAt?new Date(t.remindAt).toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):laneOf(t),run:()=>{close();studio.inspect(t.id);}});
     for(const r of results){
-      for(const a of r.attachments)if(normalize(a.name).includes(needle))rows.push({label:a.name,note:'文件',run:()=>{window.open(a.url,'_blank','noopener,noreferrer');close();}});
-      if(!files)rows.push({label:r.title,note:'消息',run:()=>{location.assign('/?messages=1&message='+encodeURIComponent(r.id));}});
+      for(const a of r.attachments)if(scope?.[1]!=='消息'&&normalize(a.name).includes(needle))rows.push({section:'文件',label:a.name,note:a.name.match(/\.([a-z0-9]{1,6})$/i)?.[1].toUpperCase()||'文件',run:()=>{window.open(a.url,'_blank','noopener,noreferrer');close();}});
+      if(!files)rows.push({section:'消息',label:r.title,note:'消息',run:()=>{location.assign('/?messages=1&message='+encodeURIComponent(r.id));}});
     }
   }
-  if(group&&candidates.length)rows.push({label:confirm?'确认整理到「影音」':'预览整理到「影音」',note:'共 '+candidates.length+' 项 · '+current,
+  if(group&&candidates.length)rows.push({section:'整理',label:confirm?'确认整理到「影音」':'预览整理到「影音」',note:'共 '+candidates.length+' 项 · '+current,
     run:()=>{if(!confirm){request(true);return;}organize(candidates.map(t=>t.id),'影音');close();}});
   if(!group&&!check&&!unused){
-    for(const name of names)if(key&&normalize(name).includes(key))rows.push({label:name,note:'分类',run:()=>{choose(name);close();}});
+    for(const name of names)if(key&&normalize(name).includes(key))rows.push({section:'分页',label:name,note:'分类',run:()=>{choose(name);close();}});
   }
   if(!scope)for(const t of candidates){
     const record=studio.health?.checks.find(c=>c.id===t.id);
     const last=studio.desk.used?.[t.id];
     const note=check?(record?checkTitle(record):'没有可用检测记录'):unused?(last?'上次打开 '+new Date(last).toLocaleDateString():'暂无打开记录'):
       [t.device,t.group].filter(Boolean).join(' · ');
-    rows.push({label:t.title,note,tool:t,run:()=>{if(!group){openTool(t);close();}}});
+    rows.push({section:'工具',label:t.title,note,tool:t,run:()=>{if(!group){openTool(t);close();}}});
   }
+  const sections=[...new Set(rows.map(r=>r.section))];
+  rows.sort((a,b)=>sections.indexOf(a.section)-sections.indexOf(b.section));
   const count=group?rows.filter(row=>!row.tool).length:rows.length;
   const selected=Math.min(cursor,Math.max(0,count-1));
   useEffect(()=>{document.getElementById('desk-option-'+selected)?.scrollIntoView({block:'nearest'});},[selected]);
@@ -428,18 +442,28 @@ export function DeskLauncher({initial,studio,tools,aliases,current,names,close,c
       <input ref={input} placeholder="搜索书签、待办、分类或消息" aria-label="工作台搜索" autoComplete="off"
         role="combobox" aria-expanded="true" aria-controls="desk-options" aria-activedescendant={rows.length?'desk-option-'+selected:undefined}
         value={q} onChange={e=>{type(e.target.value);move(0);request(false);}}/>
+      <div className="desk-scope" aria-label="搜索范围">
+        {['','待办','文件','消息'].map(name=><button type="button" key={name} aria-pressed={(scope?.[1]||'')===name} onClick={()=>filterBy(name)}>{name||'全部'}</button>)}
+      </div>
       {!q&&<div className="desk-folder-controls">{['GitHub','服务状态','最近没使用工具','待办'].map(hint=>
         <button key={hint} type="button" onClick={()=>{type(hint);move(0);input.current?.focus();}}>{hint}</button>)}</div>}
-      {confirm&&<small>下列工具会从原位置移入当前页的新文件夹。仅调整个人布局，可撤销。</small>}
-      <div id="desk-options" role="listbox">{rows.map(({label,note,tool,run},i)=>
+      {confirm&&<small>移入本页新文件夹，仅影响你的布局，可撤销。</small>}
+      <div id="desk-options" role="listbox">{rows.map(({label,note,tool,run,section},i)=>
+        <div key={section+i} role="presentation">
+          {(i===0||section!==rows[i-1].section)&&<strong className="desk-result-heading">{section}</strong>}
         <button id={'desk-option-'+i} key={i} type="button" role="option" aria-selected={selected===i}
           onClick={run} disabled={group&&!!tool}>
           {tool&&<span className="workbench-drag-icon"><ToolIcon src={tool.icon} title={tool.title} bookmarkUrl={tool.revision==='bookmark'?tool.url:undefined}/></span>}
-          {label}<small>{note}</small>
-        </button>)}
-        {!rows.length&&<p>没有匹配的结果。</p>}
+          <Highlight text={label} term={localQuery}/>{note&&note!==section&&<small>{note}</small>}
+        </button></div>)}
+        {!rows.length&&<p role="status">{!localQuery&&tasks?'还没有待办':'没有匹配的结果'}<br/><small>换个关键词，或切换搜索范围</small></p>}
       </div>
-      <small>本地目录即时匹配 · ↑ ↓ 选择 · 回车执行</small>
+      {localQuery&&!group&&!unused&&!check&&<div className="desk-scope desk-launch-actions">
+        {(!scope||tasks)&&localQuery.length<=160&&<button type="button" onClick={()=>create(localQuery)}>＋ 新建待办</button>}
+
+        {scope&&<button type="button" onClick={()=>filterBy('')}>搜索全部</button>}
+      </div>}
+      <small className="desk-launch-keys"><kbd>↑</kbd><kbd>↓</kbd>选择<kbd>Enter</kbd>{group?confirm?'确认整理':'预览':rows[selected]?.section==='分页'?'切换':rows[selected]?.section==='待办'?'编辑':'打开'}<kbd>Esc</kbd>关闭</small>
     </div>
   </WorkbenchEditor>;
 }

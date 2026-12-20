@@ -28,8 +28,10 @@ type Message = {
 
 function ReminderActions({ id }: { id: string }) {
   const [status, set] = useState('');
+  const [retry,setRetry]=useState('');
   async function apply(action: string) {
-    if (status) return;
+    if (status&&!retry) return;
+    setRetry('');
     set('同步中…');
     try {
       const api = '/api/workbench';
@@ -50,13 +52,13 @@ function ReminderActions({ id }: { id: string }) {
       }
       throw Error();
     } catch {
-      set('暂时无法同步，点击重试');
+      setRetry(action);set('同步失败，重试');
     }
   }
   return (
     <div className="desk-reminder-actions" role="status">
       {status
-        ? (status.includes('重试') ? <button type="button" onClick={() => set('')}>{status}</button> : status)
+        ? (retry ? <button type="button" onClick={() => void apply(retry)}>{status}</button> : status)
         : [['complete', '完成'], ['later', '10 分钟后'], ['hour', '1 小时后'], ['tomorrow', '明早 9 点']].map(([action, label]) => (
             <button type="button" key={action} onClick={() => void apply(action)}>{label}</button>
           ))}
@@ -117,7 +119,7 @@ export default function WorkbenchMessages({ view: _view }: { view: WorkbenchView
         aria-haspopup="dialog"
         onClick={event => openMessages(event.currentTarget)}
       >
-        <span className="workbench-message-bell">
+        <span key={unreadCount} className="workbench-message-bell">
           <Bell size={19} aria-hidden="true" />
           {unreadCount > 0 && <span className="workbench-message-dot" aria-hidden="true" />}
         </span>
@@ -401,13 +403,15 @@ function MessageSourceIcon({ message, heading = false }: { message: Message; hea
 
 const MessageRow = memo(function MessageRow({ message, grouped, onOpen }: { message: Message; grouped: boolean; onOpen: () => void }) {
   const title = grouped ? groupTitle(message) : message.title;
-  const excerpt = (message.text || '').replace(/\s+/g, ' ').trim() || message.attachments[0]?.name || message.source;
+  const summary=(message.text||'').replace(/\s+/g,' ').trim();
+  const excerpt=[summary,message.attachments[0]?.name,message.title,message.source]
+    .find(value=>value&&value!==title);
   return (
-    <button type="button" className="workbench-message-row" onClick={onOpen}>
+    <button type="button" className="workbench-message-row" data-unread={message.unread||undefined} onClick={onOpen}>
       <MessageSourceIcon message={message} />
       <span className="workbench-message-row-text">
         <strong>{title}</strong>
-        <span className="workbench-message-meta workbench-message-excerpt">{excerpt}</span>
+        {excerpt&&<span className="workbench-message-meta workbench-message-excerpt">{excerpt}</span>}
       </span>
       <span className="workbench-message-row-end">
         {message.unread && <span className="workbench-message-dot" aria-label="未读" />}

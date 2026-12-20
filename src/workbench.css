@@ -249,6 +249,9 @@ html[data-desk-surface="true"] body{background-color:var(--desk-chrome-bg,#18365
  background:rgba(255,255,255,.9);border-color:rgba(37,99,235,.32);
  box-shadow:inset 0 1px 0 rgba(255,255,255,.85),0 0 0 3px rgba(59,130,246,.14),0 10px 30px rgba(7,25,55,.18);
 }
+.workbench-directory[data-light=true] .desk-search{color:#0f243d}
+:root[data-appearance] #site-content .workbench-directory[data-light=true] .desk-search [data-site-search-input]{color:#0f243d}
+:root[data-appearance] #site-content .workbench-directory[data-light=true] .desk-search [data-site-search-input]::placeholder{color:#40556c}
 .workbench-directory:not([data-light=true]) .desk-search{color:rgba(255,255,255,.94)}
 .workbench-directory:not([data-light=true]) .desk-search::before{
  background:rgba(15,23,42,.34);border:1px solid rgba(255,255,255,.22);
@@ -362,14 +365,14 @@ html[data-desk-surface="true"] body{background-color:var(--desk-chrome-bg,#18365
 .desk-dots button::before{content:"";filter:drop-shadow(0 1px 3px #06142d99);border-radius:12px;width:7px;height:7px;background:#ffffff99;transition:width .2s,background .2s}
 .desk-dots button[aria-current]::before{width:24px;background:#fff}
 .desk-dots button:hover::before{background:#fff}
-.desk-dots button span{display:none;overflow-wrap:anywhere}
-.desk-dots button:is(:hover,:focus-visible) span{display:block;position:absolute;left:calc(100% + 40px);pointer-events:none;background:#0e2249c9;color:white;border-radius:8px;padding:6px 10px;width:max-content;max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.desk-dots button>span{display:none;overflow-wrap:anywhere}
+.desk-dots button:is(:hover,:focus-visible)>span{display:block;position:absolute;left:calc(100% + 40px);pointer-events:none;background:#0e2249c9;color:white;border-radius:8px;padding:6px 10px;width:max-content;max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media(min-width:701px){.desk-pages[data-choosing=false]{max-width:calc(100% - 380px)}}
 /* Group names can wrap into the floating composer while a tile is held. */
-body:has(.desk-pages[data-choosing=true]) :is(.chat-panel-compact,.chat-launcher){visibility:hidden}
+body:has(.desk-pages[data-choosing=true],.workbench-directory[data-selecting]) :is(.chat-panel-compact,.chat-launcher){visibility:hidden}
 .desk-pages[data-choosing=true]{z-index:6;max-width:calc(100% - 24px);max-height:30dvh;overflow:auto;width:fit-content;border-radius:16px;background:#0c1e39e8;box-shadow:0 6px 20px #00142944}
 .desk-pages[data-choosing=true] .desk-dots button::before,.desk-pages[data-choosing=true]>button{display:none}
-.desk-pages[data-choosing=true] .desk-dots button span{display:block;position:static;background:none;width:auto;color:inherit;max-width:150px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:6px 12px}
+.desk-pages[data-choosing=true] .desk-dots button>span{display:block;position:static;background:none;width:auto;color:inherit;max-width:150px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:6px 12px}
 .desk-pages[data-choosing=true] button[data-drop-target]{background:#186cef;border-radius:12px}
 .desk-collection .workbench-group+.workbench-group{margin-top:22px}
 .workbench-drag-icon{display:grid;place-items:center;--size:var(--desk-icon,44px);width:var(--size);height:var(--size);overflow:hidden;border-radius:var(--desk-radius,23%);box-shadow:0 2px 6px #00133528}
@@ -378,14 +381,17 @@ body:has(.desk-pages[data-choosing=true]) :is(.chat-panel-compact,.chat-launcher
 /* Keep the landscape visible through the card, including when a card is lifted into a portal. */
 :root[data-appearance] .workbench-directory .workbench-card.site-card,
 :root[data-appearance] .workbench-card.site-card:is(.workbench-drag-preview,.desk-settling){
-  background:linear-gradient(122deg,rgb(255 255 255/.095),rgb(255 255 255/.018)),rgb(var(--chat-compact-rgb)/var(--desk-tint,.32));
+  background:linear-gradient(var(--desk-local,transparent),var(--desk-local,transparent)),linear-gradient(135deg,rgb(255 255 255/.075),transparent 65%),rgb(var(--chat-compact-rgb)/var(--desk-tint,.32));
   border:1px solid rgb(255 255 255/.18);
   border-top-color:rgb(255 255 255/.38);
-  box-shadow:0 3px 12px #030f2410,inset 0 1px 0 #ffffff0a;
-  -webkit-backdrop-filter:blur(18px) saturate(95%);
-  backdrop-filter:blur(18px) saturate(95%);
+  box-shadow:0 2px 5px #08152f0b,0 12px 30px -10px #08152f2b,inset 0 1px 0 #ffffff0a;
+  -webkit-backdrop-filter:var(--desk-glass-filter,blur(22px) saturate(82%));
+  backdrop-filter:var(--desk-glass-filter,blur(22px) saturate(82%));
   color:var(--desk-card-ink,var(--desk-menu-ink));
 }
+/* Keep the slider endpoints intact while reducing wallpaper bleed behind dense text. */
+.workbench-directory[data-card-light=false] .desk-widget{--desk-glass-filter:blur(24px) saturate(76%) brightness(calc(1 - var(--desk-tint) * .5))}
+.workbench-directory[data-card-light=true] .desk-widget{--desk-glass-filter:blur(24px) saturate(76%) brightness(calc(1 + var(--desk-tint) * .5))}
 /* Split translucency between the open folder shell and its nested cards so the
    combined surface stays close to desktop cards instead of turning milky white. */
 :root[data-appearance] .workbench-directory dialog.page-media-editor.workbench-tool-editor:has(.desk-folder-open){
@@ -469,7 +475,7 @@ body:has(.desk-pages[data-choosing=true]) :is(.chat-panel-compact,.chat-launcher
 
  .workbench-drag-icon{--size:clamp(28px,calc(var(--desk-icon,44px)*.76),38px)}
  .desk-jump{min-width:20px}
- .desk-dots button:is(:hover,:focus-visible) span{display:none}
+ .desk-dots button:is(:hover,:focus-visible)>span{display:none}
 }
 
 @media(prefers-reduced-motion:reduce){
@@ -585,7 +591,7 @@ body:has(.desk-pages[data-choosing=true]) :is(.chat-panel-compact,.chat-launcher
 
 /* All settings share the same window. Only the active pane scrolls. */
 .page-media-editor.workbench-tool-editor.desk-dialog:not([data-viewport-fitted]){
- width:min(820px,calc(100vw - 44px));height:min(658px,calc(100dvh - 56px));border-radius:22px
+ width:min(860px,calc(100vw - 44px));height:min(700px,calc(100dvh - 56px));border-radius:22px
 }
 .page-media-editor.workbench-tool-editor.desk-dialog[data-viewport-fitted]{height:calc(var(--editor-viewport-height) - 14px);max-height:740px}
 .desk-dialog.workbench-tool-editor :is(form,.page-media-editor-body){display:flex;flex:1;min-height:0;flex-direction:column;padding:0;overflow:hidden}
@@ -616,7 +622,16 @@ body:has(.desk-pages[data-choosing=true]) :is(.chat-panel-compact,.chat-launcher
   background:var(--dialog-panel);
   border-bottom:1px solid color-mix(in srgb,var(--border) 55%,transparent)}
 .desk-wall-sticky .desk-libraries{margin-bottom:0}
-.desk-wall-bar{display:flex;align-items:center;justify-content:flex-end;gap:10px;margin:10px 0 2px;font-size:12px;color:var(--muted)}
+.desk-wall-bar .site-arc-search{min-width:min(138px,100%);max-width:264px;flex:1}
+.desk-wall-bar .site-arc-search label{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+.desk-dialog .desk-wall-bar .site-arc-search [data-site-search-shell]{display:flex;align-items:center;gap:6px;min-height:38px!important;height:38px!important;border-radius:12px!important;padding:0 10px!important;color:var(--muted);background:var(--field-fill)}
+.desk-wall-bar .site-arc-search [data-site-search-shell]:focus-within{box-shadow:inset 0 0 0 1.5px var(--blue)}
+.desk-dialog .desk-wall-bar input[data-site-search-input]{padding:0;font-size:16px;min-width:0;height:32px;min-height:0;flex:1;border:none;background:none;box-shadow:none}
+.desk-wall-bar [data-site-search-clear-slot]{display:grid;place-items:center;width:22px;flex:none}
+.desk-wall-bar [data-site-search-clear]{width:24px;height:30px;padding:0}
+.desk-wall-bar [data-site-search-clear] svg{width:15px}
+.desk-dialog .desk-wall-empty button{display:inline-flex;color:var(--blue);margin-left:10px}
+.desk-wall-bar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin:4px 0 2px;font-size:12px;color:var(--muted)}
 .desk-wall-bar .desk-video-quality{margin:0 auto 0 0;gap:10px;align-items:center}
 .desk-quality-label{font-size:12.5px;font-weight:500;color:var(--muted);white-space:nowrap}
 .desk-quality-pills{
@@ -712,7 +727,6 @@ body:has(.desk-pages[data-choosing=true]) :is(.chat-panel-compact,.chat-launcher
 .desk-fields>*{flex:none;min-width:0}
 .desk-dialog .desk-fields>strong,.desk-dialog .desk-fields .desk-section-head strong{line-height:22px;margin:0 0 4px}
 .desk-dialog .desk-fields .desk-section-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:16px}
-.desk-dialog .desk-fields .desk-section-head strong{margin:0}
 .desk-picker .desk-section-reset{
   display:inline-flex;align-items:center;gap:4px;padding:3px 9px;min-height:26px;border-radius:8px;
   font-size:12px;font-weight:500;color:var(--muted);
@@ -798,7 +812,7 @@ body:has(.desk-pages[data-choosing=true]) :is(.chat-panel-compact,.chat-launcher
 .desk-track .desk-peer{right:auto}
 .workbench-directory[data-light=true] :is(.desk-head,.workbench-group-empty){text-shadow:none;color:#142b42}
 .workbench-directory[data-light=true] .desk-category::after{background:#0f294659}
-.workbench-directory[data-light=true] .desk-device{background:#13335e14}
+.workbench-directory[data-card-light=true] .desk-device{background:#13335e14}
 .workbench-directory[data-light=true] .desk-dots button::before{background:#102c4875;filter:none}
 .workbench-directory[data-light=true] .desk-dots button[aria-current]::before{background:#102c48}
 .workbench-directory[data-light=true] .desk-pages[data-choosing=false]>.desk-edge{color:#122843}
@@ -945,14 +959,14 @@ body:has(.desk-pages[data-choosing=true]) :is(.chat-panel-compact,.chat-launcher
    align-items:center;justify-content:center;border-style:dashed;opacity:.78;color:inherit}
  .desk-pages .desk-overview-add:hover .desk-overview-stage-add{opacity:1}
  .desk-pages .desk-overview-add .desk-overview-meta{justify-content:center}
- .desk-pages .desk-dots button:is(:hover,:focus-visible) span{display:none}
+ .desk-pages .desk-dots button:is(:hover,:focus-visible)>span{display:none}
 }
 :is(.chat-capsule,.chat-launcher,.chat-panel-compact){
   transition:opacity .28s cubic-bezier(.22,1,.36,1),filter .28s ease,transform .3s cubic-bezier(.22,1,.36,1)}
 body[data-desk-overview-open="true"] :is(.chat-capsule,.chat-launcher,.chat-panel-compact){
   opacity:0!important;filter:blur(6px);pointer-events:none!important;transform:translateY(6px) scale(.985)}
 .desk-order-grid{
-  display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,214px),1fr));gap:14px;padding:6px 2px 24px}
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,218px),1fr));gap:14px;padding:6px 2px 24px}
 .desk-order-card{
   position:relative;display:flex;flex-direction:column;padding:0;border-radius:14px;overflow:hidden;
   background:var(--dialog-panel);
@@ -1041,7 +1055,7 @@ body[data-desk-overview-open="true"] :is(.chat-capsule,.chat-launcher,.chat-pane
 .desk-order-card[data-current="true"] .desk-order-index{background:var(--blue);color:#fff}
 .desk-order-grip{color:var(--muted);opacity:.45;flex:none;margin-left:-2px}
 .desk-order-card:hover .desk-order-grip{opacity:.9;color:var(--blue)}
-.desk-order-card-foot strong{flex:1;font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.desk-picker .desk-order-card-foot strong{flex:1;min-width:0;font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .desk-order-current-dot{width:6px;height:6px;border-radius:50%;background:var(--blue);flex:none}
 .desk-order-card-count{
   font-size:11px;line-height:1;padding:3px 7px;border-radius:99px;
@@ -1056,7 +1070,7 @@ body[data-desk-overview-open="true"] :is(.chat-capsule,.chat-launcher,.chat-pane
   .desk-order-card[data-current="true"]:hover{border-color:var(--blue);box-shadow:0 0 0 1.5px color-mix(in srgb,var(--blue) 42%,transparent),0 8px 22px rgba(37,99,235,.12)}
   .desk-order-grip{display:none}
   .desk-order-stage-wrap .desk-remove-page{opacity:.9;width:28px;height:28px}
-  .desk-order-moves{display:inline-flex;align-items:center;gap:4px;flex:none;margin-left:2px}
+  .desk-order-moves{display:inline-flex;align-items:center;gap:5px;flex:none;margin-left:auto}
   .desk-picker .desk-order-moves button{
     width:28px;height:28px;min-height:0;border-radius:8px;
     background:color-mix(in srgb,var(--muted) 11%,transparent);color:var(--dialog-ink);
@@ -1065,7 +1079,7 @@ body[data-desk-overview-open="true"] :is(.chat-capsule,.chat-launcher,.chat-pane
 }
 @media(prefers-reduced-motion:no-preference){
  .desk-overview-shell{animation:desk-overview-in .26s cubic-bezier(.22,1,.36,1)}
- .workbench-tool-menu,.workbench-directory dialog.page-media-editor.workbench-tool-editor[open]:has(.desk-folder-open){animation:desk-pop-in .22s cubic-bezier(.22,1,.36,1)}
+ .workbench-tool-menu{animation:desk-pop-in .22s cubic-bezier(.22,1,.36,1)}
  .desk-category .workbench-group-title{animation:desk-title-in .22s cubic-bezier(.22,1,.36,1)}
  .desk-undo{animation:desk-in .2s ease-out}
  .desk-pages .desk-dots button::before{transition:width .34s cubic-bezier(.2,.84,.25,1.3),background .24s}
@@ -1090,7 +1104,7 @@ body[data-desk-overview-open="true"] :is(.chat-capsule,.chat-launcher,.chat-pane
 .desk-picker .desk-scene-tools [aria-pressed=true]{color:var(--blue)}
 .desk-picker .desk-libraries button{white-space:nowrap}
 .desk-dialog:has([data-full=true]),.desk-dialog:has([data-full=true])::backdrop{background:transparent!important;box-shadow:none!important;backdrop-filter:none!important;border-color:transparent!important}
-.desk-dialog:has([data-full=true]) :is(header,footer,.desk-pane,.desk-sections),body:has(.desk-picker[data-full=true]) :is(.desk-body,.site-header,.chat-panel-compact,.chat-launcher,.desk-undo,.chat-capsule,.chat-panel){visibility:hidden!important}
+.desk-dialog:has([data-full=true]) :is(header,footer,.desk-pane,.desk-sections),body:has(.desk-picker[data-full=true]:not([data-preview-desktop])) :is(.desk-body,.site-header,.chat-panel-compact,.chat-launcher,.desk-undo,.chat-capsule,.chat-panel){visibility:hidden!important}
 .desk-dialog:has([data-full=true]) :is(form,.page-media-editor-body,fieldset,.desk-picker){background:transparent!important}
 .desk-picker .desk-return{position:absolute;inset:auto 50% 20px auto;translate:50% 0;width:max-content;border-radius:20px;color:white;padding:9px 20px;z-index:9;background:#12263cd9}
 @media(max-width:700px){
@@ -1108,8 +1122,20 @@ a.workbench-card>.desk-status{position:absolute;right:10px;top:10px;margin:0}
 }
 .desk-status[data-state=reachable]{background:#5de6ac}
 .desk-status[data-state=error]{background:#ff9975}
-.desk-choices{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
-.desk-choices{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.desk-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.desk-choices button{--widget-accent:var(--blue)}
+.desk-choices :is([data-kind=待办],[data-kind=服务],[data-kind=天气]){--widget-accent:#0ca882}
+.desk-choices :is([data-kind=日历],[data-kind=音乐]){--widget-accent:#f25e72}
+.desk-choices :is([data-kind=便签],[data-kind=收藏]){--widget-accent:#df931d}
+.desk-choices button>svg:first-child{color:var(--widget-accent);box-sizing:content-box;padding:7px;border-radius:10px;background:color-mix(in srgb,var(--widget-accent) 12%,transparent)}
+.desk-choices button>span{min-width:0;overflow-wrap:anywhere}
+.desk-choices button>span small{display:block;font-size:12px;font-weight:400;color:var(--muted);margin-top:2px}
+@media(max-width:540px){
+ .desk-choices{gap:8px}
+ .desk-choices button>span small{display:none}
+ .workbench-tool-editor .desk-choices button[data-kind]{gap:6px;padding:9px 8px;font-size:13px}
+ .desk-choices button>svg:first-child{padding:5px;width:16px;height:16px}
+}
 .desk-choices button,.desk-launch button{display:flex;gap:9px;align-items:center;justify-content:space-between;padding:13px;border:0;border-radius:12px;background:color-mix(in srgb,currentColor 6%,transparent);color:inherit;font:inherit;cursor:pointer}
 .desk-choices button:hover,.desk-launch button:is(:hover,[aria-selected=true]){background:color-mix(in srgb,var(--blue) 10%,transparent);color:var(--blue)}
 .desk-launch{display:grid;gap:12px;min-width:0}
@@ -1117,7 +1143,12 @@ a.workbench-card>.desk-status{position:absolute;right:10px;top:10px;margin:0}
 .desk-launch [role=option]{font-size:15px;text-align:left;justify-content:start;background:transparent;padding:8px;flex:none}
 .desk-launch :is(img,.workbench-drag-icon){width:32px;height:32px;border-radius:9px;flex:none}
 .desk-launch small,.desk-picker small{font-size:12px;line-height:1.6;color:var(--muted)}
-.desk-launch [role=option] small{margin-left:auto;text-align:right}
+.desk-launch [role=option] small{margin-left:auto;text-align:right;flex-shrink:0;max-width:40%;overflow-wrap:anywhere}
+.desk-launch [role=option]{overflow-wrap:anywhere}
+.desk-launch [role=option][aria-selected=true]{box-shadow:inset 3px 0 var(--blue)}
+.desk-launch-keys{display:flex;align-items:center;gap:6px;justify-content:flex-end}
+.desk-launch-keys kbd{font-size:11px;line-height:18px;padding-inline:5px}
+@media(pointer:coarse){.desk-launch-keys{display:none}}
 .desk-launch .desk-folder-controls button{font-size:12px;padding:7px 10px}
 .workbench-directory .desk-widget.site-card{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr);gap:6px;min-width:0;align-items:stretch;padding:12px 15px}
 .workbench-directory .desk-widget strong{display:flex;gap:7px;align-items:center;cursor:grab}
@@ -1141,7 +1172,14 @@ a.workbench-card>.desk-status{position:absolute;right:10px;top:10px;margin:0}
   user-select:none;
 }
 .desk-widget [data-widget-grip]{padding-right:26px}
-.desk-widget [data-widget-grip] svg{flex:none}
+.desk-widget [data-widget-grip] svg{flex:none;width:16px;height:16px;stroke-width:1.85}
+.workbench-directory .workbench-grid .desk-widget strong[data-widget-grip]{gap:8px;font-weight:650;line-height:1.35}
+.workbench-directory .workbench-grid .desk-widget{--widget-hue:#92d4ff}
+.workbench-directory[data-card-light=true] .workbench-grid .desk-widget{--widget-hue:#1754aa}
+.workbench-directory .desk-widget [data-widget-grip] svg{color:var(--widget-hue)}
+.workbench-directory .desk-widget[data-widget=待办] [data-widget-grip] svg{color:var(--task-ok)}
+.workbench-directory .desk-widget[data-widget=日历] [data-widget-grip] svg{color:#ffb6be}
+.workbench-directory[data-card-light=true] .desk-widget[data-widget=日历] [data-widget-grip] svg{color:#ac2044}
 @media(hover:hover) and (pointer:fine){
  .desk-widget:not(:hover,:focus-within) .desk-widget-options{opacity:.62}
 }
@@ -1186,7 +1224,39 @@ a.workbench-card>.desk-status{position:absolute;right:10px;top:10px;margin:0}
 .desk-widget .desk-calendar span{border-radius:8px}
 .desk-home{display:flex;flex-wrap:wrap;gap:6px}
 .desk-home a{background:#ffffff25;padding:6px 9px}
-.desk-settings-actions{display:flex;flex-wrap:wrap;gap:8px}
+.desk-settings-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.desk-settings-actions button{min-height:42px;justify-content:center}
+.desk-shortcuts{margin:0;padding:8px 14px;border-radius:12px;background:var(--field-fill);font-size:13px}
+.desk-shortcuts div{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:35px}
+@media(hover:hover) and (pointer:fine){.desk-shortcuts .desk-touch-only{display:none}}
+.desk-shortcuts dd{margin:0;color:var(--muted);text-align:right}
+.desk-shortcuts kbd,.desk-launch-keys kbd{display:inline-block;font-weight:500;font-family:inherit;font-size:12px;line-height:20px;padding:0 6px;border:1px solid var(--border);border-radius:5px;background:var(--dialog-panel);color:var(--ink);box-shadow:0 1px 1px #0001}
+.desk-dialog .desk-fields .desk-check em{display:block;font-size:12px;line-height:1.55;font-weight:400;font-style:normal;color:var(--muted);margin-top:2px}
+.desk-dialog .desk-fields .desk-check:has(em){min-height:48px}
+.desk-dialog .desk-fields .desk-check span{min-width:0;overflow-wrap:anywhere}
+.desk-dialog .desk-fields>.desk-check,.desk-dialog .desk-fields>.desk-option{font-size:14px;font-weight:450}
+.desk-dialog .desk-fields>strong,.desk-dialog .desk-fields .desk-section-head strong{font-size:15px;font-weight:650;letter-spacing:.01em}
+.desk-dialog .desk-fields>strong:not(:first-child),.desk-dialog .desk-fields .desk-section-head{border-top:1px solid var(--border);margin-top:8px}
+.desk-picker .desk-sections button[aria-pressed=true]{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--blue) 10%,transparent)}
+.desk-dialog .desk-pane{scroll-padding-bottom:16px}
+.desk-dialog .desk-scene-tools{flex-wrap:wrap}
+.desk-dialog .desk-sample{padding:12px;border-radius:16px;background:color-mix(in srgb,var(--muted) 7%,transparent)}
+.desk-sample>div{min-width:0}
+.desk-dialog .desk-sample>div:first-child{box-shadow:0 3px 9px -3px #10152438}
+.desk-dialog .desk-wall-sticky{border-bottom:0}
+.desk-picker .desk-wall-name{font-size:13px;font-weight:500}
+.desk-dialog .desk-options{row-gap:16px}
+@media(max-width:700px){
+ .desk-dialog .desk-sample{padding:8px;gap:10px;grid-template-columns:28% minmax(0,1fr)}
+ .desk-dialog .desk-picker .desk-sample .desk-option{grid-template-columns:50px minmax(0,1fr) 40px;gap:4px;white-space:nowrap}
+ .desk-shortcuts{font-size:12px}
+ .desk-settings-actions{gap:6px}
+ .desk-picker .desk-order-moves button{min-width:36px;min-height:36px}
+}
+@media(prefers-reduced-motion:no-preference){
+ .desk-picker .desk-pane:not([hidden]),.desk-shortcuts:not([hidden]),.desk-import-results:not([hidden]){animation:desk-content-in .17s ease-out}
+ @keyframes desk-content-in{from{opacity:.55;transform:translateY(3px)}}
+}
 .desk-picker .desk-settings-actions button{display:flex;gap:6px;padding:8px 10px;color:var(--blue);background:color-mix(in srgb,var(--blue) 6%,transparent);border-radius:10px;font-size:13px}
 .desk-settings-actions [aria-expanded=true] svg:last-child{rotate:180deg}
 .desk-widget progress{accent-color:#59dfa9;width:100%;flex:none;height:6px}
@@ -1276,7 +1346,7 @@ a.workbench-card>.desk-status{position:absolute;right:10px;top:10px;margin:0}
 /* Quick capture stays visible while the list scrolls. */
 /* Shared account tasks: fit the two-row tile, keep full titles in the board. */
 .desk-widget[data-widget=待办],.desk-board{--task-ok:#5ee8be;--task-highlight:#ffffff1c;--task-late:#ffcfad}
-[data-light=true] .desk-widget[data-widget=待办],.desk-board{--task-ok:#0ca881;--task-highlight:#2176c312;--task-late:#c75d27}
+[data-card-light=true] .desk-widget[data-widget=待办],:root:not([data-appearance=dark]) .desk-board{--task-ok:#007361;--task-highlight:#103e641a;--task-late:#9f300d}
 .desk-widget[data-widget=待办] .desk-widget-body{overflow:hidden;gap:5px}
 .desk-widget[data-widget=待办] strong svg{color:var(--task-ok)}
 .desk-widget-body .desk-task-bar,.desk-task-bar button,.desk-task-list button,.desk-task-progress,.desk-task-summary,.desk-capture,.desk-board-tools,.desk-board button,.desk-task-status{
@@ -1303,7 +1373,7 @@ a.workbench-card>.desk-status{position:absolute;right:10px;top:10px;margin:0}
 .desk-capture button.desk-quick-alarm:has(time){width:auto;display:flex;align-items:center;gap:4px;font-size:11px;font-weight:600;color:var(--task-ok);padding-inline:4px}
 .desk-task-list{overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;flex:1;min-height:0}
 .desk-task-empty{display:flex;align-items:center;justify-content:center;gap:7px;height:100%;opacity:.72}
-.desk-task-list>div{min-height:32px;padding-inline:5px;line-height:1.45}
+.desk-task-list>div{min-height:36px;padding-inline:5px;line-height:1.45}
 .desk-task-list>div+div{border-top:1px solid color-mix(in srgb,currentColor 11%,transparent)}
 .desk-widget-body .desk-task-list>div{gap:2px}
 .desk-widget-body .desk-task-list .desk-task-detail{justify-content:flex-start;gap:5px;padding-left:6px;text-align:left;opacity:1;min-width:0;flex:1;cursor:pointer;min-height:31px;font-weight:500}
@@ -1319,7 +1389,8 @@ a.workbench-card>.desk-status{position:absolute;right:10px;top:10px;margin:0}
 .desk-task-list>div .desk-task-detail:hover{background:transparent}
 .desk-task-detail time:not([data-late]){opacity:.8}
 .desk-task-detail time{display:flex;flex-shrink:0;white-space:nowrap;align-items:center;gap:3px;margin-left:auto;font-size:11px;font-variant-numeric:tabular-nums}
-.desk-task-detail time[data-late=true]{color:var(--task-late)}
+.desk-task-detail time[data-late=true]{color:var(--task-late);font-weight:650}
+@container (min-width:315px){.desk-task-detail time{font-size:12px}.desk-task-list .desk-task-detail{font-size:13.5px}}
 .desk-task-bar nav .desk-task-add{padding:4px;justify-content:center;border-radius:50%}
 .desk-task-add[aria-expanded=true] svg{transform:rotate(45deg)}
 .desk-task-list .desk-task-detail{user-select:none;-webkit-touch-callout:none}
@@ -1404,7 +1475,7 @@ button.desk-task-alarm[data-late=true]{color:var(--task-late)}
   .desk-lanes article>div svg{display:none}
   .desk-lanes article{padding:10px 6px 5px}
   .desk-lanes article>div{min-height:44px}
-  .desk-lanes article>time{margin:3px 0 0;font-size:10px;flex-wrap:wrap;gap:2px}
+  .desk-lanes article>time{margin:3px 0 0;font-size:12px;flex-wrap:wrap;gap:2px}
   .desk-board article footer{margin:7px -3px 0;gap:0;flex-wrap:nowrap;justify-content:space-between}
   .desk-board article footer>button,.desk-task-status{display:grid;place-items:center;width:31%;height:30px;padding:0;margin:0;background:transparent}
   .desk-task-status svg:first-child{display:block;position:static}
@@ -1425,9 +1496,11 @@ button.desk-task-alarm[data-late=true]{color:var(--task-late)}
 .desk-task-bar nav,.desk-task-tabs,.desk-task-bar nav a,.desk-task-tabs button,.desk-log nav,.desk-log nav a,.desk-reminder-actions{display:flex;align-items:center;gap:4px}
 .desk-task-bar nav a{padding:4px}
 
-.desk-task-tabs{flex:0 1 auto;min-width:0;overflow-x:auto;scrollbar-width:none;overscroll-behavior:contain;gap:6px;font-size:12px;font-weight:550;white-space:nowrap}
-.desk-task-tabs button{flex:none;padding:4px 10px;border-radius:8px;opacity:.75;line-height:1.4;transition:background .16s ease,opacity .16s ease}
-.desk-task-tabs button[aria-pressed=true],.desk-capture button[aria-pressed=true]{background:var(--task-highlight);opacity:1}
+.desk-task-tabs{padding:3px;background:color-mix(in srgb,currentColor 6%,transparent);border-radius:10px;flex:0 1 auto;min-width:0;overflow-x:auto;scrollbar-width:none;overscroll-behavior:contain;gap:6px;font-size:12px;font-weight:550;white-space:nowrap}
+.desk-task-tabs button{flex:none;padding:4px 9px;border-radius:8px;opacity:.75;line-height:1.4;transition:background .16s ease,opacity .16s ease}
+.desk-task-tabs button[aria-pressed=true]{background:color-mix(in srgb,currentColor 14%,transparent);font-weight:650;opacity:1;box-shadow:0 1px 3px #0001}
+[data-card-light=true] .desk-task-tabs button[aria-pressed=true]{background:#ffffff89}
+.desk-capture button[aria-pressed=true]{background:var(--task-highlight);opacity:1}
 .desk-task-list [data-priority="1"] input[type=checkbox]:not(:checked){border-color:#ff925a;box-shadow:inset 0 0 0 3px #ff925a35}
 .desk-task-list [data-priority="2"] input[type=checkbox]:not(:checked){border-color:#ffca68}
 .desk-task-list [data-priority="3"] input[type=checkbox]:not(:checked){border-color:#58bdff}
@@ -1467,7 +1540,14 @@ button.desk-task-alarm[data-late=true]{color:var(--task-late)}
 .desk-widget .desk-calendar button{min-height:0;padding:0;line-height:1.1;font-variant-numeric:tabular-nums}
 .desk-widget .desk-calendar button[data-count=true]{background:#5baeff42;font-weight:700}
 .desk-widget .desk-calendar button[data-count=true]::after{width:3px;height:3px;left:auto;right:8%;top:35%}
-.desk-widget .desk-calendar button[aria-current=date]{box-shadow:inset 0 0 0 1px currentColor}
+.desk-widget.site-card .desk-calendar button[aria-current=date]{
+  background:color-mix(in srgb,var(--widget-hue) 14%,transparent);
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--widget-hue) 45%,transparent)}
+.desk-widget.site-card .desk-calendar button[aria-current=date] .desk-calendar-number{
+  color:var(--widget-hue);font-size:1.12em}
+.desk-widget.site-card .desk-calendar button[aria-current=date] small{opacity:1}
+.desk-widget.site-card .desk-calendar-number{font-variant-numeric:tabular-nums}
+.desk-widget.site-card .desk-calendar b{font-size:11px;opacity:.8}
 .desk-widget .desk-ai-link{display:flex;align-items:center;justify-content:space-between}
 @container (max-width:166px){.desk-task-bar nav .desk-open-board{font-size:0;gap:0}.desk-task-bar nav .desk-open-board svg{display:block}}
 
@@ -1477,18 +1557,18 @@ button.desk-task-alarm[data-late=true]{color:var(--task-late)}
 .desk-calendar button small{font-size:10px;line-height:1.1;font-weight:400;opacity:.74;white-space:nowrap}
 .desk-calendar button small[data-fest=major]{font-weight:550;opacity:.96;color:#fda4af}
 .desk-calendar button small[data-fest=term]{font-weight:500;opacity:.86;color:#a7f3d0}
-.workbench-directory[data-light=true] .desk-calendar button small[data-fest=major],
-.desk-calendar-modal .desk-calendar button small[data-fest=major]{color:#e11d48}
-.workbench-directory[data-light=true] .desk-calendar button small[data-fest=term],
-.desk-calendar-modal .desk-calendar button small[data-fest=term]{color:#0d9488}
+.workbench-directory[data-card-light=true] .desk-calendar button small[data-fest=major],
+.desk-calendar-modal .desk-calendar button small[data-fest=major]{color:#a01138}
+.workbench-directory[data-card-light=true] .desk-calendar button small[data-fest=term],
+.desk-calendar-modal .desk-calendar button small[data-fest=term]{color:#005e50;opacity:1}
 .desk-widget[data-widget=日历] .desk-month-nav button:nth-child(2){font-size:14px;font-weight:650}
 .desk-calendar b{opacity:.76;font-weight:500}
 .desk-calendar button:not([data-count=true]) .desk-calendar-number{font-weight:550}
 .desk-widget .desk-calendar button[aria-current=date] .desk-calendar-number{font-weight:750}
 /* Keep the month outside the scrolling dates when both title and controls fit. */
-.workbench-card[data-widget=日历]{--month-size:15.5px;--month-center:22px}
+.workbench-card[data-widget=日历]{--month-size:15.5px;--month-center:20.5px}
 @media(max-width:700px){
-  .workbench-card[data-widget=日历]{--month-size:14px;--month-center:18px}
+  .workbench-card[data-widget=日历]{--month-size:14px;--month-center:18.5px}
 }
 .workbench-card[data-widget=日历] .desk-month-nav{justify-content:center}
 .workbench-card[data-widget=日历] .desk-month-nav button:nth-child(2){font-size:var(--month-size);font-variant-numeric:tabular-nums}
@@ -1514,13 +1594,13 @@ button.desk-task-alarm[data-late=true]{color:var(--task-late)}
 .desk-calendar .desk-calendar-badge>span{color:#6ee7b7}
 .desk-calendar .desk-calendar-badge[data-workday=true]{background:rgba(251,146,60,.22);border-color:rgba(253,186,116,.34)}
 .desk-calendar .desk-calendar-badge[data-workday=true]>span{color:#fdba74}
-.workbench-directory[data-light=true] .desk-calendar .desk-calendar-badge,
+.workbench-directory[data-card-light=true] .desk-calendar .desk-calendar-badge,
 .desk-calendar-modal .desk-calendar .desk-calendar-badge{background:rgba(16,185,129,.12);border-color:rgba(16,185,129,.22)}
-.workbench-directory[data-light=true] .desk-calendar .desk-calendar-badge>span,
+.workbench-directory[data-card-light=true] .desk-calendar .desk-calendar-badge>span,
 .desk-calendar-modal .desk-calendar .desk-calendar-badge>span{color:#059669}
-.workbench-directory[data-light=true] .desk-calendar .desk-calendar-badge[data-workday=true],
+.workbench-directory[data-card-light=true] .desk-calendar .desk-calendar-badge[data-workday=true],
 .desk-calendar-modal .desk-calendar .desk-calendar-badge[data-workday=true]{background:rgba(245,158,11,.14);border-color:rgba(245,158,11,.24)}
-.workbench-directory[data-light=true] .desk-calendar .desk-calendar-badge[data-workday=true]>span,
+.workbench-directory[data-card-light=true] .desk-calendar .desk-calendar-badge[data-workday=true]>span,
 .desk-calendar-modal .desk-calendar .desk-calendar-badge[data-workday=true]>span{color:#d97706}
 .desk-widget .desk-calendar button[data-count=true]:has(.desk-calendar-badge)::after{content:none}
 .desk-calendar button[data-count=true] .desk-calendar-badge::after{
@@ -1619,8 +1699,21 @@ button.desk-task-alarm[data-late=true]{color:var(--task-late)}
 
 .desk-lanes article[data-held]{opacity:.3}
 .desk-lanes article.desk-lift{position:fixed;inset:0 auto auto 0;margin:0;pointer-events:none;z-index:10;box-shadow:0 12px 28px #09183b38}
-.workbench-directory[data-importing]::after{content:"松开即可预览书签";position:fixed;inset:12px;pointer-events:none;z-index:1000;display:grid;place-items:center;border:2px dashed #86caff;border-radius:22px;background:#10264799;color:white;font-size:20px;font-weight:600}
-.desk-bookmarks{display:grid;gap:14px;min-width:0}
+.workbench-directory[data-importing]::after{content:"＋ 松开添加书签";position:fixed;left:var(--drop-x);top:var(--drop-y);transform:translate(-50%,-50%);color:white;background:#1269dd;pointer-events:none;z-index:1000;white-space:nowrap;border:1px solid #ffffff4a;border-radius:14px;padding:9px 16px;font-size:14px;font-weight:600;box-shadow:0 8px 28px #00327645}
+.desk-bookmarks{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;min-width:0}
+.desk-import-hint{color:var(--muted);font-size:13px;line-height:1.6}
+.desk-import-summary,.desk-import-summary>span{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px}
+.desk-import-summary{justify-content:space-between;font-size:13px;color:var(--muted)}
+.desk-import-summary>span{flex:1}
+.desk-import-summary b{color:var(--ink);font-variant-numeric:tabular-nums}
+.desk-import-summary button{min-height:36px;padding-inline:8px}
+.desk-import-results label:has(input:checked){background:color-mix(in srgb,var(--blue) 4%,transparent)}
+.desk-import-results label:focus-within{outline:2px solid var(--blue);outline-offset:-2px}
+.desk-import-results label+label{box-shadow:inset 0 1px color-mix(in srgb,var(--border) 64%,transparent)}
+.desk-import-results label>span{flex:1}
+.desk-import-results label small+small{color:var(--blue)}
+.desk-import-results label input[type=checkbox]{margin:0}
+.desk-import-results[hidden]{display:none}
 .desk-import-html{display:flex;align-items:center;gap:12px;margin:0;flex-wrap:wrap}
 .desk-bookmarks textarea{resize:vertical;font:inherit;color:inherit;padding:10px;border:1px solid var(--border);border-radius:10px;background:transparent;width:100%}
 .desk-import-file:focus-within{outline:2px solid var(--blue)}
@@ -1636,7 +1729,7 @@ button.desk-task-alarm[data-late=true]{color:var(--task-late)}
   .desk-category .workbench-group-title{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;text-align:right;max-width:100%}
 }
 :root[data-appearance] dialog.page-media-editor.workbench-tool-editor:has(.desk-folder-open){
-  --folder-cell:min(var(--desk-folder-cell,176px),var(--desk-folder-cell-max,224px));
+  --folder-cell:var(--desk-folder-cell,176px);
   --folder-edge:clamp(4px,1.35vw,16px);
   --folder-chrome:calc(2 * var(--folder-edge) + 12px);
   --folder-pitch:calc(var(--folder-cell) + var(--desk-gap,15px));
@@ -1726,9 +1819,9 @@ html:has(.workbench-directory),body:has(.workbench-directory){overscroll-behavio
 }
 
 .page-media-editor.workbench-tool-editor:has(.desk-task-form):not([data-viewport-fitted]){
-  width:min(980px,calc(100vw - 40px));max-width:100%;
+  width:min(552px,calc(100vw - 40px));max-width:100%;
 }
-.desk-task-form{display:grid;grid-template-columns:minmax(300px,2fr) minmax(0,3fr);gap:24px}
+.desk-task-form{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
 .desk-task-form .desk-task-edit{align-content:start}
 .workbench-tool-editor:has(.desk-task-form) .page-media-editor-body{padding-block:18px}
 .workbench-tool-editor:has(.desk-task-form) .page-media-editor-header{padding:18px 28px 0}
@@ -1767,10 +1860,9 @@ html:has(.workbench-directory),body:has(.workbench-directory){overscroll-behavio
 .desk-title-field:has(button) input{padding-right:40px}
 .desk-title-field button{position:absolute;right:5px;bottom:5px;height:34px;display:grid;place-items:center}
 .desk-task-form .desk-task-description{min-width:0;grid-template-rows:auto 1fr}
-.desk-task-form .desk-task-description textarea{min-height:260px;height:100%;line-height:1.7;resize:none}
+.desk-task-form .desk-task-description textarea{field-sizing:content;min-height:74px;max-height:18dvh;line-height:1.55;resize:vertical}
 @media(max-width:740px){
   .desk-task-form{grid-template-columns:minmax(0,1fr);gap:16px}
-  .desk-task-form .desk-task-description textarea{min-height:160px}
   .desk-task-form :is(input,textarea,select){font-size:16px}
 }
 
@@ -1798,8 +1890,7 @@ html:has(.workbench-directory),body:has(.workbench-directory){overscroll-behavio
  .workbench-tool-editor.desk-dialog .page-media-editor-footer{padding-block:16px 20px}
  .desk-picker .desk-sections button{min-height:44px}
  .desk-scene-tools button:first-child{margin-right:auto}
- .page-media-editor.workbench-tool-editor:has(.desk-task-form[data-simple]):not([data-viewport-fitted]){width:min(820px,calc(100vw - 44px))}
- .desk-task-form[data-simple] .desk-task-description textarea{min-height:150px}
+ .page-media-editor.workbench-tool-editor:has(.desk-task-form[data-simple]):not([data-viewport-fitted]){width:min(552px,calc(100vw - 44px))}
 }
 @media(max-width:480px){
  .desk-dialog .desk-picker .desk-sections button{font-size:12px;white-space:nowrap}
@@ -1884,7 +1975,7 @@ dialog.workbench-tool-editor .desk-field-popup [role=option][aria-selected=true]
  --desk-device-normal:#fff;--desk-device-warning:#ffab43;--desk-device-danger:#ff656b;
  --desk-device-bar:linear-gradient(90deg,rgba(255,255,255,.72),#ffffff);
 }
-.workbench-directory[data-light=true] .desk-widget .desk-device-table,
+.workbench-directory[data-card-light=true] .desk-widget .desk-device-table,
 :root:not([data-appearance=dark]) .workbench-tool-editor .desk-device-table{
  --desk-device-normal:#3b82f6;--desk-device-warning:#ed780c;--desk-device-danger:#e73448;
  --desk-device-bar:linear-gradient(90deg,#60a5fa,#2563eb);
@@ -1974,7 +2065,7 @@ dialog.workbench-tool-editor .desk-field-popup [role=option][aria-selected=true]
 @media(max-width:700px),(pointer:coarse){
   .workbench-group-title,.desk-folder-content>div,.desk-widget [data-widget-grip]{touch-action:pan-y pinch-zoom;cursor:auto}
   .desk-picker .desk-page-order .order-drag-handle.account-icon,
-  .desk-order-instruction,.desk-pages .desk-dots button span{display:none!important}
+  .desk-order-instruction,.desk-pages .desk-dots button>span{display:none!important}
   .desk-widget .desk-widget-body{overscroll-behavior-y:auto}
   .desk-pages .desk-edge{display:none}
   .workbench-directory .desk-undo{
@@ -1985,6 +2076,14 @@ dialog.workbench-tool-editor .desk-field-popup [role=option][aria-selected=true]
     bottom:var(--desk-bottom);max-width:calc(100% - 116px - 2 * var(--desk-side));
     gap:0;min-height:28px;
   }
+  /* Keep scrolling content clear of the fixed page dots and launcher. */
+  .desk-pages[data-choosing=false]:has(.desk-dots:not(:empty))::before{
+    content:"";position:fixed;inset:auto 0 0;height:calc(62px + var(--desk-bottom));
+    z-index:-1;pointer-events:none;background:rgb(12 23 36 / 18%);
+    -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
+    mask-image:linear-gradient(transparent,#000 36px)
+  }
+  [data-light=true] .desk-pages[data-choosing=false]::before{background:rgb(255 255 255 / 24%)}
   .desk-pages .desk-add{display:none}
   .workbench-directory{touch-action:pan-y pinch-zoom}
   .workbench-directory .workbench-card,.workbench-directory .desk-widget :is(a,button),.desk-task-list{touch-action:pan-y pinch-zoom}
@@ -2073,7 +2172,6 @@ dialog.workbench-tool-editor .desk-field-popup [role=option][aria-selected=true]
 .desk-task-postpone:disabled{opacity:.55;cursor:wait}
 @container (max-width:300px){
   .desk-task-today-badge{display:none}
-  .desk-task-postpone{padding:2px 6px;font-size:10px}
 }
 
 /* Desktop immersive top header: retract without shifting cards, with a generous top hover hot-zone (~46px). */
@@ -2161,12 +2259,12 @@ dialog.workbench-tool-editor .desk-field-popup [role=option][aria-selected=true]
 (min-width:701px) and (pointer:fine) and (max-height:860px){
   /* Settings dialog: prevent sidebar wrapping and tighten header/footer chrome. */
   .page-media-editor.workbench-tool-editor.desk-dialog:not([data-viewport-fitted]){
-    width:min(760px,calc(100vw - 48px));height:min(568px,calc(100dvh - 68px));border-radius:20px;
+    width:min(840px,calc(100vw - 48px));height:min(680px,calc(100dvh - 68px));border-radius:20px;
   }
   .desk-dialog .desk-picker{grid-template-columns:162px minmax(0,1fr)}
-  .desk-dialog .desk-sections{margin:0 0 0 16px;padding:8px;gap:4px}
+  .desk-dialog .desk-sections{margin:0 0 0 22px;padding:8px;gap:4px}
   .desk-dialog .desk-picker .desk-sections button{padding:9px 12px;gap:8px;min-height:40px;white-space:nowrap}
-  .desk-dialog .desk-pane{padding:4px 20px 0}
+  .desk-dialog .desk-pane{padding:4px 20px 12px}
   .desk-dialog .desk-pane.desk-pane-wallpaper{padding:0 20px}
   .desk-dialog .desk-wall-sticky{margin:0 -20px;padding:8px 20px}
   .workbench-tool-editor.desk-dialog .page-media-editor-header{padding:12px 22px 10px}
@@ -2174,17 +2272,15 @@ dialog.workbench-tool-editor .desk-field-popup [role=option][aria-selected=true]
   .workbench-tool-editor.desk-dialog .page-media-editor-footer{padding:10px 22px 12px}
   /* Folder popup: clamp inline desktop card width so the popup doesn't span edge-to-edge. */
   :root[data-appearance] dialog.page-media-editor.workbench-tool-editor:has(.desk-folder-open){
-    --desk-folder-cell-max:184px;max-height:76dvh;border-radius:20px;
+    max-height:76dvh;border-radius:20px;
   }
   /* Add/Edit Todo dialog: proportional width & height on laptop screens. */
   .page-media-editor.workbench-tool-editor:has(.desk-task-form):not([data-viewport-fitted]){
-    width:min(760px,calc(100vw - 48px));max-height:calc(100dvh - 56px);border-radius:20px;
+    width:min(552px,calc(100vw - 48px));max-height:calc(100dvh - 56px);border-radius:20px;
   }
   .page-media-editor.workbench-tool-editor:has(.desk-task-form[data-simple]):not([data-viewport-fitted]){
-    width:min(680px,calc(100vw - 48px));
+    width:min(552px,calc(100vw - 48px));
   }
-  .desk-task-form{grid-template-columns:minmax(256px,2fr) minmax(0,3fr);gap:18px}
-  .desk-task-form .desk-task-description textarea{min-height:184px}
   .workbench-tool-editor:has(.desk-task-form) .page-media-editor-header{padding:14px 22px 0}
   .workbench-tool-editor:has(.desk-task-form) .page-media-editor-body{padding-block:14px}
   .workbench-tool-editor:has(.desk-task-form) .page-media-editor-footer{padding-bottom:16px}
@@ -2203,4 +2299,254 @@ dialog.workbench-tool-editor .desk-field-popup [role=option][aria-selected=true]
 }
 @media(min-width:701px) and (pointer:fine) and (max-width:1180px){
   .workbench-directory:has(.desk-scene) .desk-body{width:min(1680px,calc(100% - 32px))}
+}
+
+/* Selection and drop surfaces */
+.desk-marquee{position:fixed;z-index:20;pointer-events:none;border:1px solid #60c5ff;background:#3294ff24;border-radius:8px}
+.workbench-directory[data-selecting] [data-select-id]{cursor:copy;user-select:none}
+.workbench-directory[data-selecting] [data-select-id]::after{
+  content:"";position:absolute;inset:7px 7px auto auto;width:18px;height:18px;border-radius:50%;background:#12284666;
+  border:1px solid #fff9;display:grid;place-items:center;font:bold 12px/1 system-ui;color:white;pointer-events:none}
+.workbench-directory[data-selecting] [data-picked]{outline:2px solid #6cdcff;outline-offset:1px}
+.workbench-directory[data-selecting] [data-picked]::after{content:"✓";background:#086bd6}
+.desk-batch{position:fixed;bottom:calc(86px + var(--desk-bottom,0px));left:50%;translate:-50% 0;z-index:12;display:flex;align-items:center;gap:4px;
+  width:max-content;max-width:96vw;padding:6px;border:1px solid #ffffff38;border-radius:18px;box-shadow:0 14px 44px #02173040;
+  background:rgb(15 32 55 / 90%);backdrop-filter:blur(20px);color:#fff;flex-wrap:wrap;justify-content:center}
+.desk-batch button,.desk-reschedule button,.desk-receipt button{display:inline-flex;align-items:center;justify-content:center;
+  gap:6px;font-weight:550;line-height:1.4;font-family:inherit;font-size:13px;border-radius:12px;color:inherit;background:transparent;border:0;padding:10px;cursor:pointer}
+.desk-batch button:disabled,.desk-reschedule button:disabled{opacity:.42;cursor:default}
+.desk-batch button:hover:enabled,.desk-batch button:first-child{background:#ffffff20}
+.desk-pages[data-choosing=true] .desk-dots button:has(.desk-overview-stage){display:grid;flex:none;width:128px;height:auto;gap:1px;padding:5px;border-radius:13px}
+.desk-pages[data-choosing=true] .desk-dots button .desk-overview-stage{width:100%;height:68px;pointer-events:none}
+.desk-pages[data-choosing=true] .desk-dots button>span{max-width:100%;padding:4px;font-size:12px}
+.desk-pages[data-choosing=true] .desk-dots button[data-drop-target]{background:#116ada;box-shadow:inset 0 0 0 2px #8fddff}
+.desk-link-check p,.desk-reschedule p{font-size:14px;line-height:1.6;margin:0 0 12px}
+.desk-link-check a,.desk-reschedule li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;color:inherit;
+  font-size:14px;border-bottom:1px solid color-mix(in srgb,currentColor 10%,transparent);overflow-wrap:anywhere}
+.desk-link-check small,.desk-reschedule small{flex:none;color:var(--muted);font-size:12px}
+.desk-link-check a span small{display:block}
+.desk-link-check>small{margin-left:12px}
+.desk-reschedule{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.desk-reschedule :is(p,ul,button:last-child){grid-column:1/-1}
+.desk-reschedule ul{list-style:none;max-height:32dvh;overflow:auto;padding:0;margin:0 0 10px}
+.desk-reschedule button,.desk-receipt button{background:color-mix(in srgb,var(--blue) 10%,transparent);color:var(--blue);min-height:42px}
+.desk-reschedule button:last-child{color:var(--ink);background:color-mix(in srgb,currentColor 6%,transparent)}
+.desk-reschedule button:enabled:hover,.desk-receipt button:hover{background:color-mix(in srgb,currentColor 15%,transparent)}
+.desk-more-task summary,.desk-more-engine summary,.desk-receipt summary{cursor:pointer;font-weight:550;font-size:14px;line-height:2.3;color:var(--blue)}
+.desk-more-task[open] summary,.desk-more-engine[open] summary{margin-bottom:7px}
+.desk-more-engine{margin-top:12px}
+/* Search results and activity */
+.desk-launch .desk-scope{display:flex;align-items:center;flex-wrap:wrap;gap:4px}
+.desk-launch .desk-scope button{padding:7px 13px;font-size:13px;border-radius:10px;color:var(--muted);background:transparent}
+.desk-launch .desk-scope button:is([aria-pressed=true],:hover),.desk-launch .desk-launch-actions button:first-child{
+  background:color-mix(in srgb,var(--blue) 10%,transparent);color:var(--blue)}
+.desk-launch [role=presentation]{flex:none}
+.desk-launch [role=option]{width:100%;min-height:43px}
+.desk-launch mark{background:color-mix(in srgb,var(--blue) 15%,transparent);color:var(--blue);border-radius:3px;font-weight:650}
+.desk-result-heading{display:block;color:var(--muted);font-size:12px;padding:8px 9px 4px;font-weight:550}
+.desk-launch [role=status]{text-align:center;margin:32px auto;line-height:1.9}
+.desk-launch [role=status] small{color:var(--muted)}
+.desk-trend{width:32px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;opacity:.85;flex:none}
+@container (max-width:625px){.desk-trend:has(+small){display:none}}
+/* Preview media stays separate from the active wallpaper. */
+.desk-outgoing{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
+.desk-live{position:absolute;inset:0 0 auto;aspect-ratio:1.78;border-radius:11px;overflow:hidden;pointer-events:none}
+.desk-live:not([data-on]){display:none}
+.desk-live video,.desk-options .desk-live canvas{width:100%;height:100%;object-fit:cover}
+.desk-resolution,.desk-loading-wall,.desk-angle{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:550;line-height:1.45;
+  color:white;background:#0a142d9e;border-radius:7px;padding:3px 6px;font-variant-numeric:tabular-nums;pointer-events:none}
+.desk-resolution{position:absolute;left:5px;top:5px}
+.desk-loading-wall{position:absolute;z-index:5;top:10px;left:50%;translate:-50%;padding:6px 12px}
+.desk-picker .desk-gradient{display:flex;align-items:center;justify-content:center;gap:10px}
+.desk-angle b{font-size:16px;line-height:1;display:inline-block}
+@media (prefers-reduced-motion:no-preference){
+  .workbench-directory[data-dragging=true] [data-select-id]{transition:translate .16s ease-out,scale .18s ease-out}
+  [data-yield=right]{translate:6px 0}
+  [data-yield=left]{translate:-6px 0}
+  .workbench-directory .workbench-card[data-merge=true]{scale:1.04;outline:2px solid #85eaff}
+  .desk-batch,.desk-live[data-on],.desk-pages[data-choosing=true] .desk-overview-stage,.desk-more-task[open] .desk-task-select,.desk-more-engine[open] .desk-engine-url{animation:desk-reveal .23s cubic-bezier(.15,.8,.3,1)}
+  .desk-batch button,.desk-reschedule button,.desk-launch .desk-scope button,.desk-angle b{transition:background .16s,scale .14s,transform .2s}
+  :is(.desk-batch,.desk-reschedule,.desk-scope) button:active:enabled{scale:.95}
+  .workbench-message-bell:has(.workbench-message-dot)>svg{transform-origin:50% 12%;animation:desk-ring .52s ease-out}
+  .desk-task-list input:checked+.desk-task-detail span{animation:desk-checked .36s ease-out}
+  .desk-task-list input:checked{animation:desk-tick .32s ease-out}
+  @keyframes desk-reveal{from{opacity:0;scale:.96}to{opacity:1;scale:1}}
+  @keyframes desk-ring{0%,100%{rotate:0deg}22%{rotate:14deg}45%{rotate:-11deg}70%{rotate:5deg}}
+  @keyframes desk-tick{45%{scale:1.22}}
+  @keyframes desk-checked{35%{opacity:.5;translate:3px 0}}
+}
+@media(max-width:700px){
+  .desk-batch{gap:1px;bottom:calc(68px + var(--desk-bottom,0px))}
+  .desk-batch button{padding:8px;font-size:12px}
+  .desk-pages[data-choosing=true] .desk-dots button:has(.desk-overview-stage){width:98px}
+  .desk-launch .desk-scope button{padding:7px 10px}
+  .desk-launch{gap:8px}
+  .desk-lanes article>div{min-height:24px}
+  .desk-pages[data-choosing=false]:has(.desk-dots:not(:empty))::before{height:calc(78px + var(--desk-bottom));mask-image:linear-gradient(transparent,#000 36px);background:color-mix(in srgb,var(--desk-chrome-bg) 76%,transparent)}
+  #site-content:has(.workbench-directory){scroll-padding-bottom:calc(90px + var(--desk-bottom,0px))}
+}
+.workbench-drag-preview[data-over-page]{translate:0 -112px;scale:.72}
+.workbench-tool-shell[data-resizing]{position:relative;z-index:3}
+.workbench-tool-shell[data-resizing]>.desk-widget{outline:2px solid #69cfff;outline-offset:2px}
+.workbench-tool-shell[data-resizing]::after{
+  position:absolute;bottom:8px;left:50%;translate:-50%;padding:5px 12px;border-radius:20px;
+  background:#12223cec;color:#fff;font:600 12px/1.5 system-ui;content:attr(data-resizing);pointer-events:none}
+@media(prefers-reduced-motion:no-preference){
+  .workbench-drag-preview{transition:translate .16s ease-out,scale .16s ease-out}
+}
+@media(max-width:700px){
+  .desk-pages[data-choosing=true] .desk-dots button:has(.desk-overview-stage)>span{display:block!important}
+  .desk-pages[data-choosing=true] .desk-dots button:has(.desk-overview-stage){display:grid!important}
+}
+@media(min-width:1000px) and (max-width:1179px){
+  :root[data-appearance] dialog.page-media-editor.workbench-tool-editor:has(.desk-folder-open){
+    --folder-edge:5px;--folder-viewport:calc(100vw - 8px)
+  }
+}
+@media(prefers-reduced-motion:no-preference){
+  @keyframes desk-slot{from{opacity:.25}to{opacity:1}}
+  .desk-widget-slot,.desk-folder-slot{animation:desk-slot .16s ease-out}
+  .desk-batch,.desk-scope,.desk-launch [role=option],.desk-reschedule button{touch-action:manipulation}
+}
+:root[data-appearance=dark] .desk-calendar-modal .desk-calendar button small[data-fest=major]{color:#ffb6be}
+:root[data-appearance=dark] .desk-calendar-modal .desk-calendar button small[data-fest=term]{color:#80e4ca}
+:root[data-appearance=dark] .desk-calendar-modal .desk-calendar .desk-calendar-badge>span{color:#6ee7b7}
+:root[data-appearance=dark] .desk-calendar-modal .desk-calendar .desk-calendar-badge[data-workday=true]>span{color:#fdba74}
+
+.desk-task-list>.desk-task-postpone,.desk-task-list>.desk-task-undo,.desk-retry-status{display:flex;justify-content:center;align-items:center;gap:6px;min-height:34px;width:100%;font-size:13px;border-radius:10px}
+.desk-retry-status button{color:inherit;text-decoration:underline}
+.desk-lane-tabs{display:none}
+.desk-task-edit .desk-parsed{display:flex;gap:6px;align-items:center;background:color-mix(in srgb,var(--blue) 8%,transparent);color:var(--blue);padding:10px;border-radius:12px;font-size:13px;white-space:nowrap}
+.desk-parsed span{overflow:hidden;text-overflow:ellipsis;flex:1;text-align:left;color:var(--ink)}
+@media(hover:hover) and (pointer:fine){
+  .desk-lanes article:not(:hover,:focus-within,:has([popover]:popover-open)) footer{opacity:.25}
+  .desk-lanes article footer{transition:opacity .14s}
+}
+@media(max-width:700px){
+  .desk-board .desk-lanes{grid-auto-columns:88%;scroll-snap-type:x mandatory;scrollbar-width:none}
+  .desk-lanes:has([data-held]){scroll-snap-type:none}
+  .desk-lane-tabs{display:flex;gap:2px;padding-block:0 8px}
+  .desk-lane-tabs button{flex:1;min-height:44px;justify-content:center;font-size:13px;border-radius:11px;white-space:nowrap;padding:0;gap:4px}
+  .desk-lane-tabs button[aria-pressed=true]{background:color-mix(in srgb,var(--blue) 10%,transparent);color:var(--blue);font-weight:600}
+  .desk-task-list>.desk-task-postpone,.desk-task-list>.desk-task-undo,.desk-more-task summary,.desk-task-edit>div:not([class]) button{min-height:44px}
+}
+@media(prefers-reduced-motion:no-preference){
+  .desk-task-list input:checked+.desk-task-detail>span{background:linear-gradient(currentColor,currentColor) no-repeat left center/0 1px;animation:desk-strike .14s ease-out}
+  @keyframes desk-strike{0%{text-decoration-color:transparent;background-size:0 1px}99%{text-decoration-color:transparent;background-size:100% 1px}}
+}
+
+.desk-picker .desk-settings-back,.desk-picker .desk-sections button svg:last-child{display:none}
+.desk-unsaved{margin-left:10px;color:var(--muted);font-size:13px}
+.desk-picker .desk-wall-step{position:absolute;inset:0;z-index:8;display:flex;justify-content:space-between;align-items:center;padding:12px;touch-action:pan-y}
+.desk-picker .desk-wall-step button{width:46px;height:46px;background:#12263caa;color:white;border-radius:50%}
+.desk-dialog .desk-picker .desk-option,.desk-dialog .desk-picker .desk-sample .desk-option{grid-template-columns:5em minmax(0,1fr) 42px 34px;gap:6px}
+.desk-dialog .desk-picker .desk-option button{width:34px;height:36px;border-radius:50%;color:var(--blue)}
+.desk-dialog .desk-picker .desk-option button:disabled{color:var(--muted);opacity:.4}
+.desk-dialog .desk-sample{grid-template-columns:24% minmax(0,1fr);padding:8px;gap:14px}
+.desk-dialog .desk-sample>div:first-child{height:68px}
+.desk-sample summary{cursor:pointer;font-weight:550;padding-block:10px}
+.desk-sample summary small{font-size:12px;float:right;color:var(--muted);font-weight:400}
+.desk-wall-name svg{vertical-align:middle;margin-right:4px}
+.desk-picker .desk-order-card-foot strong button{display:block;overflow:hidden;text-overflow:ellipsis;max-width:100%;white-space:nowrap}
+.desk-picker .desk-order-card-foot strong button:hover,.desk-picker .desk-order-help button{color:var(--blue)}
+.desk-picker .desk-order-help button{margin-left:auto;font-weight:550;min-height:38px}
+.desk-dialog .desk-settings-actions{display:flex;gap:10px;flex-wrap:wrap}
+.desk-picker .desk-settings-actions button{min-height:44px;align-items:center}
+@media(max-width:700px){
+  .desk-dialog .desk-picker{grid-template-columns:100%;grid-template-rows:auto minmax(0,1fr)}
+  .desk-dialog .desk-picker[data-index=true]{grid-template-rows:minmax(0,1fr)}
+  .desk-dialog .desk-picker[data-index=true]>:is(.desk-pane,.desk-settings-back),.desk-dialog .desk-picker[data-index=false] .desk-sections{display:none}
+  .desk-dialog .desk-picker .desk-sections{margin:0 14px;flex-direction:column;gap:3px;padding:6px;overflow:auto}
+  .desk-dialog .desk-picker .desk-sections button{flex:none;justify-content:flex-start;gap:12px;padding-inline:14px;min-height:54px;font-size:16px}
+  .desk-dialog .desk-picker .desk-sections button:not(.desk-reset) svg{display:block}
+  .desk-picker .desk-sections svg:last-child{margin-left:auto;color:var(--muted)}
+  .desk-dialog .desk-picker[data-index=false] .desk-settings-back{display:flex;align-items:center;justify-content:flex-start;gap:5px;min-height:44px;padding-inline:12px;color:var(--blue);font-size:15px}
+  .desk-dialog .desk-fields :is(.desk-option,.desk-check){min-height:44px;font-size:15px}
+  .desk-dialog .desk-picker .desk-option,.desk-dialog .desk-picker .desk-sample .desk-option{grid-template-columns:4.5em minmax(0,1fr) 38px 38px;gap:4px}
+  .desk-dialog .desk-picker .desk-option button{width:38px;height:44px}
+  .desk-dialog .desk-sample{gap:8px;grid-template-columns:22% minmax(0,1fr)}
+  .desk-dialog .desk-sample>div:first-child{height:44px}
+  .desk-dialog .desk-sample:has(details[open]){display:block}
+  .desk-dialog .desk-sample:has(details[open])>div:first-child{height:100px}
+  .desk-dialog .desk-sample summary small{display:inline-block;float:none;margin-left:6px}
+  .desk-picker .desk-order-grid{gap:10px;grid-template-columns:minmax(0,1fr)}
+  .desk-picker .desk-order-card .desk-overview-stage{height:92px}
+  .desk-picker .desk-order-card-foot{gap:5px;padding:4px 8px}
+  .desk-picker .desk-order-moves button,.desk-order-stage-wrap .desk-remove-page{width:44px;height:44px}
+  .desk-picker .desk-order-card-foot strong button{min-height:44px}
+}
+@media(pointer:coarse){
+  .desk-picker .desk-order-grip{display:block;touch-action:none;width:34px;height:42px;padding:7px;flex:none}
+}
+@media(prefers-reduced-motion:no-preference){
+  .desk-picker[data-index=true] .desk-sections{animation:desk-content-in .18s ease-out}
+}
+
+.workbench-tool-editor .desk-picker .desk-sample details,.workbench-tool-editor details:is(.desk-more-task,.desk-more-engine,.desk-versions),.workbench-tool-editor .desk-receipt details{margin:0;padding:0;min-height:0;border:0;background:transparent;box-shadow:none}
+.workbench-tool-editor details.desk-more-task summary,.workbench-tool-editor .desk-sample details summary{min-height:40px;margin:0;padding-block:0;line-height:40px}
+.desk-clock span:nth-child(n+6){opacity:.74;font-size:.72em;align-self:baseline}
+.desk-settings svg{transition:rotate .18s ease}
+.desk-settings:is(:hover,:focus-visible) svg{rotate:32deg}
+.desk-engine>span{display:flex;align-items:center}
+.desk-words mark{background:transparent;color:inherit;font-weight:700}
+.desk-week{display:none}
+.workbench-card .desk-status[data-state=reachable]{opacity:.78}
+@media(max-width:700px){
+  .desk-agenda{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .desk-agenda section{display:contents}
+  .desk-agenda .desk-day-row,.desk-agenda aside,.desk-agenda p,.desk-agenda .desk-week{grid-column:1/-1}
+  .desk-agenda aside{order:2000}
+  .desk-agenda .desk-day-head{order:-1}
+  .desk-agenda .desk-day-head>:is(h3,svg){display:none}
+  .desk-agenda .desk-day-head button{min-height:44px;font-size:15px;justify-content:center;margin-left:0;flex:1;padding:0 6px}
+  .desk-agenda .desk-day-head span{order:1}
+  .desk-week{display:grid;order:-2;grid-template-columns:repeat(7,minmax(0,1fr));padding-bottom:10px;border-bottom:1px solid var(--border)}
+  .desk-week>div{grid-column:1/-1;display:flex;justify-content:space-between}
+  .desk-agenda .desk-week button{min-width:44px;min-height:44px;font-size:14px}
+  .desk-agenda .desk-week>button{min-width:0;display:grid;gap:4px;font-size:12px;padding:7px 0;color:var(--muted);border-radius:12px}
+  .desk-agenda .desk-week b{font-size:16px;color:var(--ink)}
+  .desk-agenda .desk-week [aria-current] b{color:var(--blue)}
+  .desk-agenda .desk-week button[aria-pressed=true]{background:color-mix(in srgb,var(--blue) 14%,transparent);box-shadow:inset 0 0 0 1px var(--blue)}
+}
+@media(prefers-reduced-motion:no-preference){
+  .desk-engine>span,.desk-parsed{animation:desk-reveal .17s ease-out}
+  .desk-search:focus-within:has(.desk-words){border-radius:20px 20px 0 0}
+  .desk-search .desk-words{top:calc(100% - 1px);border-radius:0 0 20px 20px}
+  .workbench-tool-editor button:active:not(:disabled){scale:.98;transition:scale .09s ease}
+}
+@media(min-width:701px) and (prefers-reduced-motion:no-preference){
+  .desk-body .desk-search{transition:width .2s ease-out,border-radius .15s}
+  .desk-body .desk-search:focus-within{width:min(100%,640px)}
+}
+
+.desk-sheet-handle{display:none}
+.desk-picker .desk-order-help{flex-wrap:wrap;margin-bottom:6px}
+.desk-picker .desk-page-order,.desk-picker .desk-order-card,.desk-picker .desk-order-grid{min-width:0}
+.desk-picker .desk-order-grid{overflow:clip;overflow-clip-margin:5px}
+.desk-dialog .desk-picker .desk-page-order>small{white-space:normal;text-align:left}
+@media(max-width:700px){
+  .desk-sheet-handle{display:grid;place-items:center;min-height:24px;touch-action:none;margin-inline:32px}
+  .desk-sheet-handle:before{content:"";width:38px;height:4px;border-radius:4px;background:color-mix(in srgb,currentColor 20%,transparent)}
+  .workbench-tool-editor .desk-sheet-handle+header{padding-top:0}
+}
+
+.desk-picker .desk-order-grid{position:relative}
+.desk-board .desk-lanes[data-dragging]{scroll-snap-type:none}
+
+.desk-picker button.desk-wall-toggle{display:flex;align-items:center;justify-content:center;color:var(--blue);font-size:14px;gap:6px;min-height:40px}
+.desk-picker .desk-wall-bar{flex-wrap:wrap}
+.desk-picker .desk-wall-bar .desk-compact-choice{min-height:36px;white-space:nowrap;gap:4px;padding-inline:9px}
+
+@media(max-width:700px){
+  .desk-agenda .desk-day-head span{display:none}
+  .desk-agenda .desk-week button[aria-current=date] b{text-decoration:underline;text-underline-offset:4px}
+  .desk-agenda .desk-day-row time{font-size:14px}
+  .desk-picker .desk-scene-tools>button,.desk-picker .desk-wall-bar button.desk-compact-choice{min-height:44px}
+}
+.desk-dialog .desk-picker .desk-order-help button{min-height:44px}
+.desk-receipt button{line-height:1.4}
+.desk-picker .desk-alert-rules h3.account-section-title{font-size:16px;letter-spacing:0;text-transform:none;margin-block:0 10px}
+@media(prefers-reduced-motion:reduce){
+  .desk-settings svg,.desk-board article footer,.desk-task-list button,.desk-lane-tabs button{transition:none}
+  .desk-settings:is(:hover,:focus-visible) svg{rotate:none}
 }

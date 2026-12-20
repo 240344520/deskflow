@@ -1,3 +1,4 @@
+import {useReflow} from './workbenchMotion';
 import {ChoiceField,DateField} from './WorkbenchFields';
 import {useEffect,useLayoutEffect,useRef,useState} from 'react';
 import {TaskMenu,VoiceCapture,repeatChoices,dayOf,dayKey} from './WorkbenchTaskExtras';
@@ -7,7 +8,7 @@ import {quickReminder} from './workbenchTaskTime';
 import WorkbenchEditor,{showWorkbenchMenu,useWorkbenchLongPress} from './WorkbenchEditor';
 import {showSiteToast} from './SiteToast';
 import type {WorkbenchView} from './workbenchView';
-import {settingsPath,settingsSender,deskId,laneOf,taskLanes as lanes,todoRoot,type DeskTask} from './workbenchPreferences';
+import {deskId,laneOf,taskLanes as lanes,todoRoot,type DeskTask} from './workbenchPreferences';
 
 type Lane=typeof lanes[number];
 const limit=300;
@@ -17,16 +18,16 @@ function localTime(at:number){
   const date=new Date(at);
   return new Date(at-date.getTimezoneOffset()*minute).toISOString().slice(0,16);
 }
-function reminderText(at:number,now:number){
+function reminderText(at:number,now:number,filter?:string){
   const [date,time]=localTime(at).split('T');
   const tomorrow=new Date(now);
   tomorrow.setDate(tomorrow.getDate()+1);
   const day=date===localTime(now).slice(0,10)?'今天':date===localTime(+tomorrow).slice(0,10)?'明天':date.slice(5).replace('-','/');
-  return day+' '+time;
+  return day===filter?time:day+' '+time;
 }
 
 type Draft=Pick<DeskTask,'text'|'description'|'remindAt'|'habit'|'priority'|'recurrence'|'date'>&{task?:DeskTask;preferToday?:boolean};
-export function TaskEditor({view,draft,close,save,connected,remember,refresh}:{refresh?:()=>Promise<void>;view:WorkbenchView;remember?:(title:string,description:string)=>void;draft:Draft;close:()=>void;save:(value:Draft)=>Promise<boolean>;connected:boolean}){
+export function TaskEditor({draft,close,save,connected,remember}:{refresh?:()=>Promise<void>;view:WorkbenchView;remember?:(title:string,description:string)=>void;draft:Draft;close:()=>void;save:(value:Draft)=>Promise<boolean>;connected:boolean}){
   const calendarDay=!draft.task?draft.date:undefined;
   const todayStr=dayKey(new Date());
   const [when,setWhen]=useState(draft.remindAt?localTime(draft.remindAt):'');
@@ -36,54 +37,21 @@ export function TaskEditor({view,draft,close,save,connected,remember,refresh}:{r
   const [recurrence,repeat]=useState(draft.recurrence??'');
   const [text,setText]=useState(draft.text);
   const [description,describe]=useState(draft.description??'');
-  const canSummarize=false;
-  const lookup=connected&&canSummarize&&!draft.task?.done?draft.task?.id:undefined;
-  const [info,inspect]=useState<{series:boolean;revision?:string;editable?:boolean;error?:boolean}>();
-  const [scope,choose]=useState('once');
-  const [day,setDay]=useState(draft.task?dayOf(draft.task)??'':'');
-  useEffect(()=>{
-    if(!lookup)return;
-    const controller=new AbortController();
-    fetch(settingsPath+'/apple-reminder?task='+encodeURIComponent(lookup),{cache:'no-store',signal:AbortSignal.any([controller.signal,AbortSignal.timeout(8000)])})
-      .then(async r=>{if(!r.ok)throw Error();return r.json();})
-      .then(data=>{if(!controller.signal.aborted)inspect(data);})
-      .catch(()=>{if(!controller.signal.aborted)inspect({series:false,error:lookup.startsWith('a-')});});
-    return ()=>controller.abort();
-  },[lookup]);
-  const series=info?.series;
   const update=(title:string,body:string)=>{
     setText(title);describe(body);remember?.(title,body);
   };
+  const quick=connected&&!calendarDay&&!draft.task&&!when?quickReminder(text,Date.now()):undefined;
   const tomorrow=new Date();
   tomorrow.setDate(tomorrow.getDate()+1);tomorrow.setHours(9,0,0,0);
-  return <WorkbenchEditor pending={!!lookup&&(!info||info.error||!!series&&!info.editable)} title={draft.task?'编辑待办':'新增待办'}
+  return <WorkbenchEditor title={draft.task?'编辑待办':'新增待办'}
     titleAction={calendarDay?<span className="desk-task-meta">{calendarDay} · 保存到工作台待办</span>:draft.task&&<span className="desk-task-meta">{laneOf(draft.task)}{dayOf(draft.task)&&' · '+dayOf(draft.task)}</span>}
     close={close} done="待办已保存" save={async()=>{
-    const quick=connected&&!calendarDay&&!draft.task&&!when?quickReminder(text,Date.now()):undefined;
     const remindAt=when?new Date(when).getTime():quick?.remindAt;
-    let title=quick?.text??text.trim();
-    if(!title&&(!description.trim()||!canSummarize))throw Error(canSummarize?'请填写标题或详情。':'请填写标题。');
+    const title=quick?.text??text.trim();
+    if(!title)throw Error('请填写标题。');
     if(calendarDay&&when&&!when.startsWith(calendarDay))throw Error('请选择 '+calendarDay+' 当天的提醒时间，或取消提醒。');
-    if(when&&remindAt!==draft.remindAt&&(!remindAt||remindAt<=Date.now()))throw Error('请选择未来的提醒时间。');
+    if((when||quick)&&remindAt!==draft.remindAt&&(!remindAt||remindAt<=Date.now()))throw Error('请选择未来的提醒时间。');
     if(recurrence&&!remindAt&&!draft.date)throw Error('请选择第一次提醒时间。');
-    if(!title){
-      const send=await settingsSender(view);
-      title=(await send('/task-title',JSON.stringify({description}))).title;
-      if(!title?.trim())throw Error('没有生成标题，请手动填写。');
-      update(title,description);
-    }
-    if(series&&draft.task){
-      const date=when?undefined:day;
-      if(!date&&!when)throw Error('请保留重复提醒的日期。');
-      if(title!==draft.task.text||date!==draft.task.date||remindAt!==draft.task.remindAt){
-        const send=await settingsSender(view);
-        const task={...draft.task,text:title,remindAt,date,description:description.trim()?description:undefined,priority:priority===4?undefined:priority};
-        const result=await send('/apple-reminder',JSON.stringify({previous:draft.task,task,scope,revision:info.revision}));
-        if(!result.saved)throw Error('请刷新核对苹果提醒。');
-        await refresh?.();
-        return;
-      }
-    }
     const nextDate=remindAt?undefined:calendarDay?calendarDay:inToday?(draft.date&&draft.date<=todayStr?draft.date:todayStr):(draft.date&&draft.date>todayStr?draft.date:undefined);
     if(!await save({...draft,text:title,description:description.trim()?description:undefined,remindAt,habit:(!!recurrence&&habit)||undefined,priority:priority===4?undefined:priority,recurrence:recurrence||undefined,date:nextDate}))throw Error('未保存，请核对最新清单后重试。');
   }}>
@@ -91,35 +59,39 @@ export function TaskEditor({view,draft,close,save,connected,remember,refresh}:{r
     <section className="desk-task-edit">
       <div className="desk-title-field">
         <label>标题<input value={text} autoComplete="off" maxLength={160} onChange={e=>update(e.target.value,description)}
-          placeholder={canSummarize?'留空时由 AI 根据详情生成':'记一件事'}/></label>
+          placeholder="记一件事"/></label>
         {!draft.task&&<VoiceCapture receive={value=>update((text+value).slice(0,160),description)}/>}
       </div>
-      {connected&&<>
-        {series&&!when&&<DateField label="提醒日期" allDay value={day} onChange={setDay}/>}
-        <DateField label="提醒时间" fixedDay={calendarDay} value={when} onChange={value=>{setWhen(value);if(value)setDay(value.slice(0,10));}}/>
+      {quick&&<button type="button" className="desk-parsed" onClick={()=>{
+        update(quick.text,description);setWhen(localTime(quick.remindAt));
+      }}><Bell size={15}/>{reminderText(quick.remindAt,Date.now())}<span>{quick.text}</span>调整</button>}
+      {connected&&!quick&&<>
+        <DateField label="提醒时间" fixedDay={calendarDay} value={when} onChange={setWhen}/>
         {(!calendarDay||when)&&<div>{!calendarDay&&([['15 分钟后',Date.now()+15*minute],['1 小时后',Date.now()+60*minute],['明早 9 点',+tomorrow]] as const).map(([name,at])=>
           <button type="button" key={name} onClick={()=>setWhen(localTime(at))}>{name}</button>)}
           {when&&<button type="button" onClick={()=>{if(when.slice(0,10)<=todayStr)setInToday(true);setWhen('');}}>取消提醒</button>}
         </div>}
-        {!calendarDay&&!series&&!when&&<button type="button" role="switch" aria-checked={inToday} className="desk-today-switch" onClick={()=>setInToday(v=>!v)}>
-          <span><strong>加入「今天」</strong><small>不设提醒也会留在「今天」，直到完成</small></span><i aria-hidden="true"/>
+        {!calendarDay&&!when&&<button type="button" role="switch" aria-checked={inToday} className="desk-today-switch" onClick={()=>setInToday(v=>!v)}>
+          <span><strong>加入今天</strong><small>未完成时每天显示</small></span><i aria-hidden="true"/>
         </button>}
+        <details className="desk-more-task" open={!!(recurrence||priority!==4)}>
+          <summary>更多选项</summary>
         <div className="desk-task-select">
           <ChoiceField label="优先级" value={String(priority)} onChange={key=>rank(Number(key))}
             options={['重要置顶','较高','中等','普通'].map((v,i)=>[String(i+1),v])}/>
-          {series?<ChoiceField label="修改范围" value={scope} onChange={choose}
-            options={[['once','仅修改本次'],['series','整个重复系列']]}/>:<ChoiceField label="重复" value={recurrence} onChange={repeat}
+          {<ChoiceField label="重复" value={recurrence} onChange={repeat}
             options={recurrence&&!repeatChoices.some(([key])=>key===recurrence)?[[recurrence,recurrence],...repeatChoices]:repeatChoices}/>}
         </div>
-        {recurrence&&<label className="desk-check"><input type="checkbox" checked={habit} onChange={e=>track(e.target.checked)}/>作为习惯追踪</label>}
-        <p>{info?.error?'无法核对苹果提醒，请重新打开。':series?!info.editable?'这条提醒在苹果端不可编辑。':scope==='once'?'修改标题或时间只影响本次，下次仍按原规则提醒。':'标题和时间应用于本次及以后，已完成的记录不变。':calendarDay&&!when?'不设提醒也会保留在所选日期。':'到时提醒会出现在工作台消息里。已开启通知的设备也会收到推送。'}</p>
+        {recurrence&&<label className="desk-check"><input type="checkbox" checked={habit} onChange={e=>track(e.target.checked)}/>习惯追踪</label>}
+        </details>
+        {(calendarDay||when)&&<p>{calendarDay&&!when?'不设提醒也会保留日期。':'提醒会发到工作台和已开启通知的设备。'}</p>}
       </>}
       {!connected&&!calendarDay&&!when&&<button type="button" role="switch" aria-checked={inToday} className="desk-today-switch" onClick={()=>setInToday(v=>!v)}>
-        <span><strong>加入「今天」</strong><small>不设提醒也会留在「今天」，直到完成</small></span><i aria-hidden="true"/>
+        <span><strong>加入今天</strong><small>未完成时每天显示</small></span><i aria-hidden="true"/>
       </button>}
     </section>
     <label className="desk-task-description">详情
-      <textarea value={description} maxLength={20000} onChange={e=>update(text,e.target.value)} placeholder="补充背景、步骤或其他信息"/>
+      <textarea rows={2} value={description} maxLength={20000} onChange={e=>update(text,e.target.value)} placeholder="补充说明（选填）"/>
     </label>
     </div>
   </WorkbenchEditor>;
@@ -158,13 +130,14 @@ type Props={
   view:WorkbenchView;id:string;drafts:Map<string,string>;visible:boolean;
   tasks:DeskTask[];
   save:(tasks:DeskTask[],changed:string)=>Promise<boolean>;
-  postpone?:(ids:string[],today:string)=>Promise<number>;
+  postpone?:(ids:string[],today:string,at?:number)=>Promise<number>;
   refresh:(minAge?:number)=>Promise<void>;
   sync:'ready'|'saving'|'offline';
   connected:boolean;native?:boolean;calendar:()=>void;
 };
 export default function Tasks({view,id:widgetId,drafts,visible,tasks,save,postpone,refresh,sync,connected,native,calendar}:Props){
   const [board,open]=useState(false);
+  const listRef=useRef<HTMLElement>(null);
   const [draft,edit]=useState<Draft>();
   // Keep unfinished input per widget in this workspace only. Never send drafts with layout changes.
   const [input,updateInput]=useState(()=>drafts.get(widgetId)??'');
@@ -175,7 +148,7 @@ export default function Tasks({view,id:widgetId,drafts,visible,tasks,save,postpo
   }
   const [now,tick]=useState(Date.now);
   const [postponing,setPostponing]=useState(false);
-  const [deleted,remember]=useState<{task:DeskTask;index:number}>();
+  const [deleted,remember]=useState<{task:DeskTask;index:number;completion?:number}>();
   const [over,highlight]=useState<Target>();
   const drag=useRef<Drag|null>(null);
   const field=useRef<HTMLTextAreaElement>(null);
@@ -219,12 +192,17 @@ export default function Tasks({view,id:widgetId,drafts,visible,tasks,save,postpo
     return true;
   };
   const overdue=pending.filter(t=>!t.recurrence&&((!!t.remindAt&&t.remindAt<=now)||(!t.remindAt&&!!t.date&&t.date<today)));
-  async function handlePostpone(){
+  const [reschedule,showChoices]=useState(false);
+  const alarms=overdue.filter(t=>t.remindAt);
+  async function handlePostpone(delay=0){
     if(postponing||!overdue.length||!postpone)return;
     setPostponing(true);
     try{
-      const count=await postpone(overdue.map(t=>t.id),today);
-      if(count>0)showSiteToast({text:`已顺延 ${count} 项逾期待办到今天`});
+      const at=delay?Math.ceil(Date.now()/minute+delay)*minute:undefined;
+      const count=await postpone(overdue.map(t=>t.id),dayKey(new Date()),at);
+      if(count!==overdue.length)showSiteToast({type:'error',text:`已更新 ${count} / ${overdue.length} 项，请核对剩余待办`});
+      else showSiteToast({text:at?`已顺延 ${count} 项，提醒改为 ${reminderText(at,Date.now())}`:`已顺延 ${count} 项逾期待办到今天`});
+      showChoices(false);
     }finally{setPostponing(false);}
   }
   const shown=pending.filter(t=>matchesFilter(t,filter))
@@ -232,6 +210,7 @@ export default function Tasks({view,id:widgetId,drafts,visible,tasks,save,postpo
   if(filter==='全部'||filter==='今天'){
     shown.push(...done.filter(t=>t.completedAt&&dayKey(new Date(t.completedAt))===today));
   }
+  useReflow(listRef,tasks,filter,true);
   const pressed=useRef<HTMLDivElement|null>(null);
   const hold=useWorkbenchLongPress((x,y)=>{
     if(pressed.current?.isConnected)showWorkbenchMenu(pressed.current,x,y);
@@ -264,7 +243,11 @@ export default function Tasks({view,id:widgetId,drafts,visible,tasks,save,postpo
     const last=rest.map(laneOf).lastIndexOf(to);
     const index=before?rest.findIndex(t=>t.id===before):drop&&last>=0?last+1:next.done?rest.filter(t=>!t.done).length:0;
     rest.splice(Math.max(index,0),0,next);
-    if(laneOf(task)!==to||tasks.some((t,i)=>t.id!==rest[i].id))void save(rest,task.id);
+    if(laneOf(task)!==to||tasks.some((t,i)=>t.id!==rest[i].id)){
+      if(!task.done&&next.done&&!task.recurrence)remember({task,index:tasks.indexOf(task),completion:next.completedAt});
+      else if(deleted?.task.id===task.id)remember(undefined);
+      void save(rest,task.id);
+    }
   }
   async function submit({task,text,description,remindAt,habit,priority,recurrence,date}:Draft){
     if(task){
@@ -293,6 +276,7 @@ export default function Tasks({view,id:widgetId,drafts,visible,tasks,save,postpo
     const timer=setTimeout(()=>remember(undefined),6000);
     return ()=>clearTimeout(timer);
   },[deleted]);
+  const [laneIndex,markLane]=useState(0);
   const lanesRef=useRef<HTMLDivElement>(null);
   const touchCancel=useRef<(()=>void)|null>(null);
   const dropTask=useRef((id:string,to:Target)=>{});
@@ -313,19 +297,21 @@ export default function Tasks({view,id:widgetId,drafts,visible,tasks,save,postpo
       const row=strip,card=item;
       const origin=event.touches[0];
       let point=origin,frame=0,ghost:HTMLElement|undefined;
-      let preview:Target|undefined,drawn=false;
-      let shifted=false;
+      let preview:Target|undefined;
+      let shifted=false,lastFrame=0;
       const hold=setTimeout(()=>{
         moving=true;
         ghost=liftCard(card,row);
         frame=requestAnimationFrame(draw);
       },360);
-      function draw(){
+      function draw(now:number){
         if(!ghost)return;
+        const speed=Math.min(10,Math.max(1,Math.round((now-lastFrame)*.28)));
+        lastFrame=now;
         const {clientX:x,clientY:y}=point;
         ghost.style.translate=(x-origin.clientX)+'px '+(y-origin.clientY)+'px';
         if(shifted){
-          const edge=(v:number,min:number,max:number)=>v<min+34?-7:v>max-34?7:0;
+          const edge=(v:number,min:number,max:number)=>v<min+34?-speed:v>max-34?speed:0;
           const rect=row.getBoundingClientRect();
           row.scrollLeft+=edge(x,rect.left,rect.right);
           const lane=document.elementFromPoint(x,y)?.closest<HTMLElement>('[data-lane]');
@@ -333,7 +319,7 @@ export default function Tasks({view,id:widgetId,drafts,visible,tasks,save,postpo
             const box=lane.getBoundingClientRect();
             lane.scrollTop+=edge(y,box.top+30,box.bottom);
           }
-          const next=preview=targetAt(point,card);drawn=true;
+          const next=preview=targetAt(point,card);
           highlight(old=>old?.lane===next?.lane&&old?.before===next?.before?old:next);
         }
         frame=requestAnimationFrame(draw);
@@ -342,12 +328,12 @@ export default function Tasks({view,id:widgetId,drafts,visible,tasks,save,postpo
         if(e.touches.length!==1||!e.cancelable)return stop();
         point=e.touches[0];
         if(Math.hypot(point.clientX-origin.clientX,point.clientY-origin.clientY)>8)shifted=true;
-        if(moving)e.preventDefault();
+        if(moving){e.preventDefault();preview=undefined;}
         else if(shifted)stop();
       }
       function finish(e:TouchEvent){
         if(moving&&e.cancelable)e.preventDefault();
-        const to=moving&&shifted&&(drawn?preview:targetAt(point,card));
+        const to=moving&&shifted&&(preview??targetAt(point,card));
         stop();
         if(to)dropTask.current(card.dataset.task!,to);
       }
@@ -410,15 +396,18 @@ export default function Tasks({view,id:widgetId,drafts,visible,tasks,save,postpo
     {connected&&<button type="button" title="添加带提醒的待办" aria-label="设置提醒" disabled={full} className="desk-quick-alarm" onClick={()=>edit(entry)}><Bell size={16}/>{quick&&<time>{reminderText(quick.remindAt,now)}</time>}</button>}
     <button type="button" aria-label="添加待办" disabled={full||!entry.text.trim()} onClick={()=>{void submit(entry);field.current?.focus();}}><Send size={18}/></button>
   </div>;
-  const undo=deleted&&!full&&!tasks.some(t=>t.id===deleted.task.id)&&
+  const completed=deleted?.completion?tasks.find(t=>t.id===deleted.task.id&&t.done&&t.completedAt===deleted.completion):undefined;
+  const undo=deleted&&(deleted.completion?!!completed:!full&&!tasks.some(t=>t.id===deleted.task.id))&&
     <button type="button" className="desk-task-undo" onClick={()=>{
-      const items=tasks.slice();items.splice(deleted.index,0,deleted.task);void save(items,deleted.task.id);remember(undefined);
-    }}><Undo2 size={14}/>撤销移除</button>;
+      const items=tasks.filter(t=>t!==completed);
+      const original=completed?{...completed,done:false,completedAt:undefined,doing:deleted.task.doing,paused:deleted.task.paused}:deleted.task;
+      items.splice(deleted.index,0,original);void save(items,original.id);remember(undefined);
+    }}><Undo2 size={14}/>{completed?'撤销完成':'撤销移除'}</button>;
   const progress=<span className="desk-task-progress" {...progressBarProps}>
     <i style={{background:'conic-gradient(var(--task-ok) '+(done.length/(tasks.length||1)*100)+'%,currentColor 0)'}}/>
     {done.length} / {tasks.length}
   </span>;
-  const retry=sync==='offline'&&<button type="button" className="desk-task-retry" onClick={()=>void refresh()} title="显示上次保存的清单，点击重新同步"><RefreshCw size={13}/>重试</button>;
+  const retry=sync==='offline'&&<span role="status" className="desk-retry-status">同步失败 <button type="button" className="desk-task-retry" onClick={()=>void refresh()} title="显示上次保存的清单，点击重新同步"><RefreshCw size={13}/>重试</button></span>;
   const actions=(task:DeskTask,showButton=false)=><TaskMenu showButton={showButton} task={task} actions={{
     change:patch=>{
       if(patch.done!==undefined&&patch.done!==task.done)return move(task,patch.done?'已完成':'待办');
@@ -432,8 +421,15 @@ export default function Tasks({view,id:widgetId,drafts,visible,tasks,save,postpo
     <AlarmClock size={14}/>
   </button>;
   return <>
-    <div className="desk-task-bar">{retry||undo||(overdue.length>0&&postpone&&<button type="button" className="desk-task-postpone" disabled={postponing}
-        title="把已逾期的非重复待办顺延到今天" onClick={()=>void handlePostpone()}>{postponing?'顺延中…':`顺延 ${overdue.length} 项逾期`}</button>)}
+    {reschedule&&<WorkbenchEditor title="顺延逾期" browse close={()=>{if(!postponing)showChoices(false);}} done="" save={async()=>{}}>
+      <div className="desk-reschedule">
+        <p>{overdue.length} 项待办，{alarms.length} 项设有提醒。{overdue.length>alarms.length&&'未设提醒的移至今天。'}</p>
+        <ul>{overdue.map(t=><li key={t.id}><span>{t.text}</span><small>{t.remindAt?'提醒':'仅日期'}</small></li>)}</ul>
+        {[10,60].map(n=><button key={n} type="button" disabled={postponing||!alarms.length} onClick={()=>void handlePostpone(n)}>{n===10?'10 分钟后':'1 小时后'}提醒</button>)}
+        <button type="button" disabled={postponing||!overdue.length} onClick={()=>void handlePostpone()}>移至今天，取消提醒</button>
+      </div>
+    </WorkbenchEditor>}
+    <div className="desk-task-bar">
       <nav>
       <button type="button" className="desk-calendar-link" title="打开日历" aria-label="打开日历" onClick={calendar}><CalendarDays size={15}/></button>
       <button type="button" className="desk-open-board" onClick={()=>open(true)}><Columns3 size={14}/>看板</button>
@@ -444,14 +440,16 @@ export default function Tasks({view,id:widgetId,drafts,visible,tasks,save,postpo
       <nav className="desk-task-tabs">{['全部','今天','明天','7 天','30 天'].map(key=><button key={key} type="button" aria-pressed={filter===key} onClick={()=>select(key)}>{key}</button>)}
       </nav>
     </div>
-    <section aria-label="任务清单" className="desk-task-list" aria-busy={sync==='saving'}
+    <section ref={listRef} aria-label="任务清单" className="desk-task-list" aria-busy={sync==='saving'}
       {...hold.pointerEvents} onClickCapture={e=>{
         if(hold.suppressClick.current&&!(e.target as Element).closest('[popover]')){
           e.preventDefault();e.stopPropagation();hold.suppressClick.current=false;
         }
       }}>
+      {retry||undo||(overdue.length>0&&postpone&&<button type="button" className="desk-task-postpone" disabled={postponing}
+        title="把已逾期的非重复待办顺延到今天" onClick={()=>alarms.length?showChoices(true):void handlePostpone()}>{postponing?'顺延中…':`${overdue.length} 项逾期`}</button>)}
       {!shown.length&&<span className="desk-task-empty"><ListChecks size={22}/>{filter==='今天'?'今天暂无待办':filter==='明天'?'明天暂无待办':filter==='7 天'?'未来 7 天暂无待办':filter==='30 天'?'未来 30 天暂无待办':'暂无待办'}</span>}
-      {shown.map(task=><div key={task.id} data-priority={task.priority}
+      {shown.map(task=><div key={task.id} data-motion-key={task.id} data-priority={task.priority}
         onContextMenu={e=>{if(hold.claimContext()){e.preventDefault();e.stopPropagation();}else menu(e);}} draggable={connected} onDragStart={e=>{
           e.dataTransfer.setData('application/x-desk-task',task.id);e.dataTransfer.effectAllowed='move';e.stopPropagation();
         }}>
@@ -464,7 +462,7 @@ export default function Tasks({view,id:widgetId,drafts,visible,tasks,save,postpo
             <CalendarDays size={13}/>{task.date.slice(5)}
           </time>}
           {!!task.remindAt&&!task.done&&<time aria-label={'提醒 '+reminderText(task.remindAt,now)} data-late={task.remindAt<=now} dateTime={new Date(task.remindAt).toISOString()}>
-            <AlarmClock size={13}/>{reminderText(task.remindAt,now)}
+            <AlarmClock size={13}/>{reminderText(task.remindAt,now,filter)}
           </time>}
         </button>
         {actions(task)}
@@ -472,10 +470,21 @@ export default function Tasks({view,id:widgetId,drafts,visible,tasks,save,postpo
     </section>
     {board&&<WorkbenchEditor browse title="任务看板"
       titleAction={<span className="desk-task-summary">{progress}{tasks.length&&!pending.length?'全部完成':'已完成'}</span>}
-      done="" close={()=>{cancel();open(false);}} save={async()=>{}}>
+      done="" close={()=>{cancel();markLane(0);open(false);}} save={async()=>{}}>
       <section className="desk-board" onContextMenu={e=>e.stopPropagation()}>
         <div className="desk-board-tools">{capture()}{retry||undo}</div>
-        <div className="desk-lanes" ref={lanesRef}>
+        <nav className="desk-lane-tabs" aria-label="跳到任务列">
+          {lanes.map((lane,i)=><button type="button" key={lane} aria-pressed={i===laneIndex} onClick={()=>{
+            const row=lanesRef.current!;
+            row.scrollTo({left:row.children[i].getBoundingClientRect().left-row.getBoundingClientRect().left+row.scrollLeft,
+              behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+          }}>{lane} <span>{tasks.filter(t=>laneOf(t)===lane).length}</span></button>)}
+        </nav>
+        <div className="desk-lanes" ref={lanesRef} onScroll={e=>{
+          const row=e.currentTarget;
+          const step=(row.children[1] as HTMLElement).offsetLeft-(row.children[0] as HTMLElement).offsetLeft;
+          if(step>0)markLane(Math.max(0,Math.min(lanes.length-1,Math.round(row.scrollLeft/step))));
+        }}>
           {lanes.map(lane=>{
             const entries=tasks.filter(t=>laneOf(t)===lane);
             const target=over?.lane===lane;

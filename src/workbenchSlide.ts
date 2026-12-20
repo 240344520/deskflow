@@ -1,16 +1,16 @@
 import {useLayoutEffect,useRef,useState,type PointerEvent} from 'react';
 
-type Slide={peer:string;direction:number;offset:number;phase:'follow'|'turn'|'home'};
+type Slide={speed?:number;peer:string;direction:number;offset:number;phase:'follow'|'turn'|'home'};
 export function useDeskPages(names:string[],current:string,select:(name:string)=>void,held:boolean){
   const [slide,setSlide]=useState<Slide>();
   const start=useRef<{x:number;y:number;time:number;pointer:number;el:HTMLElement;moving:boolean;slide?:Omit<Slide,'phase'>}|undefined>(undefined);
   const prevent=useRef(false);
   const track=useRef<HTMLDivElement>(null);
   const peer=(step:number)=>names[(names.indexOf(current)+step+names.length)%names.length];
-  function choose(name:string,direction=Math.sign(names.indexOf(name)-names.indexOf(current)),offset=0){
+  function choose(name:string,direction=Math.sign(names.indexOf(name)-names.indexOf(current)),offset=0,speed=0){
     start.current=undefined;
     if(current&&name!==current&&names.includes(name)&&names.includes(current)&&!held)
-      setSlide({peer:current,direction,offset,phase:'turn'});
+      setSlide({peer:current,direction,offset,speed,phase:'turn'});
     else setSlide(undefined);
     select(name);
     const surface=track.current?.closest('#site-content');
@@ -46,18 +46,19 @@ export function useDeskPages(names:string[],current:string,select:(name:string)=
     if(!el||!slide||slide.phase==='follow')return;
     if(matchMedia('(prefers-reduced-motion: reduce)').matches){setSlide(undefined);return;}
     const dx=slide.offset+(slide.phase==='turn'?slide.direction*innerWidth:0);
+    const duration=slide.phase==='turn'?Math.max(185,395-120*Math.abs(slide.offset)/innerWidth-70*Math.min(1.4,slide.speed??0)):220;
     const animation=el.animate([{transform:'translateX('+dx+'px)'},{transform:'translateX(0px)'}],
-      {duration:slide.phase==='turn'?420-70*Math.abs(slide.offset)/innerWidth:240,easing:'cubic-bezier(.2,.79,.25,1)'});
+      {duration,easing:'cubic-bezier(.2,.79,.25,1)'});
     const incoming=slide.phase==='turn';
     const distance=Math.abs(slide.offset)/innerWidth;
     // Keep the backdrop visible through both grids throughout the slide.
     const twins=[el.querySelector('.workbench-group'),el.querySelector('.desk-peer')].map((node,i)=>{
       const loss=incoming===(i===0)?1-distance:distance;
       return node?.animate([{scale:String(1-.03*loss)},
-        {scale:i===0?'1':'.97'}],{duration:incoming?400:240,easing:'ease-out',fill:'forwards'});
+        {scale:i===0?'1':'.97'}],{duration,easing:'ease-out',fill:'forwards'});
     });
     const heading=incoming?document.querySelector('.desk-category h1')?.animate([
-      {translate:slide.direction*22+'px 0',opacity:.25},{translate:'0 0',opacity:1}],{duration:330,easing:'ease-out'}):null;
+      {translate:slide.direction*22+'px 0',opacity:.25},{translate:'0 0',opacity:1}],{duration:Math.min(305,duration),easing:'ease-out'}):null;
     animation.onfinish=()=>setSlide(undefined);
     return ()=>{animation.onfinish=null;animation.cancel();twins.forEach(a=>a?.cancel());heading?.cancel();};
   },[slide]);
@@ -69,7 +70,7 @@ export function useDeskPages(names:string[],current:string,select:(name:string)=
     if(!s.moving||!cur)return;
     const distance=Math.abs(cur.offset);
     if(!cancel&&(distance>Math.min(86,innerWidth*.15)||distance>32&&distance/(performance.now()-s.time)>.55))
-      choose(cur.peer,cur.direction,cur.offset);
+      choose(cur.peer,cur.direction,cur.offset,distance/Math.max(1,performance.now()-s.time));
     else setSlide({...cur,phase:'home'});
   }
   return {choose,turn,slide,track,events:{

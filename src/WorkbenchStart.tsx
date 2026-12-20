@@ -257,7 +257,7 @@ export function PageDots({names,current,choose,dragging,target,add,reorder,menu,
     <div ref={dots} className="desk-dots" onMouseEnter={reveal} onFocus={reveal} onBlur={scheduleDismiss}>
       {names.map(name=><button type="button" key={name} onContextMenu={context(name)} aria-label={name}
         aria-current={name===current?'page':undefined} data-workbench-group={name}
-        data-drop-target={target===name||undefined} onClick={()=>pickPage(name)}><span>{name}</span></button>)}
+        data-drop-target={target===name||undefined} onClick={()=>pickPage(name)}>{dragging&&<PagePreviewStage preview={previewByName.get(name)}/>}<span>{name}</span></button>)}
     </div>
     {add&&!dragging&&<button type="button" className="desk-add" onMouseEnter={reveal} aria-label="新增页面" title="新增页面" onClick={add}><Plus size={17}/></button>}
     {names.length>1&&<button type="button" className="desk-edge desk-next" aria-label="下一分类" onClick={()=>choose(names[(index+1)%names.length],1)}><ChevronRight size={36} strokeWidth={1.6}/></button>}

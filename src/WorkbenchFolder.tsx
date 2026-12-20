@@ -139,7 +139,7 @@ export function FolderCard({capacity,cellWidth,position,size,resize,add,folder,f
       <button type="button" onClick={()=>open('release')}><FolderMinus size={16}/>释放文件夹</button>
       <button type="button" className="workbench-menu-danger" onClick={()=>open('delete')}><Trash2 size={16}/>删除</button>
     </div>
-    {mode&&<WorkbenchEditor container={menu.current?.closest('.workbench-directory')}
+    {mode&&<WorkbenchEditor originId={mode==='open'?active.id:undefined} container={menu.current?.closest('.workbench-directory')}
       style={mode==='open'?{
         '--desk-folder-cell':cellWidth?cellWidth+'px':undefined,
         '--desk-folder-limit':Math.max(1,Math.min(5,items.length)),

@@ -95,6 +95,12 @@ export default function Calendar({studio,active}:{studio:ReturnType<typeof useSt
   }),[year,m,solar]);
   const tasks=studio.desk.tasks??[];
   const events=(feed?.events??[]).filter(e=>!isForeignHolidayFeed(e.source));
+  function offsetDay(n:number){
+    const d=new Date(date+'T12:00');
+    d.setDate(d.getDate()+n);
+    return d;
+  }
+  function selectDay(d:Date){go(d);pick(dayKey(d));}
   const daily=date?events.filter(e=>intersects(date,e)):[];
   const scheduled=tasks.filter(t=>dayOf(t)===date).sort((a,b)=>Number(a.done)-Number(b.done)||(a.remindAt??Infinity)-(b.remindAt??Infinity));
   const status=error?'刷新失败':!feed?'正在读取日程…':'';
@@ -178,6 +184,17 @@ export default function Calendar({studio,active}:{studio:ReturnType<typeof useSt
     })()}
     {date&&<WorkbenchEditor browse title={dayTitle} titleAction={<span className="desk-task-meta">{days.find(d=>d.date===date)?.full}</span>} close={()=>pick(undefined)} save={async()=>{}} done="">
       <div className="desk-agenda">
+        <nav className="desk-week" aria-label="选择日期">
+          <div><button type="button" aria-label="上一周" onClick={()=>selectDay(offsetDay(-7))}><ChevronLeft size={16}/></button>
+            <button type="button" onClick={()=>selectDay(today)}>回到今天</button>
+            <button type="button" aria-label="下一周" onClick={()=>selectDay(offsetDay(7))}><ChevronRight size={16}/></button>
+          </div>
+          {[...'一二三四五六日'].map((weekday,i)=>{
+            const d=offsetDay(i-(offsetDay(0).getDay()+6)%7),key=dayKey(d);
+            return <button key={key} type="button" aria-label={key} aria-pressed={key===date} aria-current={key===dayKey(today)?'date':undefined}
+              onClick={()=>selectDay(d)}>{weekday}<b>{d.getDate()}</b></button>;
+          })}
+        </nav>
         {manager&&<section>
           <div className="desk-day-head"><CalendarDays size={18}/><h3>日程</h3><span>{daily.length}</span>
             <button type="button" onClick={()=>{
@@ -187,8 +204,8 @@ export default function Calendar({studio,active}:{studio:ReturnType<typeof useSt
               openEvent({id:'',version:'',title:'',start,end:start+3600000,allDay:false,editable:true});
             }}><Plus size={16}/>新建日程</button>
           </div>
-          {!daily.length&&feed&&!error&&<p>暂无日程。可在这里安排会议、预约等。</p>}
-          {daily.map(e=><button className="desk-day-row" key={e.id} type="button" onClick={()=>openEvent(e.editable?e:{...e,id:'',version:'',source:undefined})}>
+          {!daily.length&&feed&&!error&&<p>暂无日程</p>}
+          {daily.map(e=><button className="desk-day-row" style={{order:e.allDay?0:Math.max(1,1+Math.floor((e.start-midnight(date))/60000))}} key={e.id} type="button" onClick={()=>openEvent(e.editable?e:{...e,id:'',version:'',source:undefined})}>
             <span><b>{e.title}</b><small>{e.source||'默认日历'}{!e.editable?' · 复制为新日程':e.pending?' · 待同步':''}</small></span>
             <time>{time(e,date)}</time>{e.editable?<ChevronRight size={16}/>:<Copy size={15}/>}
           </button>)}
@@ -197,9 +214,9 @@ export default function Calendar({studio,active}:{studio:ReturnType<typeof useSt
           <div className="desk-day-head"><ListChecks size={18}/><h3>待办</h3><span>{scheduled.length}</span>
             <button type="button" onClick={()=>add(true)}><Plus size={16}/>添加待办</button>
           </div>
-          {!scheduled.length&&<p>暂无待办。添加后也会出现在任务看板。</p>}
-          {scheduled.map(t=><button className="desk-day-row" key={t.id} type="button" data-done={t.done} onClick={()=>studio.inspect(t.id)}>
-            <span><b>{t.text}</b><small>{laneOf(t)}</small></span>
+          {!scheduled.length&&<p>暂无待办</p>}
+          {scheduled.map(t=><button className="desk-day-row" style={{order:t.remindAt?Math.max(1,1+Math.floor((t.remindAt-midnight(date))/60000)):1500}} key={t.id} type="button" data-done={t.done} onClick={()=>studio.inspect(t.id)}>
+            <span><b>{t.text}</b><small>{laneOf(t)}{!t.remindAt&&' · 无提醒'}</small></span>
             {t.remindAt&&<time>{new Date(t.remindAt).toTimeString().slice(0,5)} 提醒</time>}<ChevronRight size={16}/>
           </button>)}
         </section>

@@ -6,7 +6,7 @@ type Item = {kind: 'tool' | 'group'; id: string; group: string; label: string; s
 type Position = {x: number; y: number};
 const CARD_HOLD_MS = 200;
 type Gesture = {target?:WorkbenchDrop;pointer: number; origin: Position; point: Position; item: Item; active: boolean; armed: boolean; timer?: number};
-export type WorkbenchDrop = {group: string; card?: string; before?: boolean; center?:boolean; folder?:boolean; merge?:boolean;
+export type WorkbenchDrop = {page?:boolean;group: string; card?: string; before?: boolean; center?:boolean; folder?:boolean; merge?:boolean;
   slot?:WidgetPosition; marker?:{left:number;top:number;width:number;height:number}};
 
 // Capture auto-placed neighbours before the lifted tile leaves its cell.
@@ -75,7 +75,7 @@ function targetAt({x, y}: Position, item: Item): WorkbenchDrop | undefined {
     }
   }
   if (!group) return;
-  if (!card || card.dataset.workbenchTool === item.id) return {group};
+  if (!card || card.dataset.workbenchTool === item.id) return {group,page:!!element?.closest('.desk-dots')};
   const bounds = card.parentElement!.getBoundingClientRect();
   const before = group === item.group
     ? Boolean(item.source.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_PRECEDING)
@@ -185,11 +185,13 @@ export default function useWorkbenchDrag(directory: RefObject<HTMLDivElement | n
         document.body.appendChild(ghost);
         requestAnimationFrame(()=>{
           const id=target&&target.center&&(target.folder||merge===target.card)?target.card:current.item.id;
-          const end=directory.current?.querySelector<HTMLElement>('[data-workbench-tool="'+CSS.escape(id!)+'"]')?.getBoundingClientRect();
+          const dest=directory.current?.querySelector<HTMLElement>('.workbench-group [data-workbench-tool="'+CSS.escape(id!)+'"]')
+            ??directory.current?.querySelector<HTMLElement>('.workbench-group [data-contains~="'+CSS.escape(current.item.id)+'"]');
+          const end=dest?.getBoundingClientRect();
           const from=ghost.getBoundingClientRect();
-          const delta=end?'translate('+(end.x-from.x)+'px,'+(end.y-from.y)+'px) ':'';
+          const delta=end?'translate('+(end.x-from.x+(end.width-from.width)/2)+'px,'+(end.y-from.y+(end.height-from.height)/2)+'px) ':'';
           ghost.animate([{opacity:.9},{transform:delta+'scale('+(id===current.item.id?1:.35)+')',opacity:0}],
-            {duration:200,easing:'cubic-bezier(.2,.82,.35,1)'}).finished.finally(()=>ghost.remove());
+            {duration:matchMedia('(prefers-reduced-motion: reduce)').matches?0:205,easing:'cubic-bezier(.2,.82,.35,1)'}).finished.finally(()=>ghost.remove());
         });
       }
     }

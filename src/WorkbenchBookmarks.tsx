@@ -184,7 +184,7 @@ export function BookmarkEditor({bookmark,groups,currentGroup,fallbackIcon,view,c
     <label>描述<input name="description" defaultValue={bookmark.description??''} placeholder={new URL(bookmark.url).hostname} maxLength={160}/></label>
     <ChoiceField label="分组" name="group" value={currentGroup} options={groupOptions.map(name=>[name,name])}/>
     <label>网址<input name="url" type="url" required maxLength={4096} value={urlValue} onChange={e=>setUrlValue(e.target.value)}/></label>
-    {document.documentElement.dataset.chromeBookmarkSync==='1'&&<small>仅修改标题且网址未变时，同步当前 Chrome 中网址唯一匹配的书签。</small>}
+    {document.documentElement.dataset.chromeBookmarkSync==='1'&&<small>只改名称时，同步到 Chrome 中唯一匹配的网址。</small>}
   </WorkbenchEditor>;
 }
 
@@ -215,9 +215,11 @@ export default function Bookmarks({group,layout,existing,locate,close,commit}:{
   const singleUrl=rows.length===1?address(rows[0].url):undefined;
   const duplicate=singleUrl&&existing.find(t=>address(t.url)===singleUrl);
   const ready:Entry[]=[];
+  let invalid=0,duplicates=0;
   for(const row of rows){
     const url=address(row.url);
-    if(!url||seen.has(url))continue;
+    if(!url){invalid++;continue;}
+    if(seen.has(url)){duplicates++;continue;}
     seen.add(url);
     ready.push({...row,url,title:bookmarkTitle(url,row.title).slice(0,120)});
   }
@@ -262,26 +264,35 @@ export default function Bookmarks({group,layout,existing,locate,close,commit}:{
           const file=e.target.files?.[0];if(file)void load(file,false);e.target.value='';
         }}/>
         <button type="button" className="btn btn-white" disabled={pending} onClick={()=>htmlPicker.current?.click()}>
-          <Upload size={15} aria-hidden="true"/>从浏览器导出的书签 HTML 导入
+          <Upload size={15} aria-hidden="true"/>导入书签 HTML
         </button>
         {items.length>0&&<button type="button" className="text-button" onClick={()=>{read([]);exclude(new Set());}}>返回粘贴网址</button>}
       </p>
       {!items.length&&<>
-        <label>网址<textarea rows={3} placeholder="粘贴网址，每行一个（也可直接从浏览器拖拽书签到工作台空白处）" value={text} onChange={e=>{setText(e.target.value);warn('');}}/></label>
-        {rows.length<=1&&<label>书签名称<input value={name} maxLength={120} placeholder="默认使用网站域名"
+        <label>网址<textarea rows={3} placeholder="粘贴网址，每行一个" value={text} onChange={e=>{setText(e.target.value);warn('');}}/></label>
+        {rows.length<=1&&<label>书签名称<input value={name} maxLength={120} placeholder="留空自动识别"
           onChange={e=>rename(e.target.value)}/></label>}
       </>}
       {error&&<p role="alert">{error}</p>}
       {duplicate&&<p role="status">「{duplicate.title}」已在「{duplicate.group}」。
         <button type="button" className="text-button" onClick={()=>locate(duplicate.group)}>查看所在分页</button>
       </p>}
-      {!!rows.length&&<small>{'已选 '+selected.length+' 项'+(rows.length>ready.length?' · 跳过重复或无效网址 '+(rows.length-ready.length)+' 项':'')}</small>}
-      {full&&<p role="alert">工作台最多保存 1000 个书签，请缩小选择范围。</p>}
-      {foldersFull&&<p role="alert">工作台最多保存 200 个文件夹，请缩小选择范围。</p>}
-      {ready.length>1&&<button type="button" className="text-button" onClick={()=>exclude(new Set(selected.length?ready.map(t=>t.url):[]))}>{selected.length?'取消全选':'全选'}</button>}
-      <div>{ready.slice(0,limit).map(t=><label key={t.url}><input type="checkbox" checked={!skip.has(t.url)} onChange={()=>{
+      {!rows.length&&!pending&&<aside className="desk-import-hint desk-desktop-only">
+        支持从浏览器书签栏直接拖入工作台。
+      </aside>}
+      {!!rows.length&&!duplicate&&<header className="desk-import-summary">
+        <span role="status">
+          <b>已选 {selected.length} / {ready.length}</b>
+          {!!duplicates&&<span>跳过重复 {duplicates} 项</span>}
+          {!!invalid&&<span>无效网址 {invalid} 项</span>}
+        </span>
+        {ready.length>1&&<button type="button" className="text-button" onClick={()=>exclude(new Set(selected.length===ready.length?ready.map(t=>t.url):[]))}>{selected.length===ready.length?'取消全选':'全选'}</button>}
+      </header>}
+      {full&&<p role="alert">最多保存 1000 个书签，请减少勾选。</p>}
+      {foldersFull&&<p role="alert">最多保存 200 个文件夹，请减少勾选。</p>}
+      <div className="desk-import-results" hidden={!ready.length}>{ready.slice(0,limit).map(t=><label key={t.url}><input type="checkbox" checked={!skip.has(t.url)} onChange={()=>{
         const next=new Set(skip);if(!next.delete(t.url))next.add(t.url);exclude(next);
-      }}/><span>{t.title}<small>{t.url}</small>{items.length>0&&<small>{t.folder?'文件夹 · '+t.folder:'分页桌面'}</small>}</span></label>)}
+      }}/><span title={t.url}>{t.title}<small dir="ltr">{t.url}</small>{items.length>0&&<small>{t.folder?'文件夹 · '+t.folder:'分页桌面'}</small>}</span></label>)}
         {ready.length>limit&&<button className="text-button" type="button" onClick={()=>show(limit+100)}>再显示 100 项</button>}
       </div>
     </section>

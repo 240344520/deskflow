@@ -1,3 +1,5 @@
+import {useReflow} from './workbenchMotion';
+import SearchField from './SearchField';
 import {FileDropzone,formatFileSize} from './components/arc/file-dropzone/file-dropzone';
 import {ColorChoice,ChoiceField} from './WorkbenchFields';
 import lake from './workbench-lake.webp';
@@ -6,7 +8,7 @@ import {artPoster} from './workbench-scenes/art';
 import {useEffect,useLayoutEffect,useRef,useState,useSyncExternalStore,type CSSProperties} from 'react';
 import {PagePreviewStage,type PagePreview} from './WorkbenchStart';
 import {useAppearance} from './Appearance';
-import {Shuffle,Maximize2,Heart,Eye,EyeOff,Trash2,PanelsTopLeft,Image,SlidersHorizontal,Search,Check,RotateCcw,GripVertical,ChevronUp,ChevronDown} from 'lucide-react';
+import {ChevronLeft,ChevronRight,BookMarked,Keyboard,History,Play,Shuffle,Maximize2,Heart,Eye,EyeOff,Trash2,PanelsTopLeft,Image,SlidersHorizontal,Search,Check,RotateCcw,GripVertical,ChevronUp,ChevronDown} from 'lucide-react';
 import WorkbenchEditor from './WorkbenchEditor';
 import {colors,colorNames,defaults,dynamicScenes,staticScenes,readPreferences,validMacId,wallpaperFile,type Preferences,type SceneChoice} from './workbench-scenes/preferences';
 import {startScene} from './workbench-scenes/runtime';
@@ -35,7 +37,11 @@ function aerialStreams(quality:string,mobile:boolean){
 const macImage=(id:string,dark:boolean)=>macBase+id+(dark&&id.startsWith('pair-')?'-night':'');
 type MacScene={uhd60?:boolean;motion?:boolean;group?:string;mobile?:boolean;width?:number;height?:number;lossless?:boolean;id:string;label:string;video:boolean;portrait:boolean};
 const reference:MacScene[]=[];
-const sections=[['壁纸设置',Image],['基础设置',SlidersHorizontal],['分页排序',PanelsTopLeft],['搜索引擎',Search]] as const;
+const sections=[
+  ['壁纸设置',Image,'外观与壁纸'],['基础设置',SlidersHorizontal,'桌面布局'],['分页排序',PanelsTopLeft,'页面管理'],
+  ['搜索引擎',Search,'搜索引擎'],['书签管理',BookMarked,'书签管理'],
+  ['数据与恢复',History,'数据与恢复'],['快捷操作',Keyboard,'快捷操作'],
+] as const;
 type Section=typeof sections[number][0];
 type Change=(patch:Partial<Preferences>)=>void;
 const macPatch=({id,video,portrait}:MacScene)=>({scene:'mac',macId:id,macVideo:!!video,macPortrait:!!portrait});
@@ -270,8 +276,8 @@ function useSceneImage(p:Preferences,src:string,video:boolean,items:MacScene[]|u
     return ()=>{stale=true;if(!img.complete)img.removeAttribute('src');};
   },[image,ready,candidate,variant,pendingCatalog,aerial,hold]);
   const waiting=!hold&&!aerial&&(pendingCatalog||!!image&&image!==ready.url);
-  // Manual previews and fresh switches should respond immediately while a full-size private image decodes.
-  const preview=waiting&&p.scene==='mac'&&!p.macVideo&&(editing||!same(previous.current.prefs,p))&&previous.current.image!==image;
+  // Manual previews use thumbnails. Automatic changes keep the decoded image until the next one is ready.
+  const preview=waiting&&p.scene==='mac'&&!p.macVideo&&editing&&previous.current.image!==image;
   const visible=preview?base+'-thumb.jpg':image;
   const node=image===ready.url?ready.node:undefined;
   useLayoutEffect(()=>{
@@ -281,7 +287,7 @@ function useSceneImage(p:Preferences,src:string,video:boolean,items:MacScene[]|u
   return waiting&&!preview?previous.current:{prefs:p,src,video,image:visible,node,empty:false};
 }
 export function useWallpaper(view:WorkbenchView,openingSeed:number,canManage:boolean,search:ReturnType<typeof useSearchSettings>,group:string,
-  pages:{names:string[];layout:Layout;bookmarkCount:(name:string)=>number;ordered:(names:string[],deleteFrom:ReadonlySet<string>)=>Layout;apply:(next:Layout)=>void;preview:(name:string)=>React.ReactNode;pagePreview?:(name:string)=>PagePreview},
+  pages:{rename?:(name:string|null)=>void;organize:()=>void;restore:(close:()=>void)=>React.ReactNode;importButton:React.ReactNode;names:string[];layout:Layout;bookmarkCount:(name:string)=>number;ordered:(names:string[],deleteFrom:ReadonlySet<string>)=>Layout;apply:(next:Layout)=>void;preview:(name:string)=>React.ReactNode;pagePreview?:(name:string)=>PagePreview},
   extras?:React.ReactNode){
   const [order,setOrder]=useState<string[]|null>(null);
   const [deleteFrom,setDeleteFrom]=useState(new Set<string>());
@@ -295,13 +301,29 @@ export function useWallpaper(view:WorkbenchView,openingSeed:number,canManage:boo
   const selectedQuality=qualityDraft??quality;
   const [saved,setSaved]=useState(()=>readPreferences(key,view.catalog?.preferences?.appearance));
   const [draft,setDraft]=useState<Preferences|null>(null);
-  const [section,setSection]=useState<Section>('壁纸设置');
+  const [section,setSection]=useState<Section>(()=>{
+    try{return sections.find(([name])=>name===sessionStorage.getItem(key+':section'))?.[0]??'壁纸设置';}
+    catch{return '壁纸设置';}
+  });
+  const [index,showIndex]=useState(true);
+  const [engineChanged,markEngine]=useState(false);
+  const initial=useRef('');
   const [pending,setPending]=useState<File>();
+  const dirty=!!draft&&(JSON.stringify(draft)!==initial.current||!!pending||quality!==selectedQuality||engineChanged||!!order&&order.some((name,i)=>pages.names[i]!==name)||!!removed.length);
   const [error,setError]=useState('');
   const [url,setUrl]=useState('');
   const [localVideo,setLocalVideo]=useState(false);
   const [full,preview]=useState(false);
-  const previewButton=useRef<HTMLButtonElement>(null);
+  const gallery=useRef<SceneChoice[]>([]);
+  const swipe=useRef<{x:number;y:number}|undefined>(undefined);
+  function step(delta:number){
+    const list=gallery.current;
+    if(!list.length)return;
+    const i=list.findIndex(item=>same(item,prefs));
+    change(list[i<0?(delta>0?0:list.length-1):(i+delta+list.length)%list.length]);
+  }
+  const previewButton=useRef<HTMLButtonElement|null>(null);
+  function showPreview(button:HTMLButtonElement){previewButton.current=button;preview(true);}
   function exitPreview(){
     preview(false);
     requestAnimationFrame(()=>previewButton.current?.focus({preventScroll:true}));
@@ -351,7 +373,7 @@ export function useWallpaper(view:WorkbenchView,openingSeed:number,canManage:boo
     if(error)throw Error(error);
     if(scene==='custom'&&!cloud&&!pending)throw Error('请重新选择这张本机壁纸后保存，才能同步到其他设备。');
     let engine;
-    try{engine=readEngineFields(fields,search.prefs);}catch(e){setSection('搜索引擎');throw e;}
+    try{engine=readEngineFields(fields,search.prefs);}catch(e){showIndex(false);setSection('搜索引擎');throw e;}
     const next=combine(remember(prefs),{...saved,pages:[]},group,false);
     next.pages=[];
     const layout=order&&(removed.length||order.some((name,i)=>pages.names[i]!==name))?pages.ordered(order,deleteFrom):undefined;
@@ -392,7 +414,9 @@ export function useWallpaper(view:WorkbenchView,openingSeed:number,canManage:boo
     catch{showSiteToast({type:'error',text:dislike?'未能保存壁纸偏好，请重试。':'随机壁纸未保存，请重试。'});}
     finally{randomizing.current=false;}
   }
-  const open=(tab:Section='壁纸设置',remove?:string)=>{setOrder(remove&&pages.names.length>1?pages.names.filter(n=>n!==remove):null);setDeleteFrom(new Set());setSection(tab);setDraft(prefs);setError('');};
+  const open=(tab?:Section,remove?:string)=>{
+    initial.current=JSON.stringify(prefs);markEngine(false);showIndex(!tab&&matchMedia('(max-width:700px)').matches);
+    setOrder(remove&&pages.names.length>1?pages.names.filter(n=>n!==remove):null);setDeleteFrom(new Set());setSection(tab??section);setDraft(prefs);setError('');};
   const change:Change=patch=>{if(patch.scene||patch.macId!==undefined||patch.macVideo!==undefined||patch.color!==undefined)setError('');setDraft({...prefs,...patch});};
   const remote=cloud&&!pending?settingsPath+'/'+cloud:'';
   const starred=prefs.favorites.some(s=>same(s,prefs));
@@ -411,21 +435,51 @@ export function useWallpaper(view:WorkbenchView,openingSeed:number,canManage:boo
       <Wallpaper key={(shown.empty?'pending:':'')+shown.prefs.scene+(shown.prefs.scene==='mac'?shown.prefs.macId+(shown.prefs.macVideo?':video':''):shown.src)+stream} {...shown} stream={stream} fail={()=>setError('当前设备无法显示该背景，请换一张壁纸。')}/>
       {!draft&&error&&<p className="desk-warning" role="status">{error}</p>}
     </>,
-    dialog:draft&&<WorkbenchEditor settings title="工作台设置" done="设置已同步" save={save} close={full?exitPreview:close}>
-      <div className="desk-picker" data-full={full}>
+    dialog:draft&&<WorkbenchEditor settings title="工作台设置" titleAction={dirty&&<small className="desk-unsaved" role="status">未保存</small>} done="设置已同步" save={save} close={full?exitPreview:close}>
+      <div className="desk-picker" data-index={index} onKeyDown={e=>{
+        if(full&&section==='壁纸设置'&&['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();step(e.key==='ArrowLeft'?-1:1);}
+      }} data-full={full} data-preview-desktop={full&&section==='基础设置'||undefined}>
+        {(shown.empty||shown.prefs.scene!==prefs.scene||prefs.scene==='mac'&&shown.prefs.macId!==prefs.macId)&&!error&&<output className="desk-loading-wall">正在载入壁纸…</output>}
+        {full&&section==='壁纸设置'&&gallery.current.length>1&&<div className="desk-wall-step"
+          onTouchStart={e=>{const t=e.touches[0];swipe.current=e.touches.length===1?{x:t.clientX,y:t.clientY}:undefined;}}
+          onTouchCancel={()=>{swipe.current=undefined;}}
+          onTouchEnd={e=>{
+            const t=e.changedTouches[0],start=swipe.current;swipe.current=undefined;
+            if(start&&Math.abs(t.clientX-start.x)>Math.max(45,Math.abs(t.clientY-start.y)*1.4))step(t.clientX>start.x?-1:1);
+          }}>
+          <button type="button" aria-label="上一张壁纸" onClick={()=>step(-1)}><ChevronLeft/></button>
+          <button type="button" aria-label="下一张壁纸" onClick={()=>step(1)}><ChevronRight/></button>
+        </div>}
         {full&&<button className="desk-return" type="button" autoFocus onClick={exitPreview}>退出预览</button>}
-        <nav className="desk-sections" aria-label="设置分类">{sections.map(([name,Icon])=>
-          <button key={name} type="button" aria-pressed={name===section} onClick={()=>{setSection(name);}}><Icon size={17}/>{name}</button>)}
+        <nav className="desk-sections" aria-label="设置分类">{sections.map(([name,Icon,text])=>
+          <button key={name} type="button" aria-pressed={name===section} onClick={()=>{
+            setSection(name);showIndex(false);
+            try{sessionStorage.setItem(key+':section',name);}catch{/* Keep the current visit. */}
+          }}><Icon size={18}/>{text}<ChevronRight size={16}/></button>)}
         </nav>
+        {!full&&<button className="desk-settings-back" type="button" aria-label="返回设置" onClick={()=>showIndex(true)}><ChevronLeft size={18}/>{sections.find(([name])=>name===section)?.[2]}</button>}
+        {section==='书签管理'&&<div className="desk-pane desk-fields">
+          <strong>书签管理</strong>
+          <div className="desk-settings-actions">{pages.importButton}
+            <button type="button" disabled={dirty} onClick={()=>{close();pages.organize();}}>批量整理</button>
+          </div>
+          <p className="desk-desktop-only">从浏览器书签栏拖到桌面，或导入浏览器导出的 HTML 文件。</p>
+          {dirty&&<small>请先保存设置，再批量整理。</small>}
+        </div>}
+        {section==='数据与恢复'&&<div className="desk-pane desk-fields">
+          <strong>布局历史</strong>
+          {dirty?<p>请先保存设置，再恢复布局。</p>:pages.restore(close)??<p>暂无可恢复的布局</p>}
+        </div>}
+        {section==='快捷操作'&&<div className="desk-pane desk-fields"><strong>快捷操作</strong>{extras}</div>}
         <div className="desk-pane desk-pane-wallpaper" hidden={section!=='壁纸设置'}>
           <div className="desk-scene-tools">
-            <button type="button" ref={previewButton} onClick={()=>preview(true)}><Maximize2 size={15}/>全屏预览</button>
-            <button type="button" aria-pressed={starred} disabled={scene==='custom'&&!pending&&!cloud} onClick={()=>{
+            <button type="button" onClick={e=>showPreview(e.currentTarget)}><Maximize2 size={15}/>全屏预览</button>
+            <button type="button" aria-label={starred?'取消收藏壁纸':'收藏壁纸'} aria-pressed={starred} disabled={scene==='custom'&&!pending&&!cloud} onClick={()=>{
               if(!starred&&prefs.favorites.length>=80){setError('最多收藏 80 张壁纸。');return;}
               change({favorites:starred?prefs.favorites.filter(s=>!same(s,prefs)):[choice(prefs),...prefs.favorites]});
-            }}><Heart size={15} fill={starred?'currentColor':'none'}/>{starred?'已收藏':'收藏壁纸'}</button>
+            }}><Heart size={15} fill={starred?'currentColor':'none'}/>{starred?'已收藏':'收藏'}</button>
             <ChoiceField compact label="壁纸自动轮换" value={prefs.cycle} onChange={cycle=>change({cycle})}
-              options={[['off','关闭轮换'],['open','打开时随机'],['day','每日随机'],['hour','每小时随机']]}/>
+              options={[['off','不轮换'],['open','打开时随机'],['day','每日随机'],['hour','每小时随机']]}/>
             {prefs.cycle!=='off'&&<ChoiceField compact label="轮换范围" value={prefs.cycleScope&&!prefs.cycleScope.startsWith('group:')?prefs.cycleScope:'all'} onChange={cycleScope=>change({cycleScope})}
               options={[
                 ['all','全部'],
@@ -436,12 +490,12 @@ export function useWallpaper(view:WorkbenchView,openingSeed:number,canManage:boo
               ]}/>}
           </div>
           {prefs.cycle!=='off'&&prefs.cycleScope==='favorites'&&!prefs.favorites.length&&<small className="desk-cycle-note">
-            当前暂无收藏壁纸，将暂时从全部壁纸中轮换。
+            还没有收藏，暂时轮换全部壁纸。
           </small>}
-          <WallpaperPicker quality={selectedQuality} setQuality={setQualityDraft} {...{prefs,change,canManage,pending}} items={macItems} selectFile={setPending} report={setError} src={remote||url} cloud={cloud}/>
+          <WallpaperPicker list={gallery} quality={selectedQuality} setQuality={setQualityDraft} {...{prefs,change,canManage,pending}} items={macItems} selectFile={setPending} report={setError} src={remote||url} cloud={cloud}/>
         </div>
         {section==='分页排序'&&<div className="desk-pane desk-page-order arc-ui" data-order-scroll>
-          <div className="desk-order-help"><span className="desk-order-instruction">拖动分页缩略卡调整顺序，也可用方向键微调</span><span className="desk-order-touch-hint">点击箭头调整分页顺序</span><span>{visiblePages.length} 页</span></div>
+          <div className="desk-order-help"><span className="desk-order-instruction">拖动或用方向键排序</span><span className="desk-order-touch-hint">长按手柄拖动</span>{pages.rename&&<button type="button" disabled={dirty} onClick={()=>{close();pages.rename?.(null);}}>新增分页</button>}<span>{visiblePages.length} 页</span></div>
           {removed.length>0&&<div className="desk-delete-note">
             <div className="desk-delete-summary">
               <span role="status"><strong>删除「{removed.join('」「')}」</strong><span>保留内容移至「{visiblePages[0]}」</span></span>
@@ -462,24 +516,29 @@ export function useWallpaper(view:WorkbenchView,openingSeed:number,canManage:boo
               </label>;
             })}
           </div>}
-          <PageOrderGrid pages={visiblePages} current={group}
+          {dirty&&pages.rename&&<small>保存后可新增或重命名分页</small>}
+          <PageOrderGrid rename={pages.rename&&!dirty?name=>{close();pages.rename?.(name);}:undefined} pages={visiblePages} current={group}
             backdrop={scene==='gradient'?gradient(prefs):scene==='color'?prefs.color:scene==='mac'?`center/cover url(${macImage(prefs.macId,false)}-thumb.jpg)`:scene==='custom'&&(remote||url)?`center/cover url(${remote||url})`:undefined}
             getPreview={name=>pages.pagePreview?.(name)}
             onReorder={next=>setOrder(next)}
             onRemove={name=>setOrder(visiblePages.filter(n=>n!==name))}/>
         </div>}
-        <div className="desk-pane desk-fields" hidden={section!=='基础设置'}>
-          {extras}
-          <strong>页面布局</strong>
-          <label className="desk-check"><input type="checkbox" checked={prefs.align==='center'} onChange={e=>change({align:e.target.checked?'center':'start'})}/>少量卡片居中</label>
-          <label className="desk-check desk-desktop-only"><input type="checkbox" checked={!!prefs.immersiveHeader} onChange={e=>change({immersiveHeader:e.target.checked})}/>沉浸顶栏（悬停屏幕顶部显示导航）</label>
-          <strong>时间与分类</strong>
-          <label className="desk-check"><input type="checkbox" checked={prefs.autoContrast} onChange={e=>change({autoContrast:e.target.checked})}/>跟随壁纸调整文字对比度</label>
-          <label className="desk-check"><input type="checkbox" checked={prefs.seconds} onChange={e=>change({seconds:e.target.checked})}/>显示秒钟</label>
+        <div className="desk-pane desk-fields desk-basics" hidden={section!=='基础设置'}>
+          <div className="desk-section-head">
+            <strong>桌面布局</strong>
+            <button type="button" className="desk-section-reset" onClick={e=>showPreview(e.currentTarget)}>
+              <Maximize2 size={14}/>预览桌面
+            </button>
+          </div>
+          <label className="desk-check"><input type="checkbox" checked={prefs.align==='center'} onChange={e=>change({align:e.target.checked?'center':'start'})}/>卡片不足一行时居中</label>
+          <label className="desk-check desk-desktop-only"><input type="checkbox" checked={!!prefs.immersiveHeader} onChange={e=>change({immersiveHeader:e.target.checked})}/><span>沉浸顶栏<em>指针移到顶部时显示导航</em></span></label>
+          <strong>标题与时钟</strong>
+          <label className="desk-check"><input type="checkbox" checked={prefs.autoContrast} onChange={e=>change({autoContrast:e.target.checked})}/>自动文字对比度</label>
+          <label className="desk-check"><input type="checkbox" checked={prefs.seconds} onChange={e=>change({seconds:e.target.checked})}/>显示秒数</label>
           <ColorChoice label="标题颜色" value={prefs.clockColor} onChange={hex=>change({autoContrast:false,clockColor:hex})}/>
           <div className="desk-section-head">
             <strong>卡片与图标</strong>
-            <button type="button" className="desk-section-reset" onClick={()=>change({
+            <button type="button" className="desk-section-reset" title="重置卡片与图标" onClick={()=>change({
               transparency:defaults.transparency,iconSize:defaults.iconSize,radius:defaults.radius,
               gap:defaults.gap,columns:defaults.columns,textColor:defaults.textColor,
               showDescription:defaults.showDescription,hideBookmarkUrl:defaults.hideBookmarkUrl,hover:defaults.hover,
@@ -488,16 +547,17 @@ export function useWallpaper(view:WorkbenchView,openingSeed:number,canManage:boo
           <Sliders {...{prefs,change}} options={cardOptions}/>
           <ColorChoice label="文字颜色" value={prefs.textColor} onChange={hex=>change({autoContrast:false,textColor:hex})}/>
           <label className="desk-check"><input type="checkbox" checked={prefs.showDescription} onChange={e=>change({showDescription:e.target.checked})}/>显示卡片描述</label>
-          {prefs.showDescription&&<label className="desk-check"><input type="checkbox" checked={!!prefs.hideBookmarkUrl} onChange={e=>change({hideBookmarkUrl:e.target.checked})}/>无简介书签隐藏网址</label>}
+          {prefs.showDescription&&<label className="desk-check"><input type="checkbox" checked={!!prefs.hideBookmarkUrl} onChange={e=>change({hideBookmarkUrl:e.target.checked})}/>书签无描述时隐藏网址</label>}
           <label className="desk-check desk-desktop-only"><input type="checkbox" checked={prefs.hover} onChange={e=>change({hover:e.target.checked})}/>悬停时浮起卡片</label>
         </div>
-        <div className="desk-pane desk-fields desk-engine-fields" hidden={section!=='搜索引擎'}><EngineFields prefs={search.prefs}/></div>
+        <div className="desk-pane desk-fields desk-engine-fields" onChange={()=>markEngine(true)} onClick={e=>{if((e.target as Element).closest('[role=option]'))markEngine(true);}} hidden={section!=='搜索引擎'}><EngineFields prefs={search.prefs}/></div>
       </div>
       {error&&<p role="alert">{error}</p>}
     </WorkbenchEditor>,
   };
 }
-function PageOrderGrid({pages,current,backdrop,getPreview,onReorder,onRemove}:{
+function PageOrderGrid({pages,current,backdrop,getPreview,onReorder,onRemove,rename}:{
+  rename?:(name:string)=>void;
   pages:string[];
   current:string;
   backdrop?:string;
@@ -506,6 +566,7 @@ function PageOrderGrid({pages,current,backdrop,getPreview,onReorder,onRemove}:{
   onRemove:(name:string)=>void;
 }){
   const gridRef=useRef<HTMLDivElement>(null);
+  useReflow(gridRef,pages,'order',true);
   const pagesRef=useRef(pages);
   pagesRef.current=pages;
   const [dragging,setDragging]=useState<{name:string;x:number;y:number;w:number;h:number;ox:number;oy:number}|null>(null);
@@ -521,40 +582,70 @@ function PageOrderGrid({pages,current,backdrop,getPreview,onReorder,onRemove}:{
   };
 
   function beginDrag(name:string,event:React.PointerEvent<HTMLDivElement>){
-    if(pages.length<2||event.button!==0||event.pointerType==='touch')return;
+    const touch=event.pointerType==='touch';
+    if(pages.length<2||event.button!==0||!event.isPrimary||touch&&!(event.target as Element).closest('.desk-order-grip'))return;
     if((event.target as HTMLElement).closest('button'))return;
     const card=event.currentTarget;
     const rect=card.getBoundingClientRect();
     const startX=event.clientX,startY=event.clientY;
     const ox=startX-rect.left,oy=startY-rect.top;
     let active=false;
-
+    const hold=touch?window.setTimeout(()=>{
+      active=true;setDragging({name,x:rect.left,y:rect.top,w:rect.width,h:rect.height,ox,oy});
+    },310):undefined;
+    const area=card.closest<HTMLElement>('[data-order-scroll]');
+    let frame=0,pointerY=startY,pointerX=startX;
+    function scroll(){
+      if(!area||!active)return;
+      const bounds=area.getBoundingClientRect();
+      const before=area.scrollTop;
+      area.scrollTop+=pointerY<bounds.top+40?-7:pointerY>bounds.bottom-40?7:0;
+      if(before!==area.scrollTop)target();
+      frame=requestAnimationFrame(scroll);
+    }
     const onMove=(e:PointerEvent)=>{
+      if(e.pointerId!==event.pointerId)return;
       if(!active){
+        if(touch)return;
         if(Math.hypot(e.clientX-startX,e.clientY-startY)<5)return;
         active=true;
       }
+      pointerY=e.clientY;pointerX=e.clientX;if(!frame)scroll();
       e.preventDefault();
       setDragging({name,x:e.clientX-ox,y:e.clientY-oy,w:rect.width,h:rect.height,ox,oy});
+      target();
+    };
+    function target(){
       const container=gridRef.current;
       if(!container)return;
       const cards=Array.from(container.querySelectorAll<HTMLElement>('[data-page-name]'));
       for(const el of cards){
         const targetName=el.dataset.pageName;
         if(!targetName||targetName===name)continue;
-        const r=el.getBoundingClientRect();
-        if(e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom){
+        const box=container.getBoundingClientRect();
+        const left=box.left+el.offsetLeft,top=box.top+el.offsetTop;
+        if(pointerX>=left&&pointerX<=left+el.offsetWidth&&pointerY>=top&&pointerY<=top+el.offsetHeight){
           moveByName(name,targetName);
           break;
         }
       }
     };
-    const onUp=()=>{
+    const original=pagesRef.current;
+    const onEscape=(e:KeyboardEvent)=>{
+      if((active||touch)&&e.key==='Escape'){e.preventDefault();e.stopPropagation();onUp(e);}
+    };
+    const onUp=(event:Event)=>{
+      clearTimeout(hold);cancelAnimationFrame(frame);
+      if(active&&event.type!=='pointerup')onReorder(original);
+      window.removeEventListener('keydown',onEscape,true);
+      window.removeEventListener('blur',onUp);
       window.removeEventListener('pointermove',onMove);
       window.removeEventListener('pointerup',onUp);
       window.removeEventListener('pointercancel',onUp);
       setDragging(null);
     };
+    window.addEventListener('keydown',onEscape,true);
+    window.addEventListener('blur',onUp);
     window.addEventListener('pointermove',onMove,{passive:false});
     window.addEventListener('pointerup',onUp);
     window.addEventListener('pointercancel',onUp);
@@ -566,11 +657,12 @@ function PageOrderGrid({pages,current,backdrop,getPreview,onReorder,onRemove}:{
         const pv=getPreview(name);
         const isCurrent=name===current;
         const isGhost=dragging?.name===name;
-        return <div key={name} data-page-name={name} role="listitem" tabIndex={0} className="desk-order-card"
+        return <div key={name} data-motion-key={name} data-page-name={name} role="listitem" tabIndex={0} className="desk-order-card"
           data-current={isCurrent||undefined}
           data-ghost={isGhost||undefined}
           onPointerDown={e=>beginDrag(name,e)}
           onKeyDown={e=>{
+            if(e.target!==e.currentTarget)return;
             if((e.key==='ArrowLeft'||e.key==='ArrowUp')&&i>0){e.preventDefault();moveByName(name,pages[i-1]);}
             else if((e.key==='ArrowRight'||e.key==='ArrowDown')&&i<pages.length-1){e.preventDefault();moveByName(name,pages[i+1]);}
           }}>
@@ -583,9 +675,9 @@ function PageOrderGrid({pages,current,backdrop,getPreview,onReorder,onRemove}:{
           <div className="desk-order-card-foot">
             <span className="desk-order-index">{i+1}</span>
             <GripVertical size={13} className="desk-order-grip" aria-hidden="true"/>
-            <strong aria-current={isCurrent?'page':undefined}>{name}</strong>
+            <strong aria-current={isCurrent?'page':undefined}>{rename?<button type="button" aria-label={'重命名分页 '+name} onClick={()=>rename(name)}>{name}</button>:name}</strong>
             {isCurrent&&<span className="desk-order-current-dot" title="当前页" aria-label="当前页"/>}
-            {pv&&<span className="desk-order-card-count">{pv.count} 项</span>}
+            {pv&&<span className="desk-order-card-count">{pv.count?pv.count+' 项':'空白页'}</span>}
             {pages.length>1&&<span className="desk-order-moves">
               <button type="button" aria-label={'上移分页 '+name} disabled={i===0}
                 onClick={e=>{e.stopPropagation();if(i>0)moveByName(name,pages[i-1]);}}><ChevronUp size={15}/></button>
@@ -639,6 +731,35 @@ function Wallpaper({prefs,src,video,image,node,fail,stream,empty}:{empty?:boolea
     media.addEventListener('change',update);
     return ()=>media.removeEventListener('change',update);
   },[hasPortrait]);
+  // Keep just the outgoing surface for the dissolve, never a second media player.
+  useLayoutEffect(()=>{
+    const host=ref.current;
+    if(!host||empty)return;
+    return ()=>{
+      if(matchMedia('(prefers-reduced-motion: reduce)').matches||document.hidden)return;
+      const scene=host.closest<HTMLElement>('.desk-scene');
+      if(!scene||!scene.closest('.workbench-directory')?.isConnected)return;
+      const frame=scene.cloneNode(false) as HTMLElement;
+      frame.className='desk-outgoing';
+      const inner=host.parentElement!.cloneNode(false) as HTMLElement;
+      const renderer=host.cloneNode(false) as HTMLElement;
+      inner.append(renderer);frame.append(inner);
+      const src=host.querySelector('video, img, canvas') as HTMLVideoElement|HTMLImageElement|HTMLCanvasElement|null;
+      if(src){
+        const w=src instanceof HTMLVideoElement?src.videoWidth:src instanceof HTMLImageElement?src.naturalWidth:src.width;
+        const h=src instanceof HTMLVideoElement?src.videoHeight:src instanceof HTMLImageElement?src.naturalHeight:src.height;
+        if(!w||!h)return;
+        const copy=document.createElement('canvas'),factor=Math.min(1,1920/Math.max(w,h));
+        copy.width=w*factor;copy.height=h*factor;copy.style.cssText='width:100%;height:100%;object-fit:cover';
+        try{copy.getContext('2d')!.drawImage(src,0,0,copy.width,copy.height);}catch{return;}
+        renderer.append(copy);
+      }
+      scene.parentElement?.querySelector('.desk-outgoing')?.remove();
+      scene.after(frame);
+      const clear=()=>frame.remove();
+      frame.animate([{opacity:1},{opacity:0}],{duration:370,easing:'ease-in-out'}).finished.then(clear,clear);
+    };
+  },[empty]);
   // WebKit may download a private no-store image again if mounted as a second img.
   useLayoutEffect(()=>{
     if(empty||!node||id!=='mac'||prefs.macVideo)return;
@@ -671,10 +792,11 @@ const cardOptions=[['transparency','卡片透明度',35,95,'%'],['iconSize','图
 const imageOptions=[['blur','模糊度',0,24,'px'],['brightness','亮度',30,120,'%']] as const;
 function Sliders({prefs,change,options}:{prefs:Preferences;change:Change;options:typeof cardOptions|typeof imageOptions}){
   return options.map(([key,label,min,max,unit])=>
-    <label className="desk-option" key={key}>{label}
+    <div className="desk-option" key={key}>{label}
       <RangeInput min={min} max={max} value={prefs[key]} aria-label={label} onChange={e=>change({[key]:e.target.valueAsNumber})}/>
       <output>{key==='columns'&&!prefs[key]?'自动':prefs[key]+unit}</output>
-    </label>);
+      <button type="button" aria-label={'重置'+label} disabled={prefs[key]===defaults[key]} onClick={()=>change({[key]:defaults[key]})}><RotateCcw size={14}/></button>
+    </div>);
 }
 
 function Thumbnail({src}:{src:string}){
@@ -682,15 +804,42 @@ function Thumbnail({src}:{src:string}){
   if(failed===src)return <span className="desk-preview-failed" aria-hidden="true">暂无预览</span>;
   return <span className="desk-thumbnail"><img alt="" loading="lazy" src={src} onError={()=>setFailed(src)}/></span>;
 }
+function MotionPreview({id,clip}:{id:string;clip?:string}){
+  const host=useRef<HTMLSpanElement>(null);
+  const [on,play]=useState(false);
+  useEffect(()=>{
+    const button=host.current!.closest('button')!;
+    let timer:number;
+    const stop=()=>{clearTimeout(timer);play(false);};
+    const start=()=>{
+      if(!matchMedia('(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)').matches)return;
+      timer=window.setTimeout(()=>play(true),280);
+    };
+    button.addEventListener('pointerenter',start);
+    button.addEventListener('pointerleave',stop);
+    button.addEventListener('click',stop);
+    return ()=>{clearTimeout(timer);button.removeEventListener('pointerenter',start);button.removeEventListener('pointerleave',stop);button.removeEventListener('click',stop);};
+  },[]);
+  useEffect(()=>{
+    if(on)return startScene(host.current!,id,()=>play(false));
+  },[on,id,clip]);
+  return <span ref={host} className={'desk-live xh-canvas-scene--'+id} data-on={on||undefined} aria-hidden="true">
+    {on&&clip&&<video muted playsInline loop src={clip} onError={()=>play(false)}/>}
+    {on&&(id==='aurora'||id==='side-rays')&&<span className="xh-canvas-aurora-layer"/>}
+  </span>;
+}
+
 function ScenePreview({id}:{id:string}){
   return id.startsWith('art-')?<Thumbnail src={artPoster(id)}/>:<span className={'xh-canvas-scene-preview--'+id}/>;
 }
 
-function WallpaperPicker({pending,prefs,change,selectFile,report,canManage,src,cloud,items,quality,setQuality}:{quality:string;setQuality:(value:string)=>void;canManage:boolean;items?:MacScene[];
+function WallpaperPicker({list,pending,prefs,change,selectFile,report,canManage,src,cloud,items,quality,setQuality}:{list:{current:SceneChoice[]};quality:string;setQuality:(value:string)=>void;canManage:boolean;items?:MacScene[];
   prefs:Preferences;change:Change;
   pending?:File;selectFile:(file?:File)=>void;report:(text:string)=>void;src:string;cloud?:string}){
   const [tab,setTab]=useState(()=>['color','gradient'].includes(prefs.scene)?'颜色':prefs.scene==='custom'?'自定义':
     (prefs.scene==='mac'?prefs.macVideo:dynamicScenes.some(s=>s.id===prefs.scene))?'动态':'静态');
+  const [query,search]=useState('');
+  const [category,filterCategory]=useState('');
   const [wallFilter,setWallFilter]=useState<'visible'|'hidden'>('visible');
   const {resolved}=useAppearance();
   const thumb=(id:string)=>macImage(id,resolved==='dark')+'-thumb.jpg';
@@ -717,11 +866,17 @@ function WallpaperPicker({pending,prefs,change,selectFile,report,canManage,src,c
     const k=wallpaperKey(candidate,cloud);
     change({dislikedWallpapers:prefs.dislikedWallpapers.filter(x=>x!==k)});
   };
-  const pictures:MacScene[]=canManage?[...reference,...(items??[]).filter(item=>!item.video&&!item.motion)]:[];
+  const pictures:MacScene[]=canManage?[...reference,...(items??[]).filter(item=>!item.video&&!reference.some(ref=>ref.id===item.id))]:[];
   const clips=items?.filter(item=>item.video||item.motion).map(item=>({...item,video:true}))??[];
   const baseChoice=choice(prefs);
-  const rawGallery=tab==='动态'?clips:pictures;
-  const rawBuiltIn=tab==='动态'?dynamicScenes:staticScenes;
+  const keyword=query.trim().toLowerCase();
+  const matches=(item:{label:string})=>item.label.toLowerCase().includes(keyword);
+  const library=tab==='动态'?clips:pictures;
+  const presets=tab==='动态'?dynamicScenes:staticScenes;
+  const categories=Array.from(new Set(library.map(item=>item.group).filter((g):g is string=>!!g)));
+  const rawGallery=library.filter(item=>(!category||item.group===category)&&matches(item));
+  const rawBuiltIn=category?[]:presets.filter(matches);
+  const canPlay=prefs.scene==='mac'&&items?.some(item=>item.id===prefs.macId&&item.motion&&!item.video);
   const visibleGallery=rawGallery.filter(item=>!isDisliked({...baseChoice,...macPatch(item)}));
   const hiddenGallery=rawGallery.filter(item=>isDisliked({...baseChoice,...macPatch(item)}));
   const visibleBuiltIn=rawBuiltIn.filter(item=>!isDisliked({...baseChoice,scene:item.id}));
@@ -731,18 +886,29 @@ function WallpaperPicker({pending,prefs,change,selectFile,report,canManage,src,c
   const visibleCount=visibleBuiltIn.length+visibleGallery.length;
   const hiddenCount=hiddenBuiltIn.length+hiddenGallery.length;
   const recentVisible=prefs.recent.filter(item=>!isDisliked(item));
+  useLayoutEffect(()=>{
+    list.current=tab==='收藏'?prefs.favorites:tab==='最近'?recentVisible:
+      tab==='颜色'?colors.map(color=>({...baseChoice,scene:'color',color})):
+      tab==='自定义'||wallFilter==='hidden'?[]:[
+        ...builtIn.map(({id})=>({...baseChoice,scene:id})),
+        ...gallery.map(item=>({...baseChoice,...macPatch(item)})),
+      ];
+  });
   const scene=prefs.scene;
   const background=scene==='gradient'?gradient(prefs):scene==='color'?prefs.color:scene==='mac'?'center/cover url('+thumb(prefs.macId)+')':
     scene==='custom'&&src?'center/cover url('+src+')':undefined;
   return <>
     <div className="desk-sample">
       <div className={'xh-canvas-scene-preview--'+scene} style={{background,filter:'brightness('+prefs.brightness+'%) blur('+prefs.blur/5+'px)'}}>{scene.startsWith('art-')&&<ScenePreview id={scene}/>}</div>
-      <div><Sliders {...{prefs,change}} options={imageOptions}/></div>
+      <details><summary>画面调整 <small>亮度 {prefs.brightness}% · 模糊 {prefs.blur}px</small></summary>
+        <Sliders {...{prefs,change}} options={imageOptions}/></details>
     </div>
+    {canPlay&&<button type="button" className="desk-wall-toggle" onClick={()=>change({macVideo:!prefs.macVideo})}>
+      {prefs.macVideo?<Image size={16}/>:<Play size={16}/>}{prefs.macVideo?'切换为静态':'播放航拍'}</button>}
     <div className="desk-wall-sticky">
       <div className="desk-libraries" role="group" aria-label="壁纸类型">
         {['静态','动态','颜色','自定义','收藏','最近'].map(name=><button type="button" key={name} aria-pressed={name===tab}
-          onClick={()=>{setTab(name);setWallFilter('visible');}}>{name}</button>)}
+          onClick={()=>{setTab(name);setWallFilter('visible');filterCategory('');search('');}}>{name}</button>)}
       </div>
     </div>
     {(tab==='静态'||tab==='动态')&&<div className="desk-wall-bar">
@@ -752,6 +918,14 @@ function WallpaperPicker({pending,prefs,change,selectFile,report,canManage,src,c
           {videoQualities.map(([val,text])=><button key={val} type="button" aria-pressed={quality===val} onClick={()=>setQuality(val)}>{text}</button>)}
         </div>
       </div>}
+      {(query||library.length+presets.length>8)&&<SearchField label="搜索壁纸" placeholder="搜索壁纸" value={query}
+        onValueChange={search} autoComplete="off" onKeyDown={e=>{
+          if(e.nativeEvent.isComposing)return;
+          if(e.key==='Enter')e.preventDefault();
+          if(e.key==='Escape'&&query){e.preventDefault();e.stopPropagation();search('');}
+        }}/>}
+      {categories.length>1&&<ChoiceField compact label="壁纸分类" value={category} onChange={filterCategory}
+        options={[['','分类'],...categories.map(name=>[name,name] as const)]}/>}
       <div className="desk-wall-filter" role="group" aria-label="壁纸筛选">
         <button type="button" aria-pressed={wallFilter==='visible'} onClick={()=>setWallFilter('visible')}>全部 <span>{visibleCount}</span></button>
         <button type="button" aria-pressed={wallFilter==='hidden'} onClick={()=>setWallFilter('hidden')}>隐藏 <span>{hiddenCount}</span></button>
@@ -770,7 +944,7 @@ function WallpaperPicker({pending,prefs,change,selectFile,report,canManage,src,c
           </button>
           <div className="desk-wall-actions">
             <button type="button" className="desk-wall-act desk-wall-act-fav" data-active={fav||undefined}
-              aria-label={fav?'取消收藏':'收藏壁纸'} title={fav?'取消收藏':'收藏壁纸'} onClick={e=>toggleFav(s,e)}>
+              aria-label={fav?'取消收藏':'收藏'} title={fav?'取消收藏':'收藏'} onClick={e=>toggleFav(s,e)}>
               <Heart size={12} fill={fav?'currentColor':'none'}/>
             </button>
             {tab!=='收藏'&&!selected&&<button type="button" className="desk-wall-act desk-wall-act-hide"
@@ -780,7 +954,7 @@ function WallpaperPicker({pending,prefs,change,selectFile,report,canManage,src,c
           </div>
         </div>;
       })}
-      {!(tab==='收藏'?prefs.favorites:recentVisible).length&&<p>{tab==='收藏'?'选中壁纸后点击收藏壁纸。':'还没有保存过壁纸。'}</p>}
+      {!(tab==='收藏'?prefs.favorites:recentVisible).length&&<p>{tab==='收藏'?'暂无收藏':'还没有保存过壁纸。'}</p>}
     </div>:tab==='颜色'?<>
       <strong>纯色</strong>
       <div className="desk-colors">
@@ -794,7 +968,7 @@ function WallpaperPicker({pending,prefs,change,selectFile,report,canManage,src,c
       </div>
       <strong>渐变色</strong>
       <button type="button" className="desk-gradient" style={{background:gradient(prefs)}} aria-label="应用渐变色"
-        aria-pressed={scene==='gradient'} onClick={()=>change({scene:'gradient'})}><Check size={18}/></button>
+        aria-pressed={scene==='gradient'} onClick={()=>change({scene:'gradient'})}><span aria-hidden="true" className="desk-angle"><b style={{transform:'rotate('+prefs.angle+'deg)'}}>↑</b>{prefs.angle}°</span><Check size={18}/></button>
       <div className="desk-stops">
         <ColorChoice mini label="起始颜色" value={prefs.color} onChange={hex=>change({scene:'gradient',color:hex})}/>
         <RangeInput min={0} max={360} aria-label="渐变角度" value={prefs.angle} onChange={e=>change({scene:'gradient',angle:e.target.valueAsNumber})}/>
@@ -829,7 +1003,8 @@ function WallpaperPicker({pending,prefs,change,selectFile,report,canManage,src,c
               else change({scene:id});
             }}>
               <ScenePreview id={id}/>
-              <span className="desk-wall-name">{label}</span><Check size={16}/>
+              {tab==='动态'&&<MotionPreview id={id}/>}
+              <span className="desk-wall-name">{tab==='动态'&&<Play aria-hidden size={12} fill="currentColor"/>}{label}</span><Check size={16}/>
             </button>
             <div className="desk-wall-actions">
               {wallFilter==='hidden'?<button type="button" className="desk-wall-act desk-wall-act-show"
@@ -837,7 +1012,7 @@ function WallpaperPicker({pending,prefs,change,selectFile,report,canManage,src,c
                 <Eye size={12}/>
               </button>:<>
                 <button type="button" className="desk-wall-act desk-wall-act-fav" data-active={fav||undefined}
-                  aria-label={fav?'取消收藏':'收藏壁纸'} title={fav?'取消收藏':'收藏壁纸'} onClick={e=>toggleFav(cand,e)}>
+                  aria-label={fav?'取消收藏':'收藏'} title={fav?'取消收藏':'收藏'} onClick={e=>toggleFav(cand,e)}>
                   <Heart size={12} fill={fav?'currentColor':'none'}/>
                 </button>
                 {!selected&&<button type="button" className="desk-wall-act desk-wall-act-hide"
@@ -858,7 +1033,9 @@ function WallpaperPicker({pending,prefs,change,selectFile,report,canManage,src,c
               else change(patch);
             }}>
               <Thumbnail src={thumb(item.id)}/>
-              <span className="desk-wall-name">{item.label}</span><Check size={16}/>
+              {item.video&&item.uhd60&&<MotionPreview id="mac" clip={macBase+item.id+'-720.mp4'}/>}
+              {(item.uhd60||item.width&&item.height)&&<small aria-hidden="true" className="desk-resolution">{item.uhd60&&item.video?'4K · 60 fps':item.width&&item.height?item.width+' × '+item.height:'4K'}</small>}
+              <span className="desk-wall-name">{item.video&&<Play aria-hidden size={12} fill="currentColor"/>}{item.label}</span><Check size={16}/>
             </button>
             <div className="desk-wall-actions">
               {wallFilter==='hidden'?<button type="button" className="desk-wall-act desk-wall-act-show"
@@ -866,7 +1043,7 @@ function WallpaperPicker({pending,prefs,change,selectFile,report,canManage,src,c
                 <Eye size={12}/>
               </button>:<>
                 <button type="button" className="desk-wall-act desk-wall-act-fav" data-active={fav||undefined}
-                  aria-label={fav?'取消收藏':'收藏壁纸'} title={fav?'取消收藏':'收藏壁纸'} onClick={e=>toggleFav(cand,e)}>
+                  aria-label={fav?'取消收藏':'收藏'} title={fav?'取消收藏':'收藏'} onClick={e=>toggleFav(cand,e)}>
                   <Heart size={12} fill={fav?'currentColor':'none'}/>
                 </button>
                 {!selected&&<button type="button" className="desk-wall-act desk-wall-act-hide"
@@ -878,7 +1055,10 @@ function WallpaperPicker({pending,prefs,change,selectFile,report,canManage,src,c
           </div>;
         })}
       </div>
-      {wallFilter==='hidden'&&!builtIn.length&&!gallery.length&&<p className="desk-wall-empty">当前分类暂无隐藏壁纸。</p>}
+      {!builtIn.length&&!gallery.length&&(keyword||wallFilter==='hidden')&&<p className="desk-wall-empty" role="status">
+        {keyword?'没有匹配的壁纸':'暂无隐藏壁纸'}
+        {keyword&&<button type="button" onClick={()=>search('')}>清空搜索</button>}
+      </p>}
       {tab==='动态'&&<details hidden><summary>棱镜组件许可</summary>{prismLicense}</details>}
     </>}
     </div>

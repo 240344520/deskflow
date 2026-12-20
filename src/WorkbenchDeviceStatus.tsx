@@ -29,7 +29,8 @@ function deviceEntry(deviceId:string,tools:Tool[]){
 }
 export default function DeviceStatus({active,tools=[]}:{active:boolean;tools?:Tool[]}){
   const [details,setDetails]=useState(false);
-  const [sample,setSample]=useState<Sample>();
+  const [history,record]=useState<Sample[]>([]);
+  const sample=history[history.length-1];
   const [error,setError]=useState(false);
   const [refreshing,setRefreshing]=useState(false);
   const [retry,setRetry]=useState(0);
@@ -52,7 +53,7 @@ export default function DeviceStatus({active,tools=[]}:{active:boolean;tools?:To
         if(!res.ok)throw Error();
         const data:Sample=await res.json();
         if(!Array.isArray(data.devices))throw Error();
-        if(!stopped&&pending===attempt){setSample(data);setError(false);}
+        if(!stopped&&pending===attempt){record(h=>[...h.slice(-9),data]);setError(false);}
       }catch{
         if(!stopped&&pending===attempt)setError(true);
       }finally{
@@ -103,14 +104,18 @@ export default function DeviceStatus({active,tools=[]}:{active:boolean;tools?:To
             const capacity=bytes?capacityLabel(bytes):undefined;
             const tone=value>=95?'danger':value>=(key==='disk'?85:80)?'warning':'normal';
             const status=tone==='danger'?'告警':tone==='warning'?'偏高':'正常';
-            return <td key={key} data-tone={tone}>
+            const series=history.map(s=>s.devices.find(d=>d.id===device.id)?.[key]);
+            const recent=series.slice(series.lastIndexOf(undefined)+1) as number[];
+            const trend=recent.length>1?'最近 '+recent.length+' 次采样，'+recent[0]+'% → '+value+'%':'';
+            return <td key={key} data-tone={tone} title={trend||undefined}>
               <span className="desk-device-metric-label" aria-hidden="true">{label}</span>
               <span className="desk-device-value" aria-hidden="true"><span>{value}%</span>
+                {trend&&<svg className="desk-trend" viewBox="0 0 40 16"><polyline points={recent.map((v,i)=>i*40/(recent.length-1)+','+(15-v*.14)).join(' ')}/></svg>}
                 {capacity&&<small className="desk-device-capacity" title={'已用 / 总容量 '+capacity}>{capacity.replace(' / ','/')}</small>}
               </span>
               <span className="desk-device-gauge">
                 <span className="desk-device-track" style={{'--usage':value+'%'} as CSSProperties}>
-                  <meter aria-label={device.name+' '+label} aria-valuetext={[value+'%',status,capacity].filter(Boolean).join('，')}
+                  <meter aria-label={device.name+' '+label} aria-valuetext={[value+'%',status,capacity,trend].filter(Boolean).join('，')}
                     min={0} max={100} value={value}/>
                 </span>
                 {tone!=='normal'&&<span className="desk-device-alert" aria-hidden="true">{status}</span>}

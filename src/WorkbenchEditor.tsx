@@ -1,3 +1,4 @@
+import {motionAllowed,folderMotion} from './workbenchMotion';
 import {useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type FormEvent, type PointerEvent, type ReactNode} from 'react';
 import {createPortal} from 'react-dom';
 import {X} from 'lucide-react';
@@ -8,7 +9,8 @@ import useEditorViewport from './media/useEditorViewport';
 import {showSiteToast} from './SiteToast';
 import './media/page-media.css';
 
-export default function WorkbenchEditor({title, titleAction, container, subject, pending, browse, settings, style, children, close, save, done}: {
+export default function WorkbenchEditor({originId,title, titleAction, container, subject, pending, browse, settings, style, children, close, save, done}: {
+  originId?:string;
   title: string;
   titleAction?: ReactNode;
   container?: Element | null;
@@ -27,12 +29,23 @@ export default function WorkbenchEditor({title, titleAction, container, subject,
   const running = useRef(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const dismiss = () => {if (!running.current) close();};
+  const pull=useRef<number|null>(null);
+  const closing=useRef(false);
+  const dismiss=()=>{
+    if(running.current||closing.current)return;
+    const node=dialog.current;
+    const exit=node&&originId&&folderMotion(node,originId,true);
+    if(!exit){close();return;}
+    closing.current=true;
+    node.style.pointerEvents='none';
+    exit.onfinish=()=>{if(node.isConnected)close();};
+  };
   const backdrop = useDialogBackdrop(dismiss);
   useLayoutEffect(() => {
     const element = dialog.current!, restore = document.activeElement as HTMLElement | null;
     const release = acquireBodyScrollLock();
     element.showModal();
+    if(originId)folderMotion(element,originId);
     if (!settings && !browse && matchMedia('(pointer:fine)').matches) element.querySelector<HTMLElement>('input:not([type=hidden]):not(:disabled),textarea:not(:disabled),.desk-choice:not(:disabled)')?.focus({preventScroll: true});
     return () => {
       element.close();
@@ -63,6 +76,24 @@ export default function WorkbenchEditor({title, titleAction, container, subject,
   }
   return createPortal(<dialog ref={dialog} tabIndex={-1} style={style} data-browse={browse} className={"page-media-editor workbench-tool-editor"+(settings?" desk-dialog":"")} aria-labelledby={id}
     onKeyDown={event => {trapDialogTab(event);event.stopPropagation();}} onCancel={event => {event.preventDefault();event.stopPropagation();dismiss();}} {...backdrop}>
+    {browse&&<div className="desk-sheet-handle" aria-hidden="true" onPointerDown={e=>{
+      if(!e.isPrimary||busy||pending||dialog.current?.querySelector('input:focus,textarea:focus,[contenteditable=true]:focus'))return;
+      pull.current=e.clientY;e.currentTarget.setPointerCapture(e.pointerId);
+    }} onPointerMove={e=>{
+      if(pull.current===null||!motionAllowed()||!e.isPrimary)return;
+      dialog.current!.style.translate='0 '+Math.max(0,(e.clientY-pull.current)*.65)+'px';
+    }} onLostPointerCapture={()=>{
+      if(pull.current===null)return;
+      pull.current=null;dialog.current!.style.removeProperty('translate');
+    }} onPointerUp={e=>{
+      if(pull.current===null||!e.isPrimary)return;
+      const dy=e.clientY-pull.current;
+      pull.current=null;
+      const node=dialog.current!;
+      node.style.removeProperty('translate');
+      if(dy>=84)dismiss();
+      else if(dy>0&&motionAllowed())node.animate([{translate:'0 '+dy*.65+'px'},{translate:'0 0'}],{duration:180,easing:'ease-out'});
+    }}/>}
     <header className="page-media-editor-header">
       <div className="workbench-editor-heading">
         <div><h2 id={id}>{title}</h2>{titleAction}{subject && <p>{subject}</p>}</div>
