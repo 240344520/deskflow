@@ -19,7 +19,6 @@ import {FolderCard,folderId} from './WorkbenchFolder';
 import {useDeskPages} from './workbenchSlide';
 import DeskSearch,{useSearchSettings} from './WorkbenchSearch';
 import {Clock,PageDots,DeskSettings,type PagePreview} from './WorkbenchStart';
-import WorkbenchMobileBrief from './WorkbenchMobileBrief';
 import {useWallpaper} from './WorkbenchWallpaper';
 import ResourceEmptyState from './ResourceEmptyState';
 import {clearWorkbenchView,workbenchView,type WorkbenchCatalog,type WorkbenchView} from './workbenchView';
@@ -980,10 +979,6 @@ function WorkbenchDirectory({openingSeed,view,tools:shared,groups,save,saveGroup
       </div>
       <DeskSearch key={view.accountId} view={view} settings={search} ask={launch} aliases={aliases}
         tools={tools.map(t=>({...t,group:assignments[t.id]||t.group}))} openTool={openTool} edit={()=>wallpaper.open('搜索引擎')}/>
-      {current&&<WorkbenchMobileBrief accountId={view.accountId} tasks={studio.desk.tasks??[]} blocks={blocks}
-        tools={tools} pins={pins} used={studio.desk.used} checks={studio.health?.checks} currentGroup={current}
-        onSelectGroup={choose} onOpenCalendar={()=>studio.setAgenda(true)} onInspectTask={id=>studio.inspect(id)}
-        onOpenTool={rememberTool}/>}
       <PageDots menu={openMenu} reorder={(from,to)=>moveGroup(from,to,current)} add={saveGroup?()=>openGroup(null):undefined} names={groupNames} current={current} choose={choose} dragging={!!preview} target={preview?.target?.group}
         previews={groupNames.map((name):PagePreview=>{
           const groupTools=forGroup(name);
@@ -1037,6 +1032,35 @@ function WorkbenchDirectory({openingSeed,view,tools:shared,groups,save,saveGroup
           if(sb)return 1;
           return 0;
         });
+        // On 2-column narrow/mobile auto-flow, avoid orphan gaps:
+        // promote 1-col widgets to full width and stretch a lone bottom 1x1 card across the row.
+        const mobileCompact=!positioned&&capacity===2;
+        const mobileFullSpanIds=new Set<string>();
+        if(mobileCompact){
+          let col0=0,col1=0;
+          const singles:{id:string;row:number;col:0|1}[]=[];
+          for(const tool of renderTools){
+            const isWidget=blocks.some(b=>b.id===tool.id);
+            const isFolder=foldersById.has(tool.id);
+            const [cw=1,ch=1]=sizeFor(tool.id).split('x').map(Number);
+            const span=isWidget?2:Math.min(2,Math.max(1,cw));
+            if(span>=2){
+              const r=Math.max(col0,col1);
+              col0=col1=r+ch;
+            }else{
+              const c:0|1=col0<=col1?0:1;
+              const r=c===0?col0:col1;
+              if(!isFolder&&ch===1)singles.push({id:tool.id,row:r,col:c});
+              if(c===0)col0+=ch;else col1+=ch;
+            }
+          }
+          if(Math.abs(col0-col1)===1){
+            const maxRow=Math.max(col0,col1)-1;
+            const loneCol:0|1=col0>col1?0:1;
+            const lone=singles.find(s=>s.row===maxRow&&s.col===loneCol);
+            if(lone)mobileFullSpanIds.add(lone.id);
+          }
+        }
         const peer=name!==current;
         const serviceStatus=(id:string)=>studio.manager&&toolsById.get(id)?.revision!=='bookmark'&&<Status check={studio.health?.checks.find(c=>c.id===id)}
           fallback={studio.health?'尚无检测结果':'暂未取得服务状态'}/>;
@@ -1066,11 +1090,15 @@ function WorkbenchDirectory({openingSeed,view,tools:shared,groups,save,saveGroup
               const position=placed.has(tool.id)?saved:undefined;
               const resize=(size:string)=>persist({sizes:{...sizes,[tool.id]:size},...placeCard(tool.id,name,saved,size)});
               const [w,h]=sizeFor(tool.id).split('x').map(Number);
-              if(widget)return <WidgetCard capacity={capacity} position={position} key={tool.id} id={tool.id} kind={widget.kind} size={sizes[tool.id]||'2x2'}
-                dragging={preview?.item.id===tool.id} insert={!preview?.target?.slot&&preview?.target?.card===tool.id?preview.target.before?'before':'after':undefined}
-                resize={resize} remove={()=>removeWidget(tool.id)}>
-                <WidgetBody ask={launch} id={tool.id} drafts={taskDrafts} active={!peer} kind={widget.kind} studio={studio} tools={tools} pins={pins}/>
-              </WidgetCard>;
+              if(widget){
+                const rawSize=sizes[tool.id]||'2x2';
+                const effectiveSize=mobileCompact&&rawSize.startsWith('1x')?'2x'+rawSize.slice(2):rawSize;
+                return <WidgetCard capacity={capacity} position={position} key={tool.id} id={tool.id} kind={widget.kind} size={effectiveSize}
+                  dragging={preview?.item.id===tool.id} insert={!preview?.target?.slot&&preview?.target?.card===tool.id?preview.target.before?'before':'after':undefined}
+                  resize={resize} remove={()=>removeWidget(tool.id)}>
+                  <WidgetBody ask={launch} id={tool.id} drafts={taskDrafts} active={!peer} kind={widget.kind} studio={studio} tools={tools} pins={pins}/>
+                </WidgetCard>;
+              }
               const editBookmarkAction=(bookmarkTool:Tool)=><button type="button" onClick={e=>{
                 e.currentTarget.closest<HTMLElement>('[popover]')?.hidePopover();
                 const found=bookmarks.find(b=>b.id===bookmarkTool.id);
@@ -1126,7 +1154,10 @@ function WorkbenchDirectory({openingSeed,view,tools:shared,groups,save,saveGroup
                   }else await commit({folders:nextFolders});
                 }} remove={withBookmarks=>removeFolder(folder,withBookmarks)}>{display=>renderCard(tool,false,display)}</FolderCard>;
               const card=renderCard(tool);
-              return <WorkbenchToolActions placement={position?{gridColumn:Math.min(position.column,Math.max(1,capacity-w+1))+' / span '+Math.min(capacity,w),gridRow:position.row+' / span '+h}:undefined} extra={<>
+              const cardPlacement=position
+                ?{gridColumn:Math.min(position.column,Math.max(1,capacity-w+1))+' / span '+Math.min(capacity,w),gridRow:position.row+' / span '+h}
+                :mobileFullSpanIds.has(tool.id)?{gridColumn:'span 2'}:undefined;
+              return <WorkbenchToolActions placement={cardPlacement} extra={<>
                 {!!destinations.length&&<button type="button" className="desk-touch-action" onClick={e=>{
                   e.currentTarget.closest<HTMLElement>('[popover]')?.hidePopover();
                   setMoving({tool});

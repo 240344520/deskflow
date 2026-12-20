@@ -1973,6 +1973,8 @@ dialog.workbench-tool-editor .desk-field-popup [role=option][aria-selected=true]
   .desk-body .desk-head{padding-inline:42px;min-height:36px;--clock-size:clamp(20px,6.4vw,30px)}
   .desk-body .desk-category .workbench-group-title{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .desk-body .desk-category{padding-right:9px;margin-right:9px}
+  .workbench-directory .desk-collection{margin-top:14px}
+  .workbench-directory .workbench-group:not([data-positioned]) .workbench-grid{grid-auto-flow:dense}
 }
 @media(orientation:landscape) and (max-height:540px) and (pointer:coarse){
   .workbench-directory{padding-top:8px}
@@ -2174,51 +2176,4 @@ dialog.workbench-tool-editor .desk-field-popup [role=option][aria-selected=true]
 }
 @media(min-width:701px) and (pointer:fine) and (max-width:1180px){
   .workbench-directory:has(.desk-scene) .desk-body{width:min(1680px,calc(100% - 32px))}
-}
-
-/* Mobile-only Today Brief summary strip. */
-.desk-mobile-brief{display:none}
-@media(max-width:700px){
-  .desk-mobile-brief{
-    display:grid;gap:8px;padding:9px 11px;border-radius:16px;margin:2px 0 10px;
-    color:var(--desk-card-ink,var(--desk-color-text,#fff));
-    background:linear-gradient(122deg,rgb(255 255 255/.095),rgb(255 255 255/.018)),rgb(var(--chat-compact-rgb)/calc(var(--desk-tint,.32) + .08));
-    border:1px solid color-mix(in srgb,currentColor 14%,transparent);
-    backdrop-filter:blur(18px) saturate(140%);-webkit-backdrop-filter:blur(18px) saturate(140%);
-  }
-  .desk-mobile-brief-head{display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0}
-  .desk-mobile-brief-pills{display:flex;align-items:center;gap:6px;min-width:0;overflow-x:auto;scrollbar-width:none}
-  .desk-mobile-brief-title{font-size:13px;font-weight:700;white-space:nowrap;flex:none;margin-right:2px}
-  .desk-brief-pill{
-    flex:none;display:inline-flex;align-items:center;gap:4px;min-height:26px;padding:0 9px;border:0;border-radius:999px;
-    font:inherit;font-size:11px;font-weight:600;color:inherit;cursor:pointer;white-space:nowrap;
-    background:color-mix(in srgb,currentColor 12%,transparent);
-  }
-  .desk-brief-pill:disabled{opacity:.7;cursor:default}
-  .desk-brief-pill[data-alert=true]{background:rgba(235,87,87,.26);color:#ffd4d4}
-  [data-light=true] .desk-brief-pill[data-alert=true]{background:rgba(220,53,69,.16);color:#b42318}
-  .desk-brief-late{font-style:normal;color:#ffcfad;margin-left:2px}
-  [data-light=true] .desk-brief-late{color:#c75d27}
-  .desk-brief-toggle{
-    flex:none;display:grid;place-items:center;width:28px;height:28px;border:0;border-radius:50%;
-    background:transparent;color:inherit;opacity:.82;cursor:pointer;
-  }
-  .desk-mobile-brief-body{display:grid;gap:7px;padding-top:2px}
-  .desk-brief-next-task{
-    display:flex;align-items:center;gap:7px;width:100%;min-width:0;padding:6px 9px;border:0;border-radius:10px;
-    background:color-mix(in srgb,currentColor 9%,transparent);color:inherit;font:inherit;font-size:12px;text-align:left;cursor:pointer;
-  }
-  .desk-brief-tag{
-    flex:none;font-size:10px;font-weight:700;padding:2px 6px;border-radius:6px;
-    background:color-mix(in srgb,var(--blue,#3b82f6) 24%,transparent);
-  }
-  .desk-brief-task-text{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
-  .desk-brief-shortcuts{display:flex;align-items:center;gap:6px;overflow-x:auto;scrollbar-width:none}
-  .desk-brief-shortcut{
-    flex:none;display:inline-flex;align-items:center;gap:6px;max-width:132px;padding:5px 9px 5px 6px;border-radius:10px;
-    background:color-mix(in srgb,currentColor 10%,transparent);color:inherit;text-decoration:none;font-size:12px;font-weight:500;
-  }
-  .desk-brief-shortcut span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .desk-brief-icon{width:18px;height:18px;flex:none;display:grid;place-items:center;border-radius:5px;overflow:hidden}
-  .desk-brief-icon img{width:100%;height:100%;object-fit:cover}
 }
