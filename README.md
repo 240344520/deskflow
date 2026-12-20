@@ -21,6 +21,22 @@
   <img src="docs/screenshots/hero-dashboard.png" alt="DeskFlow 深色单屏总控台" width="100%" />
 </p>
 
+## 实战演示视频
+
+> **说明**：本视频（1080p · 约 5 分钟 · 约 61 MB）为作者基于 **DeskFlow** 开源工作台进一步扩展搭建的完整个人站实战演示。**DeskFlow 开源版原生包含其中的核心工作台能力**（自由网格排布与撤销/布局快照、浏览器拖拽收藏与书签 HTML/批量导入、多引擎搜索与 `Cmd/Ctrl + K` 拼音快启、8 种可拉伸小组件、便签转待办、农历休班日历、四列拖拽看板、壁纸与 9 套 WebGL 动态壁纸、悬停缩略图切页、多机 SSH 监控、悬浮消息抽屉与 Webhook、移动端自适应）；视频中出现的 **AI 主动语音电话、Apple 日历/提醒/备忘录 Mac 桥接同步、Chrome 整夹导入扩展、微信小程序与在线音乐播放器** 属于作者个人站私有扩展，未内置在本开源仓库中。
+
+<p align="center">
+  <a href="https://github.com/240344520/deskflow/releases/download/media-showcase/deskflow-showcase-1080p.mp4" title="点击观看 1080p 完整实战演示视频">
+    <img src="docs/screenshots/showcase-video-cover.jpg" alt="DeskFlow 扩展实战演示视频（1080p）" width="100%" />
+  </a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/240344520/deskflow/releases/download/media-showcase/deskflow-showcase-1080p.mp4"><b>▶ 观看 / 下载完整 5 分钟实战演示视频（1080p MP4，61 MB）</b></a>
+  &nbsp;·&nbsp;
+  <a href="https://github.com/240344520/deskflow/releases/tag/media-showcase">查看 Release 说明</a>
+</p>
+
 ## 核心亮点
 
 把每天离不开的**导航启动器、日程待办、多机监控、系统通知**装进同一块毛玻璃桌面——纯本地 JSON 存储，无需配置数据库，单容器一分钟跑起来。
