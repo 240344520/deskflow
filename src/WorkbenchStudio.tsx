@@ -326,9 +326,13 @@ export function WidgetBody({kind,studio,tools,pins,id,drafts,active}:{ask?:AskDe
   return <><strong data-widget-grip title="拖动标题移动组件"><Icon size={kind==='待办'?18:15}/>{kind}</strong>
     <div className="desk-widget-body" onPointerDown={e=>{
       const target=e.target as Element;
-      if(kind==='设备状态'&&e.pointerType==='touch'&&!target.closest('dialog,button:not(.desk-health-summary)'))return;
-      // Keep touch scrolling and task-level gestures separate from desktop layout.
-      if(e.pointerType!=='mouse'||target.closest('button,a,input,label,textarea,select,form,dialog,[popover],[contenteditable],[draggable=true]'))e.stopPropagation();
+      // Let touch gestures bubble to page-level horizontal swipe (useDeskPages);
+      // desktop drag/long-press already ignore touch and widget bodies.
+      if(e.pointerType==='touch'){
+        if(target.closest('dialog,[popover],input,textarea,select,[contenteditable=true],[role=slider]'))e.stopPropagation();
+        return;
+      }
+      if(target.closest('button,a,input,label,textarea,select,form,dialog,[popover],[contenteditable],[draggable=true]'))e.stopPropagation();
     }} onClick={e=>e.stopPropagation()}>{body[kind]()}</div></>;
 }
 

@@ -3,7 +3,7 @@ import {useLayoutEffect,useRef,useState,type PointerEvent} from 'react';
 type Slide={peer:string;direction:number;offset:number;phase:'follow'|'turn'|'home'};
 export function useDeskPages(names:string[],current:string,select:(name:string)=>void,held:boolean){
   const [slide,setSlide]=useState<Slide>();
-  const start=useRef<{x:number;y:number;time:number;pointer:number;el:HTMLElement;moving:boolean}|undefined>(undefined);
+  const start=useRef<{x:number;y:number;time:number;pointer:number;el:HTMLElement;moving:boolean;slide?:Omit<Slide,'phase'>}|undefined>(undefined);
   const prevent=useRef(false);
   const track=useRef<HTMLDivElement>(null);
   const peer=(step:number)=>names[(names.indexOf(current)+step+names.length)%names.length];
@@ -65,20 +65,29 @@ export function useDeskPages(names:string[],current:string,select:(name:string)=
     const s=start.current;
     if(!s||s.pointer!==event.pointerId)return;
     start.current=undefined;
-    if(!s.moving||slide?.phase!=='follow')return;
-    const distance=Math.abs(slide.offset);
+    const cur=s.slide;
+    if(!s.moving||!cur)return;
+    const distance=Math.abs(cur.offset);
     if(!cancel&&(distance>Math.min(86,innerWidth*.15)||distance>32&&distance/(performance.now()-s.time)>.55))
-      choose(slide.peer,slide.direction,slide.offset);
-    else setSlide({...slide,phase:'home'});
+      choose(cur.peer,cur.direction,cur.offset);
+    else setSlide({...cur,phase:'home'});
   }
   return {choose,turn,slide,track,events:{
     onPointerDown(e:PointerEvent){
       prevent.current=false;
       if(!e.isPrimary||e.button!==0||names.length<2||!(e.target instanceof Element)||
-        (e.pointerType==='mouse'&&e.target.closest('[data-workbench-tool]'))||
         e.target.closest('form,dialog,[popover],.desk-search,.desk-pages,.workbench-group-title,.workbench-tool-menu'))return;
-      const device=e.pointerType==='touch'&&e.target.closest('[data-widget="设备状态"]');
-      if(!device&&e.target.closest('button:not(.desk-folder),[data-widget]'))return;
+      if(e.pointerType==='touch'){
+        if(e.target.closest('input,textarea,select,[contenteditable="true"],[role="slider"]'))return;
+        for(let el:Element|null=e.target;el&&el!==e.currentTarget;el=el.parentElement){
+          if(el.scrollWidth>el.clientWidth+4){
+            const ox=getComputedStyle(el).overflowX;
+            if(ox==='auto'||ox==='scroll')return;
+          }
+        }
+      }else{
+        if(e.target.closest('[data-workbench-tool],button:not(.desk-folder),[data-widget]'))return;
+      }
       start.current={time:performance.now(),x:e.clientX,y:e.clientY,pointer:e.pointerId,el:e.currentTarget as HTMLElement,moving:false};
     },
     onPointerMove(e:PointerEvent){
@@ -87,13 +96,16 @@ export function useDeskPages(names:string[],current:string,select:(name:string)=
       if(held){start.current=undefined;if(s.moving)setSlide(undefined);return;}
       const dx=e.clientX-s.x,dy=e.clientY-s.y;
       if(!s.moving){
-        if(Math.abs(dy)>9&&Math.abs(dx)<Math.abs(dy)*1.4){start.current=undefined;return;}
+        if(Math.abs(dy)>10&&Math.abs(dx)<Math.abs(dy)*1.35){start.current=undefined;return;}
         if(Math.abs(dx)<12)return;
-        s.moving=true;s.el.setPointerCapture(e.pointerId);
+        s.moving=true;
+        try{s.el.setPointerCapture(e.pointerId);}catch{}
         prevent.current=true;
       }
       const direction=dx<0?1:-1;
-      setSlide({peer:peer(direction),direction,offset:Math.max(-innerWidth,Math.min(innerWidth,dx)),phase:'follow'});
+      const next={peer:peer(direction),direction,offset:Math.max(-innerWidth,Math.min(innerWidth,dx))};
+      s.slide=next;
+      setSlide({...next,phase:'follow'});
     },
     onPointerUp:(e:PointerEvent)=>finish(e),onPointerCancel:(e:PointerEvent)=>finish(e,true),
     onClickCapture(e:React.MouseEvent){if(prevent.current&&e.detail){prevent.current=false;e.preventDefault();e.stopPropagation();}},
