@@ -1,3 +1,4 @@
+import {followWorkbenchViewport} from './workbenchViewport';
 import {useReflow} from './workbenchMotion';
 import {Organizer,useCardSelection,SelectIcon} from './WorkbenchOrganize';
 import {useAppearance} from './Appearance';
@@ -454,6 +455,7 @@ function WorkbenchDirectory({openingSeed,view,tools:shared,groups,save,saveGroup
   const persistAssignments=(next:Record<string,string>)=>persist({assignments:next});
   const persistOrder=(next:string[])=>persist({groups:next});
   const directory = useRef<HTMLDivElement>(null);
+  useLayoutEffect(followWorkbenchViewport,[]);
   const groupMenu = useRef<HTMLDivElement>(null);
   const groupMenuOrigin=useRef<HTMLElement|null>(null);
   useEffect(()=>{

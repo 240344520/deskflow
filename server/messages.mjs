@@ -31,9 +31,16 @@ export async function reminderMessage(directory, account, id) {
   return { key, at, text: item.text };
 }
 
-const groupTypes = ['task', 'project', 'session'];
+const groupTypes = ['task', 'project', 'session', 'topic'];
 const messageKinds = ['notice', 'report', 'alert', 'file'];
-const groupKey = item => item.group ? `${item.group.type}:${item.group.id}` : `message:${item.id}`;
+function inboxGroup(item){
+  const group=item.group;
+  if(item.source==='工作台待办'&&(item.title==='待办提醒'||group?.id?.startsWith('todo-')))
+    return {type:'task',key:'category:todo-reminder',title:'待办提醒'};
+  if(group)return {...group,key:group.type+':'+group.id};
+  return {type:'topic',key:'title:'+JSON.stringify([item.source,item.title.trim().replace(/\s+/g,' ')]),title:item.title};
+}
+const groupKey=item=>inboxGroup(item).key;
 
 export async function publishWorkbenchMessage(directory, { recipient = 'owner', source, title, text = '', files = [], kind, icon, group }, deliveryId) {
   source = source?.trim();
@@ -215,7 +222,12 @@ export async function handleMessages(req, res, { directory, account, url, reply 
       const slice = filtered.slice(0, 20);
       const next = filtered.length > 20 ? slice[slice.length - 1].item.id : null;
       return reply(res, 200, {
-        messages: slice.map(g => present(g.item, g.unread, g.item.group ? { count: g.count } : {})),
+        messages: slice.map(({item,unread,count}) => {
+          const topic=inboxGroup(item);
+          const row=present(item,unread);
+          if(!item.group&&!topic.key.startsWith('category:')&&count===1)return row;
+          return {...row,group:{...topic,count}};
+        }),
         next,
         unreadCount,
       });

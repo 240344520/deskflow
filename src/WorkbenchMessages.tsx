@@ -11,7 +11,7 @@ import './workbench-messages.css';
 
 const time = new Intl.DateTimeFormat('zh-CN', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
 type Attachment = { name: string; url: string; type: 'image' | 'video' | 'audio' | 'file' };
-type MessageGroup = { type: 'task' | 'project' | 'session'; title?: string; count?: number };
+type MessageGroup = { type: 'task' | 'project' | 'session' | 'topic'; key?: string; title?: string; count?: number };
 type Message = {
   taskReminder?: boolean;
   id: string;
@@ -159,6 +159,8 @@ function MessageDialog({
   const [history, setHistory] = useState<Message[]>([]);
   const [historyNext, setHistoryNext] = useState<string | null>(null);
   const [historyPending, setHistoryPending] = useState(false);
+  const [historyError, setHistoryError] = useState(false);
+  const threadScroll=useRef<{height:number;top:number}|'latest'|null>(null);
   const [savingAll, setSavingAll] = useState(false);
   const detail = useRef<HTMLElement>(null);
 
@@ -180,6 +182,25 @@ function MessageDialog({
     }
   }
 
+  const listBoundary=useRef<HTMLDivElement>(null);
+  const historyBoundary=useRef<HTMLDivElement>(null);
+  useEffect(()=>{
+    const list=!selected&&!group;
+    const boundary=list?listBoundary.current:historyBoundary.current;
+    const cursor=list?next:historyNext;
+    const activeRequest=list?request:historyRequest;
+    if(!boundary||!cursor)return;
+    const pane=boundary.closest('.side-drawer-body');
+    if(!pane)return;
+    const observer=new IntersectionObserver(([entry])=>{
+      if(!entry?.isIntersecting||activeRequest.current)return;
+      if(list)void load(cursor);
+      else if(group)void loadHistory(group,cursor);
+    },{root:pane,rootMargin:list?'0px 0px 100px':'100px 0px 0px'});
+    observer.observe(boundary);
+    return ()=>observer.disconnect();
+  });
+
   async function load(before?: string) {
     request.current?.abort();
     const current = (request.current = new AbortController());
@@ -189,7 +210,7 @@ function MessageDialog({
       const result = await loadMessages(new URLSearchParams(before ? { view: 'groups', before } : { view: 'groups' }), current.signal);
       if (current.signal.aborted) return;
       setMessages(items => {
-        const merged = before ? appendMessages(items, result.messages) : result.messages;
+        const merged = before ? appendMessages(items, result.messages,true) : result.messages;
         if (!before) { listCache.messages = merged; listCache.next = result.next; }
         return merged;
       });
@@ -198,6 +219,7 @@ function MessageDialog({
     } catch {
       if (!current.signal.aborted) setError(true);
     } finally {
+      if(request.current===current)request.current=null;
       if (!current.signal.aborted) setPending(false);
     }
   }
@@ -205,13 +227,16 @@ function MessageDialog({
   async function loadHistory(entry: Message, before?: string) {
     historyRequest.current?.abort();
     const current = (historyRequest.current = new AbortController());
-    const gKey = `${entry.group?.type ?? 'm'}:${entry.group?.title ?? entry.id}`;
+    const gKey = entry.group?.key??`${entry.group?.type ?? 'm'}:${entry.group?.title ?? entry.id}`;
     if (before || !groupHistoryCache.has(gKey)) setHistoryPending(true);
+    setHistoryError(false);
     try {
       const params = new URLSearchParams({ group: entry.id });
       if (before) params.set('before', before);
       const result = await loadMessages(params, current.signal);
       if (current.signal.aborted) return;
+      const pane=detail.current?.closest('.side-drawer-body');
+      threadScroll.current=before&&pane?{height:pane.scrollHeight,top:pane.scrollTop}:'latest';
       setHistory(items => {
         const merged = before ? appendMessages(items, result.messages) : result.messages;
         if (!before) groupHistoryCache.set(gKey, { messages: merged, next: result.next });
@@ -219,7 +244,10 @@ function MessageDialog({
       });
       setHistoryNext(result.next);
       for (const m of result.messages) if (m.unread) void markRead(m.id);
+    } catch {
+      if (!current.signal.aborted) setHistoryError(true);
     } finally {
+      if(historyRequest.current===current)historyRequest.current=null;
       if (!current.signal.aborted) setHistoryPending(false);
     }
   }
@@ -248,6 +276,13 @@ function MessageDialog({
     const pane = detail.current?.closest('.side-drawer-body');
     if (pane) pane.scrollTop = 0;
   }, [selected, group]);
+
+  useLayoutEffect(()=>{
+    const position=threadScroll.current, pane=detail.current?.closest('.side-drawer-body');
+    if(!group||!position||!pane)return;
+    threadScroll.current=null;
+    pane.scrollTop=position==='latest'?pane.scrollHeight:position.top+pane.scrollHeight-position.height;
+  },[group,history]);
 
   function goBack() {
     if (selected || group) {
@@ -316,13 +351,13 @@ function MessageDialog({
             )}
             {messages.map(message => (
               <MessageRow
-                key={message.id}
+                key={message.group?.key??message.id}
                 message={message}
                 grouped={!!message.group}
                 onOpen={() => {
                   if (message.group) {
                     setGroup(message);
-                    const gKey = `${message.group.type}:${message.group.title ?? message.id}`;
+                    const gKey = message.group.key??`${message.group.type}:${message.group.title ?? message.id}`;
                     const cached = groupHistoryCache.get(gKey);
                     setHistory(cached ? cached.messages : [message]);
                     setHistoryNext(cached ? cached.next : null);
@@ -342,20 +377,13 @@ function MessageDialog({
               </div>
             )}
             {!pending && !error && !messages.length && <ResourceEmptyState title="暂无消息" />}
-            {!pending && !error && next && (
-              <button type="button" className="btn btn-white" disabled={savingAll} onClick={() => void load(next)}>
-                加载更早的消息
-              </button>
-            )}
+            {!pending&&!error&&!savingAll&&next&&<div ref={listBoundary} className="workbench-message-boundary" aria-hidden="true"/>}
           </div>
           {group && (
             <section className="workbench-message-thread" ref={detail} aria-label="消息历史">
               {historyPending && <p role="status">正在读取消息…</p>}
-              {!historyPending && historyNext && (
-                <button type="button" className="btn btn-white" onClick={() => void loadHistory(group, historyNext)}>
-                  加载更早的消息
-                </button>
-              )}
+              {historyError&&<div role="alert">暂时无法读取消息。 <button className="text-button" type="button" onClick={()=>void loadHistory(group,historyNext??undefined)}>重试</button></div>}
+              {!historyPending&&!historyError&&historyNext&&<div ref={historyBoundary} className="workbench-message-boundary" aria-hidden="true"/>}
               {[...history].reverse().map(message => (
                 <article className="workbench-message-detail" key={message.id}>
                   {renderMessage(message)}
@@ -374,9 +402,10 @@ function MessageDialog({
   );
 }
 
-function appendMessages(items: Message[], page: Message[]) {
-  const existing = new Set(items.map(item => item.id));
-  return [...items, ...page.filter(item => !existing.has(item.id))];
+function appendMessages(items:Message[],page:Message[],byGroup=false){
+  const key=(item:Message)=>(byGroup?item.group?.key:undefined)??item.id;
+  const existing=new Set(items.map(key));
+  return [...items,...page.filter(item=>!existing.has(key(item)))];
 }
 
 function MessageSourceIcon({ message, heading = false }: { message: Message; heading?: boolean }) {

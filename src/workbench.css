@@ -177,21 +177,25 @@
 @media(max-width:700px),(pointer:coarse){
  /* The document stays one screen tall even when rotation reflows a long grid. */
  #site-content:has(.workbench-directory .desk-scene){
-   height:100dvh;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;background:transparent;
+   height:var(--desk-viewport-height,100dvh);overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;background:transparent;
    scroll-padding-block:var(--top-glass-height) calc(64px + var(--desk-bottom,4px))
  }
- .desk-scene{min-width:100lvw;min-height:100lvh}
+ .desk-scene{width:var(--desk-viewport-width,100dvw);height:var(--desk-viewport-height,100dvh)}
  body[style*="overflow: hidden"] #site-content:has(.workbench-directory .desk-scene){overflow:hidden}
  body:has(.desk-pages){
    --desk-bottom:max(4px,env(safe-area-inset-bottom,0px));
+   --desk-fixed-bottom:calc(var(--desk-bottom) + var(--desk-fixed-bottom-offset,0px));
    --desk-side:max(env(safe-area-inset-left,0px),env(safe-area-inset-right,0px));
  }
  body:has(.desk-pages) .chat-launcher{
-   width:42px;height:42px;right:calc(10px + env(safe-area-inset-right,0px));bottom:var(--desk-bottom);
+   width:42px;height:42px;right:calc(10px + env(safe-area-inset-right,0px));bottom:var(--desk-fixed-bottom);
    padding:5px;gap:0;justify-content:center;box-shadow:0 3px 12px #00193929
  }
  body:has(.desk-pages) .chat-launcher>span{display:none}
  body:has(.desk-pages) .chat-launcher>i{position:absolute;right:0;bottom:2px}
+ body:has(.workbench-directory .desk-scene):not(:has(.desk-pages)) .chat-launcher{
+   bottom:calc(max(18px,env(safe-area-inset-bottom,0px)) + var(--desk-fixed-bottom-offset,0px))
+ }
  .workbench-directory{padding-block-end:calc(68px + env(safe-area-inset-bottom,0px))}
  /* Without pagination the regular 56px launcher sits 18px above the edge. */
  .workbench-directory:has(.desk-scene):not(:has(.desk-pages)){padding-block-end:calc(98px + env(safe-area-inset-bottom,0px))}
@@ -2069,11 +2073,11 @@ dialog.workbench-tool-editor .desk-field-popup [role=option][aria-selected=true]
   .desk-widget .desk-widget-body{overscroll-behavior-y:auto}
   .desk-pages .desk-edge{display:none}
   .workbench-directory .desk-undo{
-    left:calc(6px + env(safe-area-inset-left,0px));bottom:var(--desk-bottom,4px);
+    left:calc(6px + env(safe-area-inset-left,0px));bottom:var(--desk-fixed-bottom,4px);
     width:52px;height:42px;padding:0
   }
   .desk-body .desk-pages[data-choosing=false]{
-    bottom:var(--desk-bottom);max-width:calc(100% - 116px - 2 * var(--desk-side));
+    bottom:var(--desk-fixed-bottom);max-width:calc(100% - 116px - 2 * var(--desk-side));
     gap:0;min-height:28px;
   }
   .desk-pages .desk-add{display:none}
@@ -2368,7 +2372,7 @@ dialog.workbench-tool-editor .desk-field-popup [role=option][aria-selected=true]
   @keyframes desk-checked{35%{opacity:.5;translate:3px 0}}
 }
 @media(max-width:700px){
-  .desk-batch{gap:1px;bottom:calc(68px + var(--desk-bottom,0px))}
+  .desk-batch{gap:1px;bottom:calc(68px + var(--desk-fixed-bottom,0px))}
   .desk-batch button{padding:8px;font-size:12px}
   .desk-pages[data-choosing=true] .desk-dots button:has(.desk-overview-stage){width:98px}
   .desk-launch .desk-scope button{padding:7px 10px}

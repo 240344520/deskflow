@@ -63,7 +63,7 @@
 - **中国农历与日程日历**：自带农历、二十四节气、法定节假日「休 / 班」角标、悬浮日程预览与单日日程待办弹窗。手机切周可跨月，日程和待办按时间混排。
 - **待办与四列拖拽看板**：输入「明天下午五点发样片」可预览和调整时间。手机可按列名跳转。提供「全部 / 今天 / 明天 / 7 天 / 30 天」筛选、语音录入、优先级、重复与习惯追踪、逾期重新定时、完成后撤销及**四列拖拽看板**（待办 / 进行中 / 暂停中 / 已完成）。
 - **多设备 SSH 监控与在线绿点**：一站实时监测本机及远程 **Linux / macOS / Windows** 节点的 CPU、内存与磁盘；连续采样后可查看近期趋势，书签卡片右上角绿点实时提示自托管服务在线状态。
-- **悬浮消息抽屉与 Webhook**：圆角抽屉按来源分组聚合、支持 Markdown 正文与附件预览；自带 **HTTP Webhook & CLI** 推送接口及可选 Web Push 浏览器系统通知。
+- **悬浮消息抽屉与 Webhook**：同类消息合并，未读用红点提示，滚动续载历史，支持 Markdown 正文与附件预览；自带 **HTTP Webhook & CLI** 推送接口及可选 Web Push 浏览器系统通知。
 
 ### 视觉引擎与全端体验
 - **内置动态壁纸与细粒度微调**：开箱即用静态风景 + **9 套零体积 WebGL/Canvas 动态壁纸** + 38 色纯色/渐变 + 自定义上传（最高 80 MB 图片/视频）；支持模糊/亮度、收藏/隐藏、定时轮换、卡片透明度/圆角/间距/列数、鼠标微光特效、沉浸顶栏与背景对比度自适应。
@@ -156,7 +156,7 @@
   <tr>
     <td width="66%" valign="top">
       <img src="docs/screenshots/message-drawer.png" alt="悬浮消息中心抽屉" />
-      <p align="center"><b>悬浮消息抽屉与 Webhook</b><br /><sub>按来源分组聚合 CI/CD、备份与巡检告警，支持 Markdown、附件预览与一键已读</sub></p>
+      <p align="center"><b>悬浮消息抽屉与 Webhook</b><br /><sub>同类 CI/CD、备份与巡检消息分别归组，支持 Markdown、附件预览与一键已读</sub></p>
     </td>
     <td width="34%" valign="top" align="center">
       <img src="docs/screenshots/mobile-view.png" alt="移动端日历和待办" width="235" />
@@ -236,6 +236,8 @@ npm run dev
 > 远程节点通过免密 SSH 采样；Docker 部署时取消 `docker-compose.yml` 中 `~/.ssh:/root/.ssh:ro` 注释即可。未配置时默认监控宿主机。
 
 ### 推送消息到工作台
+
+新接入的重复通知请用固定的消息组，例如 `group: { "type": "topic", "id": "backup-result", "title": "备份结果" }`。旧消息同来源同标题时合并到一行，进入组内可查看每条原始记录。未读行保持透明底，列表触底或组内上翻自动读取下一批。
 
 通过 HTTP Webhook 接入 CI/CD、定时脚本或监控告警：
 

@@ -29,12 +29,11 @@
 .workbench-message-bell{position:relative;display:grid;place-items:center}
 .workbench-message-dot{display:block;flex:none;width:8px;height:8px;border-radius:50%;background:var(--dialog-danger,#d92d46)}
 .workbench-message-bell .workbench-message-dot{position:absolute;top:0;inset-inline-end:1px;box-shadow:0 0 0 2px var(--surface)}
+.workbench-message-boundary{height:1px;flex:none;pointer-events:none}
 .workbench-message-row{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:60px;text-align:left;padding:10px 12px;border:0;border-radius:12px;color:var(--ink);background:transparent;font:inherit;cursor:pointer;contain:layout style;transition:background .12s ease,transform .12s cubic-bezier(.22,1,.36,1)}
 .workbench-message-row:is(:hover,:focus-visible){background:var(--action-hover-bg)}
 .workbench-message-row:active{transform:scale(.988)}
 .workbench-message-row>span{min-width:0}
-.workbench-message-row[data-unread]{background:color-mix(in srgb,var(--blue) 5%,transparent)}
-.workbench-message-row[data-unread]:is(:hover,:focus-visible){background:color-mix(in srgb,var(--blue) 10%,transparent)}
 .workbench-message-row:not([data-unread]) strong{font-weight:500}
 .workbench-message-row[data-unread] strong{font-weight:650}
 .workbench-message-row .workbench-message-excerpt{line-height:1.55}
