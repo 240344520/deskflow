@@ -38,6 +38,28 @@ async function prepare(accountId:string){
   return {registration,key,enabled};
 }
 
+function friendlyPushError(problem:unknown,fallback='暂时无法更新通知设置，请稍后重试。'){
+  if(typeof Notification!=='undefined'&&Notification.permission==='denied'){
+    return '请在系统通知设置中允许通知后重试。';
+  }
+  const msg=problem instanceof Error?problem.message:typeof problem==='string'?problem:'';
+  if(!msg)return fallback;
+  if(/push service|subscribe|registration failed|fcm/i.test(msg)){
+    return '当前浏览器推送服务暂不可达，请检查网络或改用其他浏览器重试。';
+  }
+  if(/service\s*worker/i.test(msg)){
+    return '通知组件初始化失败，请刷新页面后重试。';
+  }
+  if(/failed to fetch|fetch failed|network|load failed|abort|timeout/i.test(msg)){
+    return '网络连接异常或超时，暂时无法同步通知设置，请稍后重试。';
+  }
+  if(/notallowed|permission|denied/i.test(msg)){
+    return '请在系统通知设置中允许通知后重试。';
+  }
+  if(/[\u4e00-\u9fff]/.test(msg)&&!/[A-Za-z]{4,}/.test(msg))return msg;
+  return fallback;
+}
+
 export default function WorkbenchPushControl({accountId}:{accountId:string}){
   const [settings,setSettings]=useState<Awaited<ReturnType<typeof prepare>>>();
   const [busy,setBusy]=useState(false);
@@ -47,7 +69,7 @@ export default function WorkbenchPushControl({accountId}:{accountId:string}){
     if(!workbenchPushSupported())return;
     let active=true;
     prepare(accountId).then(result=>{if(active)setSettings(result);})
-      .catch(error=>{if(active)setError(error.message);});
+      .catch(error=>{if(active)setError(friendlyPushError(error,'暂时无法读取通知设置，请重试。'));});
     return ()=>{active=false;};
   },[accountId,attempt]);
   if(!workbenchPushSupported())return <p className="account-note">{window.isSecureContext?'此浏览器暂不支持系统通知。使用 iPhone 或 iPad 时，请从主屏幕打开已添加的网页 App。':'请从本站的 HTTPS 域名打开个人中心，开启系统通知。'}</p>;
@@ -64,7 +86,7 @@ export default function WorkbenchPushControl({accountId}:{accountId:string}){
       }
       setSettings({...settings,enabled:!settings.enabled});
     }catch(problem){
-      setError(Notification.permission==='denied'?'请在系统通知设置中允许通知后重试。':problem instanceof Error?problem.message:'暂时无法更新通知设置。');
+      setError(friendlyPushError(problem));
     }finally{setBusy(false);}
   };
   return <>
