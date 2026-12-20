@@ -2076,14 +2076,6 @@ dialog.workbench-tool-editor .desk-field-popup [role=option][aria-selected=true]
     bottom:var(--desk-bottom);max-width:calc(100% - 116px - 2 * var(--desk-side));
     gap:0;min-height:28px;
   }
-  /* Keep scrolling content clear of the fixed page dots and launcher. */
-  .desk-pages[data-choosing=false]:has(.desk-dots:not(:empty))::before{
-    content:"";position:fixed;inset:auto 0 0;height:calc(62px + var(--desk-bottom));
-    z-index:-1;pointer-events:none;background:rgb(12 23 36 / 18%);
-    -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
-    mask-image:linear-gradient(transparent,#000 36px)
-  }
-  [data-light=true] .desk-pages[data-choosing=false]::before{background:rgb(255 255 255 / 24%)}
   .desk-pages .desk-add{display:none}
   .workbench-directory{touch-action:pan-y pinch-zoom}
   .workbench-directory .workbench-card,.workbench-directory .desk-widget :is(a,button),.desk-task-list{touch-action:pan-y pinch-zoom}
@@ -2382,7 +2374,6 @@ dialog.workbench-tool-editor .desk-field-popup [role=option][aria-selected=true]
   .desk-launch .desk-scope button{padding:7px 10px}
   .desk-launch{gap:8px}
   .desk-lanes article>div{min-height:24px}
-  .desk-pages[data-choosing=false]:has(.desk-dots:not(:empty))::before{height:calc(78px + var(--desk-bottom));mask-image:linear-gradient(transparent,#000 36px);background:color-mix(in srgb,var(--desk-chrome-bg) 76%,transparent)}
   #site-content:has(.workbench-directory){scroll-padding-bottom:calc(90px + var(--desk-bottom,0px))}
 }
 .workbench-drag-preview[data-over-page]{translate:0 -112px;scale:.72}

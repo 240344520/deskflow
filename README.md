@@ -160,7 +160,7 @@
     </td>
     <td width="34%" valign="top" align="center">
       <img src="docs/screenshots/mobile-view.png" alt="移动端日历和待办" width="235" />
-      <p align="center"><b>移动端工作台</b><br /><sub>在日历和待办卡片上横滑切页，同日提醒只显示时间</sub></p>
+      <p align="center"><b>移动端工作台</b><br /><sub>在日历和待办卡片上横滑切页，底部圆点直接浮在壁纸上，同日提醒只显示时间</sub></p>
     </td>
   </tr>
 </table>
