@@ -157,7 +157,7 @@ function useCycle(p:Preferences,key:string,openingSeed:number,choices:SceneChoic
   const period=p.cycle+':'+(p.cycle==='open'?openingSeed:slot);
   const active=n>0&&['open','hour','day'].includes(p.cycle);
   const timed=active&&p.cycle!=='open';
-  const manualMatch=active&&manual?.period===period?manual.scene:undefined;
+  const manualMatch=active&&manual?.period===period&&!excluded.has(wallpaperKey(manual.scene,cloud))?manual.scene:undefined;
   const manualIndex=manualMatch?choices.findIndex(item=>same(item,manualMatch)):-1;
   const cachedMatch=timed&&cached?.period===period&&!excluded.has(wallpaperKey(cached.scene,cloud))?cached.scene:undefined;
   const cachedIndex=ready&&cachedMatch?choices.findIndex(item=>same(item,cachedMatch)):-1;
@@ -165,9 +165,9 @@ function useCycle(p:Preferences,key:string,openingSeed:number,choices:SceneChoic
   let selected:SceneChoice|undefined;
   if(active){
     if(manualIndex>=0)selected=choices[manualIndex];
-    else if(!ready&&manualMatch&&!excluded.has(wallpaperKey(manualMatch,cloud)))selected=manualMatch;
+    else if(manualMatch)selected=manualMatch;
     else if(cachedIndex>=0)selected=choices[cachedIndex];
-    else if(!ready&&cachedMatch)selected=cachedMatch;
+    else if(cachedMatch)selected=cachedMatch;
     else if(automatic>=0)selected=choices[automatic];
   }
   const pending=active&&!ready&&!selected;
@@ -189,11 +189,16 @@ function useCycle(p:Preferences,key:string,openingSeed:number,choices:SceneChoic
     const next=scene?{period,scene}:undefined;
     setManual(next);
     try{
-      if(next&&p.cycle!=='open')sessionStorage.setItem(storageKey,JSON.stringify(next));
-      else sessionStorage.removeItem(storageKey);
-      if(!next)localStorage.removeItem(cycleKey);
+      if(next&&p.cycle!=='open'){
+        sessionStorage.setItem(storageKey,JSON.stringify(next));
+        localStorage.setItem(cycleKey,JSON.stringify(next));
+      }else{
+        sessionStorage.removeItem(storageKey);
+        if(!next)localStorage.removeItem(cycleKey);
+      }
     }catch{/* This tab still has the in-memory selection. */}
-    if(!next)setCached(undefined);
+    if(next&&p.cycle!=='open')setCached(next);
+    else if(!next)setCached(undefined);
   }
   return {live:selected?{...p,...selected}:p,pick,active,pending};
 }
@@ -265,8 +270,8 @@ function useSceneImage(p:Preferences,src:string,video:boolean,items:MacScene[]|u
     return ()=>{stale=true;if(!img.complete)img.removeAttribute('src');};
   },[image,ready,candidate,variant,pendingCatalog,aerial,hold]);
   const waiting=!hold&&!aerial&&(pendingCatalog||!!image&&image!==ready.url);
-  // Manual previews should respond even while a full-size private image is in flight.
-  const preview=waiting&&editing&&p.scene==='mac'&&!p.macVideo&&previous.current.image!==image;
+  // Manual previews and fresh switches should respond immediately while a full-size private image decodes.
+  const preview=waiting&&p.scene==='mac'&&!p.macVideo&&(editing||!same(previous.current.prefs,p))&&previous.current.image!==image;
   const visible=preview?base+'-thumb.jpg':image;
   const node=image===ready.url?ready.node:undefined;
   useLayoutEffect(()=>{
@@ -352,8 +357,10 @@ export function useWallpaper(view:WorkbenchView,openingSeed:number,canManage:boo
     const layout=order&&(removed.length||order.some((name,i)=>pages.names[i]!==name))?pages.ordered(order,deleteFrom):undefined;
     await saveSettings(view,{appearance:next,search:engine,...(layout?{layout}:{})},scene==='custom'?pending:undefined);
     if(layout)pages.apply(layout);
-    if(next.cycle!==saved.cycle||(next.cycleScope||'all')!==(saved.cycleScope||'all'))pick();
-    else if(active&&!same(prefs,live))pick(choice(prefs));
+    if(next.cycle!==saved.cycle||(next.cycleScope||'all')!==(saved.cycleScope||'all')){
+      if(next.cycle!=='off'&&!same(prefs,live))pick(choice(prefs));
+      else pick();
+    }else if(active&&!same(prefs,live))pick(choice(prefs));
     if(qualityDraft!==undefined){
       setQuality(qualityDraft);
       try{localStorage.setItem(qualityKey,qualityDraft);}catch{/* Keep this session's setting. */}

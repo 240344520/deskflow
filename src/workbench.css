@@ -658,7 +658,8 @@ body:has(.desk-pages[data-choosing=true]) :is(.chat-panel-compact,.chat-launcher
 .desk-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 12px;margin-bottom:18px}
 .desk-wall-card{position:relative;min-width:0;transition:transform .26s cubic-bezier(.22,1,.36,1)}
 .desk-picker .desk-options .desk-wall-select{
-  width:100%;display:grid;position:relative;font-size:13px;gap:7px;grid-template-columns:minmax(0,1fr);overflow-wrap:anywhere}
+  width:100%;display:grid;position:relative;font-size:13px;gap:7px;grid-template-columns:minmax(0,1fr);overflow-wrap:anywhere;
+  -webkit-tap-highlight-color:transparent}
 .desk-options :is(.desk-thumbnail,.desk-wall-swatch,span[class*="xh-canvas-scene-preview--"],canvas){
   display:block;width:100%;aspect-ratio:1.78;height:auto;border-radius:11px;overflow:hidden;
   background-size:cover;box-shadow:0 2px 8px rgba(15,23,42,.08);
@@ -666,10 +667,6 @@ body:has(.desk-pages[data-choosing=true]) :is(.chat-panel-compact,.chat-launcher
 .desk-options .desk-thumbnail img{
   display:block;width:100%;height:100%;object-fit:cover;border-radius:11px;
   transition:transform .34s cubic-bezier(.22,1,.36,1)}
-.desk-wall-card:hover{transform:translateY(-2px)}
-.desk-wall-card:hover :is(.desk-thumbnail,.desk-wall-swatch,span[class*="xh-canvas-scene-preview--"],canvas){
-  box-shadow:0 10px 22px rgba(15,23,42,.2)}
-.desk-wall-card:hover .desk-thumbnail img{transform:scale(1.06)}
 .desk-wall-card:has(.desk-wall-select:active){transform:translateY(0) scale(.985)}
 .desk-picker .desk-wall-name{
   display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12.5px;
@@ -681,16 +678,25 @@ body:has(.desk-pages[data-choosing=true]) :is(.chat-panel-compact,.chat-launcher
   background:rgba(15,23,42,.56);color:rgba(255,255,255,.92);
   backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
   box-shadow:0 2px 8px rgba(0,0,0,.25),inset 0 0 0 1px rgba(255,255,255,.2);
-  pointer-events:auto;opacity:0;transform:scale(.86);
+  pointer-events:none;opacity:0;transform:scale(.86);-webkit-tap-highlight-color:transparent;
   transition:opacity .18s ease,transform .2s cubic-bezier(.22,1,.36,1),background .16s ease,color .16s ease}
-.desk-picker .desk-wall-act-fav[data-active]{opacity:1;transform:scale(1);color:#fb7185}
-.desk-picker .desk-wall-act-show{opacity:.9;transform:scale(1);color:#93c5fd}
-.desk-picker .desk-wall-act-show:hover{color:#fff}
+.desk-picker .desk-wall-act-fav[data-active]{opacity:1;transform:scale(1);color:#fb7185;pointer-events:auto}
+.desk-picker .desk-wall-act-show{opacity:.9;transform:scale(1);color:#93c5fd;pointer-events:auto}
 .desk-wall-card[data-hidden] .desk-wall-select{opacity:.78;transition:opacity .18s ease}
-.desk-wall-card[data-hidden]:hover .desk-wall-select{opacity:1}
-.desk-wall-card:is(:hover,:focus-within) .desk-wall-act{opacity:1;transform:scale(1)}
-.desk-picker .desk-wall-act:hover{background:rgba(15,23,42,.82);transform:scale(1.08)}
-.desk-picker .desk-wall-act-hide:hover{color:#fca5a5}
+@media(hover:hover) and (pointer:fine){
+  .desk-wall-card:hover{transform:translateY(-2px)}
+  .desk-wall-card:hover :is(.desk-thumbnail,.desk-wall-swatch,span[class*="xh-canvas-scene-preview--"],canvas){
+    box-shadow:0 10px 22px rgba(15,23,42,.2)}
+  .desk-wall-card:hover .desk-thumbnail img{transform:scale(1.06)}
+  .desk-picker .desk-wall-act-show:hover{color:#fff}
+  .desk-wall-card[data-hidden]:hover .desk-wall-select{opacity:1}
+  .desk-wall-card:is(:hover,:focus-within) .desk-wall-act{opacity:1;transform:scale(1);pointer-events:auto}
+  .desk-picker .desk-wall-act:hover{background:rgba(15,23,42,.82);transform:scale(1.08)}
+  .desk-picker .desk-wall-act-hide:hover{color:#fca5a5}
+}
+@media(hover:none),(pointer:coarse){
+  .desk-picker .desk-wall-act{opacity:.82;transform:scale(1);pointer-events:auto}
+}
 .desk-picker .desk-wall-select[aria-pressed=false]>svg.lucide-check{display:none}
 .desk-picker .desk-wall-select[aria-pressed=true]>svg.lucide-check{color:white}
 .desk-options .desk-wall-select[aria-pressed=true] :is(.desk-thumbnail,.desk-wall-swatch,span[class*="xh-canvas-scene-preview--"],canvas){outline:2px solid var(--blue);outline-offset:-2px}
@@ -762,7 +768,7 @@ body:has(.desk-pages[data-choosing=true]) :is(.chat-panel-compact,.chat-launcher
  .desk-sample>div:first-child{height:76px}
  .desk-dialog .workbench-editor-heading p{display:none}
  .desk-fields{padding-bottom:18px}
- .desk-options{gap:10px 7px}
+ .desk-options{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 8px}
  .desk-picker .desk-options button{font-size:12px}
 }
 @media(max-height:540px){.desk-gallery{overflow:visible}.desk-sample{display:none}}
