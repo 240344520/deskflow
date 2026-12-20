@@ -67,7 +67,7 @@ export function startScene(host: HTMLElement, id:string, fail:()=>void) {
     runtime?.setAnimating(enabled);
     const video=host.querySelector('video');
     if(video){
-      if(enabled)void video.play().catch(e=>{if(!disposed&&e.name!=='AbortError')fail();});
+      if(enabled)void video.play().catch(e=>{if(!disposed&&e.name!=='AbortError'&&e.name!=='NotAllowedError')fail();});
       else video.pause();
     }
   }

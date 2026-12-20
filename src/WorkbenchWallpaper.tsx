@@ -393,7 +393,7 @@ export function useWallpaper(view:WorkbenchView,openingSeed:number,canManage:boo
     finally{randomizing.current=false;}
   }
   const open=(tab:Section='壁纸设置',remove?:string)=>{setOrder(remove&&pages.names.length>1?pages.names.filter(n=>n!==remove):null);setDeleteFrom(new Set());setSection(tab);setDraft(prefs);setError('');};
-  const change:Change=patch=>{if(patch.scene)setError('');setDraft({...prefs,...patch});};
+  const change:Change=patch=>{if(patch.scene||patch.macId!==undefined||patch.macVideo!==undefined||patch.color!==undefined)setError('');setDraft({...prefs,...patch});};
   const remote=cloud&&!pending?settingsPath+'/'+cloud:'';
   const starred=prefs.favorites.some(s=>same(s,prefs));
   async function renamePage(previous:string,name:string){
