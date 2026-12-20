@@ -228,7 +228,9 @@ curl -X POST http://localhost:3800/api/workbench/messages/publish \
   }'
 ```
 
-或直接通过内置 CLI 推送：
+本地 CLI 在未指定 `--url` 且未设置 `DESKFLOW_URL` 时可重复使用 `--attach`，每条最多 8 件，图片单件不超过 20 MiB，其他附件单件不超过 1 GiB。使用 HTTP 推送时只发送消息内容。
+
+通过内置 CLI 调用 Webhook 的示例
 
 ```bash
 echo "夜间快照备份完成，共 4.2 GB。" | node scripts/notify.mjs \

@@ -60,7 +60,7 @@ export async function publishWorkbenchMessage(directory, { recipient = 'owner', 
       const extension = extname(file).toLowerCase().replace(/^\.jpeg$/, '.jpg');
       const type = Object.hasOwn(fileTypes, extension) ? fileTypes[extension] : null;
       const size = await stat(file);
-      const limit = type?.[0] === 'image' ? 20 : 100;
+      const limit = type?.[0] === 'image' ? 20 : 1024;
       if (!size.isFile() || !size.size) throw Error('附件为空或不是普通文件。');
       if (size.size > limit * 1024 * 1024) throw Error(`附件超过单件上限 ${limit} MiB。`);
       const asset = `${attachments.length}${type ? extension : '.bin'}`;
