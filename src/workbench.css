@@ -177,7 +177,7 @@
 @media(max-width:700px),(pointer:coarse){
  /* The document stays one screen tall even when rotation reflows a long grid. */
  #site-content:has(.workbench-directory .desk-scene){
-   height:100dvh;overflow:auto;overscroll-behavior:contain;background:transparent;
+   height:100dvh;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;background:transparent;
    scroll-padding-block:var(--top-glass-height) calc(64px + var(--desk-bottom,4px))
  }
  .desk-scene{min-width:100lvw;min-height:100lvh}
@@ -605,16 +605,15 @@ body:has(.desk-pages[data-choosing=true]) :is(.chat-panel-compact,.chat-launcher
 .desk-sections{display:flex;flex-direction:column;gap:5px;padding:10px;margin:0 0 0 22px;overflow:auto;border-radius:16px;background:color-mix(in srgb,var(--muted) 7%,transparent)}
 .desk-picker .desk-sections button{display:flex;gap:9px;padding:11px 13px;border-radius:10px;font-weight:500;white-space:nowrap}
 .desk-picker :is(.desk-sections,.desk-libraries) button[aria-pressed=true]{color:var(--blue);background:color-mix(in srgb,var(--blue) 10%,transparent);font-weight:600}
-.desk-pane{padding:6px 22px 0;min-height:0;display:flex;flex-direction:column;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.desk-pane{padding:6px 22px 0;min-height:0;display:flex;flex-direction:column;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
 .desk-pane[hidden]{display:none}
 .desk-pane-wallpaper{padding-top:0}
 .desk-pane-wallpaper>*{flex:none}
 .desk-pane-wallpaper .desk-scene-tools{margin-top:6px}
 .desk-pane-wallpaper .desk-gallery{overflow:visible;padding:10px 0 22px}
 .desk-wall-sticky{
-  position:sticky;top:0;z-index:6;margin:0 -22px;padding:10px 22px;
-  background:color-mix(in srgb,var(--dialog-panel) 90%,transparent);
-  -webkit-backdrop-filter:blur(16px) saturate(1.4);backdrop-filter:blur(16px) saturate(1.4);
+  position:sticky;top:-1px;z-index:6;margin:0 -22px;padding:11px 22px 10px;
+  background:var(--dialog-panel);
   border-bottom:1px solid color-mix(in srgb,var(--border) 55%,transparent)}
 .desk-wall-sticky .desk-libraries{margin-bottom:0}
 .desk-wall-bar{display:flex;align-items:center;justify-content:flex-end;gap:10px;margin:10px 0 2px;font-size:12px;color:var(--muted)}
@@ -660,7 +659,7 @@ body:has(.desk-pages[data-choosing=true]) :is(.chat-panel-compact,.chat-launcher
 .desk-picker .desk-options .desk-wall-select{
   width:100%;display:grid;position:relative;font-size:13px;gap:7px;grid-template-columns:minmax(0,1fr);overflow-wrap:anywhere;
   -webkit-tap-highlight-color:transparent}
-.desk-options :is(.desk-thumbnail,.desk-wall-swatch,span[class*="xh-canvas-scene-preview--"],canvas){
+.desk-options :is(.desk-thumbnail,.desk-wall-swatch,.desk-preview-failed,span[class*="xh-canvas-scene-preview--"],canvas){
   display:block;width:100%;aspect-ratio:1.78;height:auto;border-radius:11px;overflow:hidden;
   background-size:cover;box-shadow:0 2px 8px rgba(15,23,42,.08);
   transition:box-shadow .24s ease,transform .28s cubic-bezier(.22,1,.36,1)}
@@ -697,8 +696,8 @@ body:has(.desk-pages[data-choosing=true]) :is(.chat-panel-compact,.chat-launcher
 @media(hover:none),(pointer:coarse){
   .desk-picker .desk-wall-act{opacity:.82;transform:scale(1);pointer-events:auto}
 }
-.desk-picker .desk-wall-select[aria-pressed=false]>svg.lucide-check{display:none}
-.desk-picker .desk-wall-select[aria-pressed=true]>svg.lucide-check{color:white}
+.desk-picker :is(.desk-wall-select,.desk-colors button,.desk-gradient)[aria-pressed=false]>svg.lucide-check{display:none}
+.desk-picker :is(.desk-wall-select,.desk-colors button,.desk-gradient)[aria-pressed=true]>svg.lucide-check{color:white}
 .desk-options .desk-wall-select[aria-pressed=true] :is(.desk-thumbnail,.desk-wall-swatch,span[class*="xh-canvas-scene-preview--"],canvas){outline:2px solid var(--blue);outline-offset:-2px}
 .desk-options .desk-wall-select>svg.lucide-check{position:absolute;right:7px;top:7px;z-index:2;background:var(--blue);border-radius:50%;padding:2px;box-shadow:0 2px 8px rgba(37,99,235,.35)}
 .desk-colors{display:grid;grid-template-columns:repeat(10,1fr);gap:10px 6px;margin-bottom:18px}
@@ -750,7 +749,7 @@ body:has(.desk-pages[data-choosing=true]) :is(.chat-panel-compact,.chat-launcher
 .desk-options .desk-thumbnail{position:relative}
 .desk-options .desk-thumbnail img{position:absolute;inset:0;height:100%}
 .desk-options button[aria-pressed=true] .desk-thumbnail img{outline:none}
-.desk-options .desk-preview-failed{display:grid;place-items:center;background:color-mix(in srgb,var(--muted) 10%,transparent);color:var(--muted);font-size:12px}
+.desk-options span.desk-preview-failed{display:grid;place-items:center;background:color-mix(in srgb,var(--muted) 10%,transparent);color:var(--muted);font-size:12px}
 .desk-fields strong{color:var(--ink);font-size:15px}
 .desk-dialog .desk-check{display:flex;align-items:center;gap:12px;font-weight:500}
 .desk-dialog .desk-check input{order:2;margin-left:auto;width:19px;min-height:19px;accent-color:var(--blue)}
@@ -762,6 +761,10 @@ body:has(.desk-pages[data-choosing=true]) :is(.chat-panel-compact,.chat-launcher
  .desk-picker .desk-sections button.desk-reset{flex:0 0 36px;margin:0}
  .desk-picker .desk-reset span{display:none}
  .desk-pane{padding:16px 16px 0}
+ .desk-pane.desk-pane-wallpaper{padding:0 16px}
+ .desk-pane-wallpaper .desk-scene-tools{margin-top:12px;flex-wrap:wrap;gap:6px}
+ .desk-wall-sticky{margin:0 -16px;padding:9px 16px 8px}
+ .desk-wall-bar{flex-wrap:wrap;row-gap:6px}
  .desk-dialog.workbench-tool-editor .page-media-editor-header{padding-inline:16px}
  .desk-dialog.workbench-tool-editor .page-media-editor-footer{padding-inline:16px}
  .desk-sample{gap:12px;margin-bottom:10px}
@@ -949,7 +952,7 @@ body:has(.desk-pages[data-choosing=true]) :is(.chat-panel-compact,.chat-launcher
 body[data-desk-overview-open="true"] :is(.chat-capsule,.chat-launcher,.chat-panel-compact){
   opacity:0!important;filter:blur(6px);pointer-events:none!important;transform:translateY(6px) scale(.985)}
 .desk-order-grid{
-  display:grid;grid-template-columns:repeat(auto-fill,minmax(214px,1fr));gap:14px;padding:6px 2px 24px}
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,214px),1fr));gap:14px;padding:6px 2px 24px}
 .desk-order-card{
   position:relative;display:flex;flex-direction:column;padding:0;border-radius:14px;overflow:hidden;
   background:var(--dialog-panel);
@@ -1043,6 +1046,23 @@ body[data-desk-overview-open="true"] :is(.chat-capsule,.chat-launcher,.chat-pane
 .desk-order-card-count{
   font-size:11px;line-height:1;padding:3px 7px;border-radius:99px;
   background:color-mix(in srgb,var(--muted) 10%,transparent);color:var(--muted);flex:none;font-variant-numeric:tabular-nums}
+.desk-order-moves,.desk-order-touch-hint{display:none}
+@media(hover:none),(pointer:coarse){
+  .desk-desktop-only{display:none!important}
+  .desk-order-touch-hint{display:inline}
+  .desk-order-card{touch-action:pan-y;cursor:default}
+  .desk-order-card:active{cursor:default}
+  .desk-order-card:hover{transform:none;border-color:color-mix(in srgb,var(--border) 88%,transparent);box-shadow:0 2px 10px rgba(15,23,42,.05)}
+  .desk-order-card[data-current="true"]:hover{border-color:var(--blue);box-shadow:0 0 0 1.5px color-mix(in srgb,var(--blue) 42%,transparent),0 8px 22px rgba(37,99,235,.12)}
+  .desk-order-grip{display:none}
+  .desk-order-stage-wrap .desk-remove-page{opacity:.9;width:28px;height:28px}
+  .desk-order-moves{display:inline-flex;align-items:center;gap:4px;flex:none;margin-left:2px}
+  .desk-picker .desk-order-moves button{
+    width:28px;height:28px;min-height:0;border-radius:8px;
+    background:color-mix(in srgb,var(--muted) 11%,transparent);color:var(--dialog-ink);
+    -webkit-tap-highlight-color:transparent}
+  .desk-picker .desk-order-moves button:disabled{opacity:.3;pointer-events:none}
+}
 @media(prefers-reduced-motion:no-preference){
  .desk-overview-shell{animation:desk-overview-in .26s cubic-bezier(.22,1,.36,1)}
  .workbench-tool-menu,.workbench-directory dialog.page-media-editor.workbench-tool-editor[open]:has(.desk-folder-open){animation:desk-pop-in .22s cubic-bezier(.22,1,.36,1)}
@@ -2147,6 +2167,7 @@ dialog.workbench-tool-editor .desk-field-popup [role=option][aria-selected=true]
   .desk-dialog .desk-sections{margin:0 0 0 16px;padding:8px;gap:4px}
   .desk-dialog .desk-picker .desk-sections button{padding:9px 12px;gap:8px;min-height:40px;white-space:nowrap}
   .desk-dialog .desk-pane{padding:4px 20px 0}
+  .desk-dialog .desk-pane.desk-pane-wallpaper{padding:0 20px}
   .desk-dialog .desk-wall-sticky{margin:0 -20px;padding:8px 20px}
   .workbench-tool-editor.desk-dialog .page-media-editor-header{padding:12px 22px 10px}
   .workbench-tool-editor.desk-dialog .workbench-editor-heading h2{font-size:18px}

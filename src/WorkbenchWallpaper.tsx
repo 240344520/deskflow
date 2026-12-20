@@ -6,7 +6,7 @@ import {artPoster} from './workbench-scenes/art';
 import {useEffect,useLayoutEffect,useRef,useState,useSyncExternalStore,type CSSProperties} from 'react';
 import {PagePreviewStage,type PagePreview} from './WorkbenchStart';
 import {useAppearance} from './Appearance';
-import {Shuffle,Maximize2,Heart,Eye,EyeOff,Trash2,PanelsTopLeft,Image,SlidersHorizontal,Search,Check,RotateCcw,GripVertical} from 'lucide-react';
+import {Shuffle,Maximize2,Heart,Eye,EyeOff,Trash2,PanelsTopLeft,Image,SlidersHorizontal,Search,Check,RotateCcw,GripVertical,ChevronUp,ChevronDown} from 'lucide-react';
 import WorkbenchEditor from './WorkbenchEditor';
 import {colors,colorNames,defaults,dynamicScenes,staticScenes,readPreferences,validMacId,wallpaperFile,type Preferences,type SceneChoice} from './workbench-scenes/preferences';
 import {startScene} from './workbench-scenes/runtime';
@@ -441,7 +441,7 @@ export function useWallpaper(view:WorkbenchView,openingSeed:number,canManage:boo
           <WallpaperPicker quality={selectedQuality} setQuality={setQualityDraft} {...{prefs,change,canManage,pending}} items={macItems} selectFile={setPending} report={setError} src={remote||url} cloud={cloud}/>
         </div>
         {section==='分页排序'&&<div className="desk-pane desk-page-order arc-ui" data-order-scroll>
-          <div className="desk-order-help"><span className="desk-order-instruction">拖动分页缩略卡调整顺序，也可用方向键微调</span><span>{visiblePages.length} 页</span></div>
+          <div className="desk-order-help"><span className="desk-order-instruction">拖动分页缩略卡调整顺序，也可用方向键微调</span><span className="desk-order-touch-hint">点击箭头调整分页顺序</span><span>{visiblePages.length} 页</span></div>
           {removed.length>0&&<div className="desk-delete-note">
             <div className="desk-delete-summary">
               <span role="status"><strong>删除「{removed.join('」「')}」</strong><span>保留内容移至「{visiblePages[0]}」</span></span>
@@ -472,7 +472,7 @@ export function useWallpaper(view:WorkbenchView,openingSeed:number,canManage:boo
           {extras}
           <strong>页面布局</strong>
           <label className="desk-check"><input type="checkbox" checked={prefs.align==='center'} onChange={e=>change({align:e.target.checked?'center':'start'})}/>少量卡片居中</label>
-          <label className="desk-check"><input type="checkbox" checked={!!prefs.immersiveHeader} onChange={e=>change({immersiveHeader:e.target.checked})}/>沉浸顶栏（悬停屏幕顶部显示导航）</label>
+          <label className="desk-check desk-desktop-only"><input type="checkbox" checked={!!prefs.immersiveHeader} onChange={e=>change({immersiveHeader:e.target.checked})}/>沉浸顶栏（悬停屏幕顶部显示导航）</label>
           <strong>时间与分类</strong>
           <label className="desk-check"><input type="checkbox" checked={prefs.autoContrast} onChange={e=>change({autoContrast:e.target.checked})}/>跟随壁纸调整文字对比度</label>
           <label className="desk-check"><input type="checkbox" checked={prefs.seconds} onChange={e=>change({seconds:e.target.checked})}/>显示秒钟</label>
@@ -489,7 +489,7 @@ export function useWallpaper(view:WorkbenchView,openingSeed:number,canManage:boo
           <ColorChoice label="文字颜色" value={prefs.textColor} onChange={hex=>change({autoContrast:false,textColor:hex})}/>
           <label className="desk-check"><input type="checkbox" checked={prefs.showDescription} onChange={e=>change({showDescription:e.target.checked})}/>显示卡片描述</label>
           {prefs.showDescription&&<label className="desk-check"><input type="checkbox" checked={!!prefs.hideBookmarkUrl} onChange={e=>change({hideBookmarkUrl:e.target.checked})}/>无简介书签隐藏网址</label>}
-          <label className="desk-check"><input type="checkbox" checked={prefs.hover} onChange={e=>change({hover:e.target.checked})}/>悬停时浮起卡片</label>
+          <label className="desk-check desk-desktop-only"><input type="checkbox" checked={prefs.hover} onChange={e=>change({hover:e.target.checked})}/>悬停时浮起卡片</label>
         </div>
         <div className="desk-pane desk-fields desk-engine-fields" hidden={section!=='搜索引擎'}><EngineFields prefs={search.prefs}/></div>
       </div>
@@ -521,7 +521,7 @@ function PageOrderGrid({pages,current,backdrop,getPreview,onReorder,onRemove}:{
   };
 
   function beginDrag(name:string,event:React.PointerEvent<HTMLDivElement>){
-    if(pages.length<2||event.button!==0)return;
+    if(pages.length<2||event.button!==0||event.pointerType==='touch')return;
     if((event.target as HTMLElement).closest('button'))return;
     const card=event.currentTarget;
     const rect=card.getBoundingClientRect();
@@ -586,6 +586,12 @@ function PageOrderGrid({pages,current,backdrop,getPreview,onReorder,onRemove}:{
             <strong aria-current={isCurrent?'page':undefined}>{name}</strong>
             {isCurrent&&<span className="desk-order-current-dot" title="当前页" aria-label="当前页"/>}
             {pv&&<span className="desk-order-card-count">{pv.count} 项</span>}
+            {pages.length>1&&<span className="desk-order-moves">
+              <button type="button" aria-label={'上移分页 '+name} disabled={i===0}
+                onClick={e=>{e.stopPropagation();if(i>0)moveByName(name,pages[i-1]);}}><ChevronUp size={15}/></button>
+              <button type="button" aria-label={'下移分页 '+name} disabled={i===pages.length-1}
+                onClick={e=>{e.stopPropagation();if(i<pages.length-1)moveByName(name,pages[i+1]);}}><ChevronDown size={15}/></button>
+            </span>}
           </div>
         </div>;
       })}

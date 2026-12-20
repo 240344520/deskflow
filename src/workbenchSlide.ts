@@ -96,8 +96,12 @@ export function useDeskPages(names:string[],current:string,select:(name:string)=
       if(held){start.current=undefined;if(s.moving)setSlide(undefined);return;}
       const dx=e.clientX-s.x,dy=e.clientY-s.y;
       if(!s.moving){
-        if(Math.abs(dy)>10&&Math.abs(dx)<Math.abs(dy)*1.35){start.current=undefined;return;}
-        if(Math.abs(dx)<12)return;
+        const touch=e.pointerType==='touch';
+        const ratio=touch?1.6:1.35;
+        const maxDy=touch?8:10;
+        const minDx=touch?20:12;
+        if(Math.abs(dy)>maxDy&&Math.abs(dx)<Math.abs(dy)*ratio){start.current=undefined;return;}
+        if(Math.abs(dx)<minDx||(touch&&Math.abs(dx)<Math.abs(dy)*ratio))return;
         s.moving=true;
         try{s.el.setPointerCapture(e.pointerId);}catch{}
         prevent.current=true;
