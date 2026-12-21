@@ -418,7 +418,7 @@ export async function handlePreferences(req, res, { directory, identity, path, u
       const data = await read();
       const tasks = data.desk?.tasks ?? [];
       const task = tasks.find(t => t.id === item.key);
-      if (!task || task.done) return fail(409, '待办已更新。');
+      if (!task || task.done || task.remindAt !== item.at || task.text !== item.text || item.at > Date.now()) return fail(409, '待办已更新。');
       const now = Date.now(), tomorrow = (Math.floor((now + 8 * 3600_000) / 86400_000) + 1) * 86400_000 + 3600_000;
       const change = input.action === 'complete'
         ? { done: true, completedAt: now, doing: undefined, paused: undefined }

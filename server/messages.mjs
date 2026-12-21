@@ -138,7 +138,7 @@ function present(item, unread, extra = {}) {
     kind: item.kind,
     icon: item.icon,
     group: item.group ? { ...item.group, ...extra } : undefined,
-    taskReminder: item.source === '工作台待办' && item.group?.type === 'task' && item.group.id?.startsWith('todo-') ? true : undefined,
+    ...(item.source === '工作台待办' && item.group?.type === 'task' && item.group.id?.startsWith('todo-') ? {taskReminder:true, reminderTaskId:item.group.id.slice(5)} : {}),
     attachments: (item.attachments || []).map((a, index) => ({
       name: a.name,
       type: a.type,

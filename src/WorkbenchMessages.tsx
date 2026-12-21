@@ -1,5 +1,6 @@
+import type {DeskTask} from './workbenchPreferences';
 import { memo, useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
-import { AlarmClock, Bell, ChevronRight, Download, File, FileBarChart2, FileText, Folder, MessageSquare, Newspaper, ShieldAlert, Sun } from 'lucide-react';
+import { Check,AlarmClock, Bell, ChevronRight, Download, File, FileBarChart2, FileText, Folder, MessageSquare, Newspaper, ShieldAlert, Sun } from 'lucide-react';
 import ResourceEmptyState from './ResourceEmptyState';
 import SideDrawer from './SideDrawer';
 import {leaveDialog} from './dialogMotion';
@@ -14,7 +15,7 @@ const time = new Intl.DateTimeFormat('zh-CN', { month: 'numeric', day: 'numeric'
 type Attachment = { name: string; url: string; type: 'image' | 'video' | 'audio' | 'file' };
 type MessageGroup = { type: 'task' | 'project' | 'session' | 'topic'; key?: string; title?: string; count?: number };
 type Message = {
-  taskReminder?: boolean;
+  reminderTaskId?: string;
   id: string;
   title: string;
   source: string;
@@ -27,46 +28,38 @@ type Message = {
   icon?: string;
 };
 
-function ReminderActions({ id }: { id: string }) {
-  const [status, set] = useState('');
+function ReminderActions({message,tasks}:{message:Message;tasks?:DeskTask[]}){
+  const {id,text}=message;
+  const [status,set]=useState('');
   const [retry,setRetry]=useState('');
-  async function apply(action: string) {
-    if (status&&!retry) return;
-    setRetry('');
-    set('同步中…');
-    try {
-      const api = '/api/workbench';
-      const { preferencesToken } = await fetch(api, { cache: 'no-store' }).then(r => r.json());
-      const res = await fetch(api + '/preferences/reminder', {
-        method: 'PUT',
-        headers: { 'content-type': 'application/json', 'x-resource-token': preferencesToken },
-        body: JSON.stringify({ message: id, action }),
-      });
-      if (res.ok) {
-        set(action === 'complete' ? '已完成' : '提醒已更新');
-        window.dispatchEvent(new Event('desk-task-changed'));
-        return;
-      }
-      if ([409, 404].includes(res.status)) {
-        set('任务已更新，这条提醒已失效');
-        return;
-      }
+  const [expanded,expand]=useState(false);
+  const at=Number(id.split('-')[0]);
+  const match=tasks?.find(task=>task.remindAt===at&&task.text===text&&at<=Date.now()&&
+    task.id===message.reminderTaskId);
+  async function apply(action:string){
+    if(status&&!retry)return;
+    setRetry('');set('同步中…');
+    try{
+      const api='/api/workbench';
+      const {preferencesToken}=await fetch(api,{cache:'no-store'}).then(r=>r.json());
+      const res=await fetch(api+'/preferences/reminder',{method:'PUT',headers:{'content-type':'application/json','x-resource-token':preferencesToken},body:JSON.stringify({message:id,action})});
+      if(res.ok){set(action==='complete'?'已完成':'提醒已更新');window.dispatchEvent(new Event('desk-task-changed'));return;}
+      if([409,404].includes(res.status)){set('任务已更新，这条提醒已失效');return;}
       throw Error();
-    } catch {
-      setRetry(action);set('同步失败，重试');
-    }
+    }catch{setRetry(action);set('同步失败，重试');}
   }
-  return (
-    <div className="desk-reminder-actions" role="status">
-      {status
-        ? (retry ? <button type="button" onClick={() => void apply(retry)}>{status}</button> : status)
-        : [['complete', '完成'], ['later', '10 分钟后'], ['hour', '1 小时后'], ['tomorrow', '明早 9 点']].map(([action, label]) => (
-            <button type="button" key={action} onClick={() => void apply(action)}>{label}</button>
-          ))}
-    </div>
-  );
+  return <div className="desk-reminder-actions" role="status">
+    {status&&!retry?status:!match?'历史提醒':match.done?'已完成':
+      retry?<button type="button" onClick={()=>void apply(retry)}>{status}</button>:<>
+        <button type="button" onClick={()=>void apply('complete')}><Check size={16}/>标记完成</button>
+        <button type="button" aria-expanded={expanded} onClick={()=>expand(!expanded)}><Bell size={15}/>稍后提醒<ChevronRight size={14}/></button>
+        {expanded&&<div className="desk-snooze" role="group" aria-label="选择再次提醒的时间">
+          {[['later','10 分钟后'],['hour','1 小时后'],['tomorrow','明早 9 点']].map(([action,label])=>
+            <button type="button" key={action} aria-label={label+'提醒我'} onClick={()=>void apply(action)}>{label}</button>)}
+        </div>}
+      </>}
+  </div>;
 }
-
 const groupTitle = (message: Message) => message.group?.title ?? message.title;
 
 type MessagePage = { messages: Message[]; next: string | null; unreadCount: number };
@@ -79,7 +72,7 @@ async function loadMessages(params: URLSearchParams, signal: AbortSignal): Promi
   return response.json();
 }
 
-export default function WorkbenchMessages({ view: _view }: { view: WorkbenchView }) {
+export default function WorkbenchMessages({ tasks }: { tasks?:DeskTask[];view: WorkbenchView }) {
   const { workbenchMessages } = useAccount();
   const { summary, acknowledge, refresh } = workbenchMessages;
   const unreadCount = summary?.unreadCount ?? 0;
@@ -127,7 +120,7 @@ export default function WorkbenchMessages({ view: _view }: { view: WorkbenchView
       </button>
       {unreadCount > 0 && <span className="sr-only" id={unreadId}>{unreadCount} 条未读消息</span>}
       {open && (
-        <MessageDialog
+        <MessageDialog tasks={tasks}
           target={target}
           close={closeMessages}
           acknowledge={acknowledge}
@@ -138,12 +131,12 @@ export default function WorkbenchMessages({ view: _view }: { view: WorkbenchView
   );
 }
 
-function MessageDialog({
+function MessageDialog({tasks,
   target,
   close,
   acknowledge,
   unreadCount,
-}: {
+}: {tasks?:DeskTask[];
   target: string | null;
   close: () => void;
   acknowledge: (count: number) => void;
@@ -325,7 +318,7 @@ function MessageDialog({
     return (
       <MessageBody text={message.text || ''} time={Date.parse(message.createdAt)}>
         {renderAttachments(message.attachments)}
-        {message.taskReminder && <ReminderActions key={message.id} id={message.id} />}
+        {message.reminderTaskId && <ReminderActions key={message.id} message={message} tasks={tasks} />}
       </MessageBody>
     );
   }
@@ -425,7 +418,7 @@ function AttachmentIcon({name}: {name: string}) {
 
 function MessageSourceIcon({ message, heading = false }: { message: Message; heading?: boolean }) {
   const haystack = `${message.source || ''} ${message.title || ''} ${message.group?.title || ''}`;
-  const isTodo = message.taskReminder || /待办|提醒|日程/.test(haystack);
+  const isTodo = message.reminderTaskId || /待办|提醒|日程/.test(haystack);
   const isAlert = message.kind === 'alert' || /告警|异常|故障|监控|离线|失败/.test(haystack);
   const isReport = message.kind === 'report' || /日报|周报|汇总|巡检|简报/.test(haystack);
   const isNews = /资讯|头条|新闻/.test(haystack);

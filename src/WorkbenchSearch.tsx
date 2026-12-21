@@ -1,3 +1,4 @@
+import type {DeskTask} from './workbenchPreferences';
 import {ChoiceField} from './WorkbenchFields';
 import {mobilePageQuery} from './bodyScrollLock';
 import {useLayoutEffect,useEffect,useId,useRef,useState} from 'react';
@@ -116,7 +117,7 @@ export function EngineFields({prefs}:{prefs:Prefs}){
   </>;
 }
 
-export default function DeskSearch({view,settings,edit,tools,aliases,openTool,ask,used}:{used?:Record<string,number>;tools:Tool[];aliases:Record<string,string>;openTool:(t:Tool)=>void;ask:(q:string)=>void;view:WorkbenchView;settings:ReturnType<typeof useSearchSettings>;edit:()=>void}){
+export default function DeskSearch({view,settings,edit,tools,aliases,openTool,ask,used,tasks}:{tasks?:DeskTask[];used?:Record<string,number>;tools:Tool[];aliases:Record<string,string>;openTool:(t:Tool)=>void;ask:(q:string)=>void;view:WorkbenchView;settings:ReturnType<typeof useSearchSettings>;edit:()=>void}){
   const {prefs,apply}=settings;
   const historyKey='desk-history:'+view.accountId;
   const [history,setHistory]=useState<string[]>(()=>{
@@ -298,6 +299,6 @@ export default function DeskSearch({view,settings,edit,tools,aliases,openTool,as
         <div className="desk-keys" aria-hidden="true"><ArrowUp/><ArrowDown/>选择<CornerDownLeft/>{items[active]?.note?'打开':'搜索网页'}</div>
       </div>}
     </form>
-    <WorkbenchMessages view={view}/>
+    <WorkbenchMessages tasks={tasks} view={view}/>
   </div>;
 }

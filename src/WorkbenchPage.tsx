@@ -1033,7 +1033,7 @@ function WorkbenchDirectory({openingSeed,view,tools:shared,groups,save,saveGroup
         <Clock seconds={wallpaper.prefs.seconds}/>
         <DeskSettings open={()=>wallpaper.open()}/>
       </div>
-      <DeskSearch used={studio.desk.used} key={view.accountId} view={view} settings={search} ask={launch} aliases={aliases}
+      <DeskSearch tasks={studio.desk.tasks} used={studio.desk.used} key={view.accountId} view={view} settings={search} ask={launch} aliases={aliases}
         tools={tools.map(t=>({...t,group:assignments[t.id]||t.group}))} openTool={openTool} edit={()=>wallpaper.open('搜索引擎')}/>
       <PageDots menu={openMenu} reorder={(from,to)=>moveGroup(from,to,current)} add={saveGroup?()=>openGroup(null):undefined} names={groupNames} current={current} choose={choose} dragging={!!preview} target={preview?.target?.group}
         previews={groupNames.map((name):PagePreview=>{
