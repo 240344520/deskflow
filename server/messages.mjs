@@ -256,6 +256,38 @@ export async function handleMessages(req, res, { directory, account, url, reply 
     return reply(res, 200, { unreadCount: afterIds.filter(id => !afterRead.has(id)).length });
   }
 
+  const removeMatch = /^\/([^/]+)$/.exec(path);
+  if (removeMatch && req.method === 'DELETE') {
+    const id = removeMatch[1];
+    if (!idPattern.test(id)) return reply(res, 404, { error: '未找到此消息。' });
+    const target = await readMessage(root, id);
+    if (!target) return reply(res, 404, { error: '未找到此消息。' });
+    const scope = url.searchParams.get('scope');
+    if (scope !== null && scope !== 'group') return reply(res, 400, { error: '无效的删除范围。' });
+    let toDelete = [id];
+    if (scope === 'group') {
+      const targetKey = groupKey(target);
+      const { ids } = await listIds();
+      const matched = [];
+      for (const itemId of ids) {
+        const item = await readMessage(root, itemId);
+        if (item && groupKey(item) === targetKey) matched.push(item.id);
+      }
+      toDelete = matched.length ? matched : [id];
+    }
+    const readDir = join(root, '.read');
+    await Promise.all(toDelete.map(async msgId => {
+      await rm(join(root, msgId), { recursive: true, force: true });
+      await rm(join(readDir, msgId), { force: true });
+    }));
+    const { ids: afterIds, read: afterRead } = await listIds();
+    return reply(res, 200, {
+      deletedIds: toDelete,
+      deletedCount: toDelete.length,
+      unreadCount: afterIds.filter(itemId => !afterRead.has(itemId)).length,
+    });
+  }
+
   const attachMatch = /^\/(\d{13}-[a-f0-9]{24})\/attachments\/(\d+)$/.exec(path);
   if (attachMatch && ['GET', 'HEAD'].includes(req.method)) {
     const [, msgId, idxStr] = attachMatch;
