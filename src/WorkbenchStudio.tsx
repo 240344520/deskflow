@@ -319,20 +319,23 @@ export function WidgetCard({id,kind,size,capacity,position,resize,remove,draggin
 export function WidgetBody({kind,studio,tools,pins,id,drafts,active}:{ask?:AskDesk;id:string;drafts:Map<string,string>;active:boolean;kind:Widget;studio:Studio;tools:Tool[];pins:string[]}){
   const list=tools.filter(t=>pins.includes(t.id));
   const {checks=[],volume}=studio.health??{};
+  const [details,setDetails]=useState(false);
   const Icon=widgetIcons[kind];
   const body:Record<Widget,()=>ReactNode>={
     消息:()=><Messages/>,日历:()=><Calendar studio={studio} active={active}/>,
     便签:()=><Note studio={studio}/>,
     待办:()=><Tasks view={studio.view} calendar={()=>studio.setAgenda(true)} id={id} drafts={drafts} visible={active} native={studio.native} tasks={studio.desk.tasks??[]} save={studio.saveTasks} postpone={studio.postponeTasks} refresh={studio.refreshTasks} sync={studio.sync} connected={studio.connected}/>,
     天气:()=><Weather studio={studio} active={active}/>,
-    设备状态:()=>studio.manager?<DeviceStatus active={active} tools={tools}/>:<span>仅管理员可查看设备状态</span>,
+    设备状态:()=>studio.manager?<DeviceStatus details={details} setDetails={setDetails} active={active} tools={tools}/>:<span>仅管理员可查看设备状态</span>,
     服务:()=>volume?<><span>数据卷可用 · {Math.round(volume.free/1073741824)} GB</span>
       <label><input type="checkbox" checked={!!studio.desk.alerts} onChange={e=>studio.change({alerts:e.target.checked})}/>服务异常提醒</label>
       <progress value={volume.total-volume.free} max={volume.total}/>
       {checks.map(c=><span key={c.id} title={checkTitle(c)}><Status check={c}/>{tools.find(t=>t.id===c.id)?.title??c.id} · {c.state==='reachable'?c.ms+' ms':c.reason||'入口不可达'}</span>)}</>:<span>暂未取得服务数据</span>,
     收藏:()=>list.length?list.map(t=><a key={t.id} href={t.url} onClick={()=>studio.used(t.id)} target="_blank" rel="noreferrer">{t.title} ↗</a>):<span>右键工具卡片加入收藏</span>,
   };
-  return <><strong data-widget-grip title="拖动标题移动组件"><Icon size={kind==='待办'?18:15}/>{kind}</strong>
+  return <><strong data-widget-grip title="拖动标题移动组件"><Icon size={kind==='待办'?18:15}/>{kind}
+      {kind==='设备状态'&&studio.manager&&<button type="button" className="desk-device-details" aria-haspopup="dialog" onPointerDown={e=>e.stopPropagation()} onClick={()=>setDetails(true)}>详情</button>}
+    </strong>
     <div className="desk-widget-body" onPointerDown={e=>{
       const target=e.target as Element;
       // Let touch gestures bubble to page-level horizontal swipe (useDeskPages);

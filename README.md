@@ -223,6 +223,10 @@ npm run dev
 
 ### 多设备状态监控
 
+点击设备卡片右上角的「详情」，查看异常开始时间、采样读数和恢复时间。未读到数据和采样中断会单独标注。每分钟采样，CPU、内存或磁盘使用率达到 95% 时记录，连续相同异常合并。数据目录保留最近 30 天内结束的记录和未结束的事件，最多 100 条。
+
+![演示节点的设备异常日志](docs/screenshots/device-incidents.png)
+
 复制 `config/devices.example.json` 到 `data/devices.json` 并按需填写节点：
 
 ```json

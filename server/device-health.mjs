@@ -1,3 +1,4 @@
+import {recordIncidents} from './device-incidents.mjs';
 import { execFile } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
 import { cpus, freemem, hostname, platform, totalmem } from 'node:os';
@@ -127,7 +128,9 @@ async function collect(directory) {
       return { id, name };
     }
   }));
-  return { devices, at: Date.now() };
+  const sample = { devices, at: Date.now() };
+  try { return { ...sample, events: await recordIncidents(directory, sample) }; }
+  catch { return sample; }
 }
 
 function run(file, args, input) {

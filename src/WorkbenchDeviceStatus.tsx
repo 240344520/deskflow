@@ -6,7 +6,9 @@ import type {WorkbenchTool as Tool} from './WorkbenchToolActions';
 
 type Capacity=[used:number,total:number];
 type Device={id:string;name:string;cpu?:number;memory?:number;disk?:number;memoryBytes?:Capacity;diskBytes?:Capacity};
-type Sample={devices:Device[]};
+type Incident={name:string;reason:string;detail?:string;at:number;end?:number};
+type Sample={devices:Device[];events?:Incident[]};
+const stamp=(at:number)=>new Date(at).toLocaleString('zh-CN',{hour12:false});
 const columns=[['cpu','CPU'],['memory','内存'],['disk','硬盘']] as const;
 function deviceIcon(id:string,name:string){
   const hay=(id+' '+name).toLowerCase();
@@ -27,10 +29,10 @@ function deviceEntry(deviceId:string,tools:Tool[]){
   if(!matches.length)return undefined;
   return matches.find(t=>t.id===deviceId||/dsm|nas|panel|netdata|monitor|系统/i.test(t.id+' '+t.title))??matches[0];
 }
-export default function DeviceStatus({active,tools=[]}:{active:boolean;tools?:Tool[]}){
-  const [details,setDetails]=useState(false);
+export default function DeviceStatus({active,tools=[],details,setDetails}:{active:boolean;tools?:Tool[];details:boolean;setDetails:(open:boolean)=>void}){
   const [history,record]=useState<Sample[]>([]);
   const sample=history[history.length-1];
+  const devices=sample?.devices??[];
   const [error,setError]=useState(false);
   const [refreshing,setRefreshing]=useState(false);
   const [retry,setRetry]=useState(0);
@@ -82,14 +84,14 @@ export default function DeviceStatus({active,tools=[]}:{active:boolean;tools?:To
     };
   },[active,retry]);
 
-  if(!sample?.devices.length)return <div className="desk-device-state">
+  const state=!sample?.devices.length?<div className="desk-device-state">
     <span role="status">{error?'设备数据暂不可用':sample?'设备采集尚未启用':'正在读取设备状态…'}</span>
     {error&&<button type="button" onClick={()=>{setError(false);setRetry(count=>count+1);}}>重试</button>}
-  </div>;
+  </div>:null;
   const refreshNow=()=>setRetry(count=>count+1);
-  const table=<table className="desk-device-table" aria-label="设备使用率">
+  const table=state??<table className="desk-device-table" aria-label="设备使用率">
       <thead><tr><th scope="col"><span className="desk-device-th-head"><span>设备</span><button type="button" className="desk-device-refresh" data-spinning={refreshing||undefined} disabled={refreshing} aria-label="立即刷新设备状态" title="立即刷新设备状态" onClick={refreshNow}><RefreshCw size={12} strokeWidth={2.1}/></button></span></th>{columns.map(([key,label])=><th key={key} scope="col">{label}</th>)}</tr></thead>
-      <tbody>{sample.devices.map(device=>{
+      <tbody>{devices.map(device=>{
         const Icon=deviceIcon(device.id,device.name);
         const entry=links.get(device.id);
         return <tr key={device.id} data-unavailable={device.cpu===undefined||undefined} title={device.cpu===undefined?'设备离线或暂无法读取数据':undefined}>
@@ -129,22 +131,33 @@ export default function DeviceStatus({active,tools=[]}:{active:boolean;tools?:To
         </tr>;
       })}</tbody>
     </table>;
-  const online=sample.devices.filter(d=>d.cpu!==undefined);
-  const missing=sample.devices.length-online.length;
+  const online=devices.filter(d=>d.cpu!==undefined);
+  const missing=devices.length-online.length;
   const peaks=columns.map(([key,label])=>({label,value:Math.max(-1,...online.map(d=>d[key]??-1))}));
-  const stale=error&&<small className="desk-device-stale" role="status">更新失败 · 显示上次数据</small>;
+  const stale=!state&&error&&<small className="desk-device-stale" role="status">更新失败 · 显示上次数据</small>;
   return <>
     {stale}
-    <button type="button" className="desk-health-summary" onClick={()=>setDetails(true)}>
+    {!state&&<button type="button" className="desk-health-summary" onClick={()=>setDetails(true)}>
       <b className="desk-health-count">{online.length} 台在线{missing>0&&' · '+missing+' 台暂无数据'}　查看详情 ›</b>
       <span>最高用量</span>
       {peaks.map(({label,value})=><span key={label}>{label} <b>{value<0?'—':value+'%'}</b></span>)}
-      {sample.devices.map(d=><span className="desk-health-line" key={d.id}>
+      {devices.map(d=><span className="desk-health-line" key={d.id}>
         <span>{d.name}</span><b>{d.cpu===undefined?'未读到':columns.map(([key])=>d[key]===undefined?'—':d[key]+'%').join(' / ')}</b>
       </span>)}
-    </button>
+    </button>}
     {details?<WorkbenchEditor browse title="设备状态" close={()=>setDetails(false)} save={async()=>{}} done="">
-      {stale}{table}
+      {stale}
+      {!state&&<section className="desk-incidents" aria-label="异常日志">
+        <h3>异常日志</h3>
+        {!sample.events?.length?<p>{sample.events?'最近 30 天暂无异常':'异常记录暂不可用'}</p>:
+          <ol tabIndex={0} aria-label="最近异常记录">{sample.events.map((event,i)=>
+            <li key={i}>
+              <b>{event.name} · {event.reason}</b>
+              <small>{stamp(event.at)}{event.end===event.at?'':event.end?' 至 '+stamp(event.end):' · 未确认恢复'}</small>
+              {event.detail&&<small>{event.detail}</small>}
+            </li>)}</ol>}
+      </section>}
+      {table}
     </WorkbenchEditor>:table}
   </>;
 }
