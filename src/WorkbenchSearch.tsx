@@ -1,3 +1,4 @@
+import {useHoverChoice} from './useHoverChoice';
 import type {DeskTask} from './workbenchPreferences';
 import {ChoiceField} from './WorkbenchFields';
 import {mobilePageQuery} from './bodyScrollLock';
@@ -215,6 +216,7 @@ export default function DeskSearch({view,settings,edit,tools,aliases,openTool,as
       showSiteToast({type:'error',text:'搜索引擎未同步，请重新选择。'});
     });
   }
+  const hover=useHoverChoice(panel==='engines',()=>setPanel('engines'),()=>setPanel(null),panel!=='words');
   function dismiss(){setPanel(null);select('');}
   useEffect(()=>{
     function focus(e:KeyboardEvent){
@@ -267,9 +269,10 @@ export default function DeskSearch({view,settings,edit,tools,aliases,openTool,as
         e.preventDefault();
         select(items[e.key==='ArrowDown'?(active+1)%items.length:active<=0?items.length-1:active-1].id);
       }}>
-      <button type="button" className="desk-engine" ref={engineButton} aria-label={'切换搜索引擎，当前'+engine.name}
+      <button type="button" className="desk-engine" {...hover.trigger} ref={engineButton} aria-label={'切换搜索引擎，当前'+engine.name}
         title="切换搜索引擎" aria-controls={engineId} aria-expanded={panel==='engines'}
         onClick={()=>{
+          if(hover.pin()&&panel==='engines'){focusEngine();return;}
           select('');setPanel(panel==='engines'?null:'engines');
           if(panel!=='engines')requestAnimationFrame(focusEngine);
         }}><span key={engine.name}>{logo(engine)}</span><ChevronDown size={12}/></button>
@@ -280,7 +283,7 @@ export default function DeskSearch({view,settings,edit,tools,aliases,openTool,as
         onClick={()=>setPanel('words')} onCompositionStart={()=>setComposing(true)} onCompositionEnd={()=>setComposing(false)}
         onValueChange={v=>{setText(v);select('');setPanel('words');}}/>
       {/* In WebKit a mouse press can focus the directory and dismiss the menu before click. */}
-      <div id={engineId} inert={panel!=='engines'} className="desk-popup desk-engines" role="group" aria-label="搜索引擎"
+      <div {...hover.panel} id={engineId} inert={panel!=='engines'} className="desk-popup desk-engines" role="group" aria-label="搜索引擎"
         onMouseDown={e=>{if(e.button===0&&(e.target as Element).closest('button'))e.preventDefault();}}>
         {choices.map(item=><button type="button" key={item.name} aria-label={item.name}
           aria-pressed={item.name===engine.name}

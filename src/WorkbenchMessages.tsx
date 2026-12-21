@@ -561,7 +561,7 @@ function MessageDialog({tasks,
                 }}
               />
             ))}
-            {pending && <p className="workbench-message-loading" role="status">正在读取消息…</p>}
+            {pending && <p className="pending-status workbench-message-loading" role="status">正在读取消息…</p>}
             {error && (
               <div role="alert">
                 暂时无法读取消息。{' '}
@@ -573,8 +573,8 @@ function MessageDialog({tasks,
           </div>
           {group && (
             <section className="workbench-message-thread" ref={detail} aria-label="消息历史">
-              {historyPending && !history.length && <p className="workbench-message-loading" role="status">正在读取消息…</p>}
-              {historyPending && history.length > 0 && <p className="workbench-message-thread-more" role="status">正在读取更早消息…</p>}
+              {historyPending && !history.length && <p className="pending-status workbench-message-loading" role="status">正在读取消息…</p>}
+              {historyPending && history.length > 0 && <p className="pending-status workbench-message-thread-more" role="status">正在读取更早消息…</p>}
               {historyError&&<div role="alert">暂时无法读取消息。 <button className="text-button" type="button" onClick={()=>void loadHistory(group,historyNext??undefined)}>重试</button></div>}
               {!historyPending&&!historyError&&historyNext&&<div ref={historyBoundary} className="workbench-message-boundary" aria-hidden="true"/>}
               {[...history].reverse().map(message => (

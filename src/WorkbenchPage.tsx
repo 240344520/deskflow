@@ -68,7 +68,7 @@ export default function WorkbenchPage() {
   const {status, workbenchAllowed, workbenchUnavailable, refresh} = useAccount();
   const accountId = status?.account?.id;
   return <main id="main" tabIndex={-1} aria-label="工作台" className="workbench-page">
-    {workbenchAllowed === null && !workbenchUnavailable ? <p className="wrap" role="status" data-desk-pending="">正在核验工作台权限…</p>
+    {workbenchAllowed === null && !workbenchUnavailable ? <p className="pending-status wrap" role="status" data-desk-pending="">正在核验工作台权限…</p>
       : workbenchAllowed && accountId ? <WorkbenchAccess key={accountId} view={workbenchView(accountId)}/>
       : workbenchUnavailable && accountId ? <p className="wrap" role="status">工作台服务暂时不可用，正在自动重试… <button type="button" className="text-button" onClick={() => void refresh().catch(() => {})}>立即重试</button></p>
       : <p className="wrap">当前账号没有工作台访问权限。</p>}
@@ -114,7 +114,7 @@ function WorkbenchAccess({view}:{view:WorkbenchView}) {
     setCatalog(view.catalog);
   }
 
-  if (catalog === 'loading') return <p className="wrap" role="status" data-desk-pending="">正在读取工作台…</p>;
+  if (catalog === 'loading') return <p className="pending-status wrap" role="status" data-desk-pending="">正在读取工作台…</p>;
   if (catalog === 'restricted') return <p className="wrap">当前账号没有工作台访问权限。</p>;
   if (catalog === 'unavailable') return <p className="wrap" role="status">暂时无法读取工作台，请刷新后重试。</p>;
   async function write<T>(path: string, method: string, body?: unknown, revision?: string): Promise<T> {

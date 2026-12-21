@@ -92,7 +92,7 @@ export default function DeviceStatus({active,tools=[],details,setDetails}:{activ
   },[active,retry]);
 
   const state=!sample?.devices.length?<div className="desk-device-state">
-    <span role="status">{error?'设备数据暂不可用':sample?'设备采集尚未启用':'正在读取设备状态…'}</span>
+    <span className={!error&&!sample?'pending-status':undefined} role="status">{error?'设备数据暂不可用':sample?'设备采集尚未启用':'正在读取设备状态…'}</span>
     {error&&<button type="button" onClick={()=>{setError(false);setRetry(count=>count+1);}}>重试</button>}
   </div>:null;
   const refreshNow=()=>setRetry(count=>count+1);
