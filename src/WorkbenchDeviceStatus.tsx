@@ -4,6 +4,7 @@ import WorkbenchEditor from './WorkbenchEditor';
 import {settingsPath} from './workbenchPreferences';
 import type {WorkbenchTool as Tool} from './WorkbenchToolActions';
 
+export type DevicePanel='logs'|'metrics'|null;
 type Capacity=[used:number,total:number];
 type Device={id:string;name:string;cpu?:number;memory?:number;disk?:number;memoryBytes?:Capacity;diskBytes?:Capacity};
 type Incident={name:string;reason:string;detail?:string;at:number;end?:number};
@@ -29,7 +30,7 @@ function deviceEntry(deviceId:string,tools:Tool[]){
   if(!matches.length)return undefined;
   return matches.find(t=>t.id===deviceId||/dsm|nas|panel|netdata|monitor|系统/i.test(t.id+' '+t.title))??matches[0];
 }
-export default function DeviceStatus({active,tools=[],details,setDetails}:{active:boolean;tools?:Tool[];details:boolean;setDetails:(open:boolean)=>void}){
+export default function DeviceStatus({active,tools=[],details,setDetails}:{active:boolean;tools?:Tool[];details:DevicePanel;setDetails:(panel:DevicePanel)=>void}){
   const [history,record]=useState<Sample[]>([]);
   const sample=history[history.length-1];
   const devices=sample?.devices??[];
@@ -137,18 +138,18 @@ export default function DeviceStatus({active,tools=[],details,setDetails}:{activ
   const stale=!state&&error&&<small className="desk-device-stale" role="status">更新失败 · 显示上次数据</small>;
   return <>
     {stale}
-    {!state&&<button type="button" className="desk-health-summary" onClick={()=>setDetails(true)}>
-      <b className="desk-health-count">{online.length} 台在线{missing>0&&' · '+missing+' 台暂无数据'}　查看详情 ›</b>
+    {!state&&<button type="button" className="desk-health-summary" onClick={()=>setDetails('metrics')}>
+      <b className="desk-health-count">{online.length} 台在线{missing>0&&' · '+missing+' 台暂无数据'}　查看用量 ›</b>
       <span>最高用量</span>
       {peaks.map(({label,value})=><span key={label}>{label} <b>{value<0?'—':value+'%'}</b></span>)}
       {devices.map(d=><span className="desk-health-line" key={d.id}>
         <span>{d.name}</span><b>{d.cpu===undefined?'未读到':columns.map(([key])=>d[key]===undefined?'—':d[key]+'%').join(' / ')}</b>
       </span>)}
     </button>}
-    {details?<WorkbenchEditor browse title="设备状态" close={()=>setDetails(false)} save={async()=>{}} done="">
+    {details!=='metrics'&&table}
+    {details&&<WorkbenchEditor browse title={details==='logs'?'异常日志':'设备状态'} close={()=>setDetails(null)} save={async()=>{}} done="">
       {stale}
-      {!state&&<section className="desk-incidents" aria-label="异常日志">
-        <h3>异常日志</h3>
+      {details==='metrics'||state?table:<section className="desk-incidents">
         {!sample.events?.length?<p>{sample.events?'最近 30 天暂无异常':'异常记录暂不可用'}</p>:
           <ol tabIndex={0} aria-label="最近异常记录">{sample.events.map((event,i)=>
             <li key={i}>
@@ -157,7 +158,6 @@ export default function DeviceStatus({active,tools=[],details,setDetails}:{activ
               {event.detail&&<small>{event.detail}</small>}
             </li>)}</ol>}
       </section>}
-      {table}
-    </WorkbenchEditor>:table}
+    </WorkbenchEditor>}
   </>;
 }

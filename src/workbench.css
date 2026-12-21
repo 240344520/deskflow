@@ -2575,8 +2575,7 @@ dialog.workbench-tool-editor .desk-field-popup [role=option][aria-selected=true]
 
 .desk-widget button.desk-device-details{margin-left:auto;flex:none;font-size:12px;font-weight:500;line-height:20px;padding:1px 5px;cursor:pointer}
 .desk-incidents{min-width:0;overflow-wrap:anywhere}
-.desk-incidents h3,.desk-incidents p{font-size:14px;margin:0 0 5px}
+.desk-incidents p{font-size:14px;margin:0 0 5px}
 .desk-incidents small{display:block;font-size:12px;opacity:.8}
 .desk-incidents ol{max-height:min(32dvh,260px);overflow:auto;margin:6px 0 12px;padding:0;list-style:none}
 .desk-incidents li{font-size:13px;line-height:1.6;border-inline-start:3px solid #d99132;padding:4px 10px;margin-bottom:8px;background:color-mix(in srgb,currentColor 4%,transparent)}
-.desk-incidents ~ .desk-device-table{height:auto}

@@ -1,7 +1,7 @@
 import {mobilePageQuery} from './bodyScrollLock';
 import {useCallback,useEffect,useRef,useState,type ReactNode} from 'react';
 import Calendar from './WorkbenchCalendar';
-import DeviceStatus from './WorkbenchDeviceStatus';
+import DeviceStatus,{type DevicePanel} from './WorkbenchDeviceStatus';
 import {Ellipsis,Trash2,StickyNote,CalendarDays,CloudSun,Server,Monitor,Heart,ListChecks,Bell} from 'lucide-react';
 import {useAccount} from './WorkspaceProvider';
 import WorkbenchEditor,{showWorkbenchMenu,useWorkbenchMenu,useWorkbenchLongPress} from './WorkbenchEditor';
@@ -319,7 +319,7 @@ export function WidgetCard({id,kind,size,capacity,position,resize,remove,draggin
 export function WidgetBody({kind,studio,tools,pins,id,drafts,active}:{ask?:AskDesk;id:string;drafts:Map<string,string>;active:boolean;kind:Widget;studio:Studio;tools:Tool[];pins:string[]}){
   const list=tools.filter(t=>pins.includes(t.id));
   const {checks=[],volume}=studio.health??{};
-  const [details,setDetails]=useState(false);
+  const [details,setDetails]=useState<DevicePanel>(null);
   const Icon=widgetIcons[kind];
   const body:Record<Widget,()=>ReactNode>={
     消息:()=><Messages/>,日历:()=><Calendar studio={studio} active={active}/>,
@@ -334,7 +334,7 @@ export function WidgetBody({kind,studio,tools,pins,id,drafts,active}:{ask?:AskDe
     收藏:()=>list.length?list.map(t=><a key={t.id} href={t.url} onClick={()=>studio.used(t.id)} target="_blank" rel="noreferrer">{t.title} ↗</a>):<span>右键工具卡片加入收藏</span>,
   };
   return <><strong data-widget-grip title="拖动标题移动组件"><Icon size={kind==='待办'?18:15}/>{kind}
-      {kind==='设备状态'&&studio.manager&&<button type="button" className="desk-device-details" aria-haspopup="dialog" onPointerDown={e=>e.stopPropagation()} onClick={()=>setDetails(true)}>详情</button>}
+      {kind==='设备状态'&&studio.manager&&<button type="button" className="desk-device-details" aria-haspopup="dialog" onPointerDown={e=>e.stopPropagation()} onClick={()=>setDetails('logs')}>详情</button>}
     </strong>
     <div className="desk-widget-body" onPointerDown={e=>{
       const target=e.target as Element;
