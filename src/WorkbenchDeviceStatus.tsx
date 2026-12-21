@@ -1,5 +1,5 @@
 import {useEffect,useMemo,useRef,useState,type CSSProperties} from 'react';
-import {ArrowUpRight,HardDrive,LaptopMinimal,Monitor,RefreshCw,Server} from 'lucide-react';
+import {TriangleAlert,ArrowUpRight,HardDrive,LaptopMinimal,Monitor,RefreshCw,Server} from 'lucide-react';
 import WorkbenchEditor from './WorkbenchEditor';
 import {settingsPath} from './workbenchPreferences';
 import type {WorkbenchTool as Tool} from './WorkbenchToolActions';
@@ -10,6 +10,12 @@ type Device={id:string;name:string;cpu?:number;memory?:number;disk?:number;memor
 type Incident={name:string;reason:string;detail?:string;at:number;end?:number};
 type Sample={devices:Device[];events?:Incident[]};
 const stamp=(at:number)=>new Date(at).toLocaleString('zh-CN',{hour12:false});
+function incidentTime({at,end}:Incident){
+  if(!end)return stamp(at)+' · 未确认恢复';
+  if(end===at)return stamp(at);
+  const sameDay=new Date(at).toDateString()===new Date(end).toDateString();
+  return stamp(at)+' 至 '+(sameDay?new Date(end).toLocaleTimeString('zh-CN',{hour12:false}):stamp(end));
+}
 const columns=[['cpu','CPU'],['memory','内存'],['disk','硬盘']] as const;
 function deviceIcon(id:string,name:string){
   const hay=(id+' '+name).toLowerCase();
@@ -153,9 +159,10 @@ export default function DeviceStatus({active,tools=[],details,setDetails}:{activ
         {!sample.events?.length?<p>{sample.events?'最近 30 天暂无异常':'异常记录暂不可用'}</p>:
           <ol tabIndex={0} aria-label="最近异常记录">{sample.events.map((event,i)=>
             <li key={i}>
+              <TriangleAlert size={16} aria-hidden="true"/>
               <b>{event.name} · {event.reason}</b>
-              <small>{stamp(event.at)}{event.end===event.at?'':event.end?' 至 '+stamp(event.end):' · 未确认恢复'}</small>
-              {event.detail&&<small>{event.detail}</small>}
+              <small>{incidentTime(event)}</small>
+              {event.detail&&<small>{event.detail.replace(/(\d) (?=ms|°C|次)/g,'$1\u00a0')}</small>}
             </li>)}</ol>}
       </section>}
     </WorkbenchEditor>}
