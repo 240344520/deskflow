@@ -578,11 +578,6 @@ function WorkbenchDirectory({openingSeed,view,tools:shared,groups,save,saveGroup
   const forGroup=(name:string)=>visibleTools.filter(({id,group})=>(assignments[id]||group)===name);
   const folderGroups=new Map(folders.flatMap(f=>f.items.map(id=>[id,assignments[f.id]||f.group] as const)));
   const bookmarkPage=({id,group}:{id:string;group:string})=>folderGroups.get(id)||assignments[id]||group;
-  const historyControl=(finish:()=>void)=>view.catalog?.preferences?.layoutHistory?.length?<details className="desk-versions"><summary>恢复桌面布局</summary>
-        {view.catalog.preferences.layoutHistory.map(({at,layout},i)=><button type="button" key={i} onClick={async()=>{
-          try{await commit({removedGroups:[],positions:{},bookmarks:[],widgets:[],pins:[],aliases:{},...layout});finish();}catch{showSiteToast({type:'error',text:'布局未能恢复，请重试。'});}
-        }}>{new Date(at).toLocaleString()} · {layout.widgets?.length??0} 个组件 · 恢复</button>)}
-      </details>:null;
   const wallpaper=useWallpaper(view,openingSeed,!!saveGroup,search,current,{
     names:groupNames,layout,
     bookmarkCount:name=>bookmarks.filter(b=>bookmarkPage(b)===name).length,
@@ -657,7 +652,6 @@ function WorkbenchDirectory({openingSeed,view,tools:shared,groups,save,saveGroup
     },
     rename:saveGroup?openGroup:undefined,
     organize:()=>selection.set(new Set()),
-    restore:historyControl,
     importButton:<button type="button" disabled={!current} onClick={()=>importLinks(true)}><BookMarked size={16}/>导入书签</button>,
   },<dl id="desk-shortcuts" className="desk-shortcuts">
       <div className="desk-desktop-only"><dt>搜索工作台</dt><dd><kbd>⌘ / Ctrl</kbd> <kbd>K</kbd></dd></div>
@@ -1025,7 +1019,6 @@ function WorkbenchDirectory({openingSeed,view,tools:shared,groups,save,saveGroup
         </button>;
       })}</div>
       {studio.connected&&<label className="desk-check"><input type="checkbox" checked={!!studio.desk.digest} onChange={e=>studio.change({digest:e.target.checked})}/>每天 9 点汇总今日与逾期待办</label>}
-      {historyControl(()=>pick(false))}
     </WorkbenchEditor>}
     <Organizer selection={selection} layout={layout} tools={tools} pages={groupNames} current={current} commit={commit}/>
     {!!undoStamp&&!selection.selected&&<button type="button" className="desk-undo" onClick={undo}>撤销</button>}

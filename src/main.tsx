@@ -2,6 +2,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import './base.css';
 import './appearance.css';
+import './scrollFeedback';
 import './dialog-standard.css';
 import './dialog-controls.css';
 import './media/page-media.css';

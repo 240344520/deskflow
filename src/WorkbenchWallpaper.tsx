@@ -40,7 +40,7 @@ const reference:MacScene[]=[];
 const sections=[
   ['壁纸设置',Image,'外观与壁纸'],['基础设置',SlidersHorizontal,'桌面布局'],['分页排序',PanelsTopLeft,'页面管理'],
   ['搜索引擎',Search,'搜索引擎'],['书签管理',BookMarked,'书签管理'],
-  ['数据与恢复',History,'数据与恢复'],['快捷操作',Keyboard,'快捷操作'],
+  ['快捷操作',Keyboard,'快捷操作'],
 ] as const;
 const libraries=[['静态',Image],['动态',Play],['颜色',Palette],['自定义',Upload],['收藏',Heart],['最近',History]] as const;
 type Section=typeof sections[number][0];
@@ -288,7 +288,7 @@ function useSceneImage(p:Preferences,src:string,video:boolean,items:MacScene[]|u
   return waiting&&!preview?previous.current:{prefs:p,src,video,image:visible,node,empty:false};
 }
 export function useWallpaper(view:WorkbenchView,openingSeed:number,canManage:boolean,search:ReturnType<typeof useSearchSettings>,group:string,
-  pages:{rename?:(name:string|null)=>void;organize:()=>void;restore:(close:()=>void)=>React.ReactNode;importButton:React.ReactNode;names:string[];layout:Layout;bookmarkCount:(name:string)=>number;ordered:(names:string[],deleteFrom:ReadonlySet<string>)=>Layout;apply:(next:Layout)=>void;preview:(name:string)=>React.ReactNode;pagePreview?:(name:string)=>PagePreview},
+  pages:{rename?:(name:string|null)=>void;organize:()=>void;importButton:React.ReactNode;names:string[];layout:Layout;bookmarkCount:(name:string)=>number;ordered:(names:string[],deleteFrom:ReadonlySet<string>)=>Layout;apply:(next:Layout)=>void;preview:(name:string)=>React.ReactNode;pagePreview?:(name:string)=>PagePreview},
   extras?:React.ReactNode){
   const [order,setOrder]=useState<string[]|null>(null);
   const [deleteFrom,setDeleteFrom]=useState(new Set<string>());
@@ -471,10 +471,6 @@ export function useWallpaper(view:WorkbenchView,openingSeed:number,canManage:boo
           </div>
           <p className="desk-desktop-only">从浏览器书签栏拖到桌面，或导入浏览器导出的 HTML 文件。</p>
           {dirty&&<small>请先保存设置，再批量整理。</small>}
-        </div>}
-        {section==='数据与恢复'&&<div className="desk-pane desk-fields">
-          <strong>布局历史</strong>
-          {dirty?<p>请先保存设置，再恢复布局。</p>:pages.restore(close)??<p>暂无可恢复的布局</p>}
         </div>}
         {section==='快捷操作'&&<div className="desk-pane desk-fields"><strong>快捷操作</strong>{extras}</div>}
         <div className="desk-pane desk-pane-wallpaper" hidden={section!=='壁纸设置'}>
@@ -923,10 +919,16 @@ function WallpaperPicker({list,pending,prefs,change,selectFile,report,canManage,
     </div>
     {canPlay&&<button type="button" className="desk-wall-toggle" onClick={()=>change({macVideo:!prefs.macVideo})}>
       {prefs.macVideo?<Image size={16}/>:<Play size={16}/>}{prefs.macVideo?'切换为静态':'播放航拍'}</button>}
+    <div className="desk-wall-library">
     <div className="desk-wall-sticky">
       <div className="desk-libraries" role="group" aria-label="壁纸类型">
         {libraries.map(([name,Icon])=><button type="button" key={name} aria-pressed={name===tab}
-          onClick={()=>{setTab(name);setWallFilter('visible');filterCategory('');search('');}}><Icon size={16} aria-hidden="true"/>{name}</button>)}
+          onClick={event=>{
+             const library=event.currentTarget.closest('.desk-wall-library')!,pane=library.parentElement!;
+             const offset=library.getBoundingClientRect().top-pane.getBoundingClientRect().top;
+             if(name!==tab&&offset<0)pane.scrollTop+=offset;
+             setTab(name);setWallFilter('visible');filterCategory('');search('');
+           }}><Icon size={16} aria-hidden="true"/>{name}</button>)}
       </div>
     </div>
     {(tab==='静态'||tab==='动态')&&<div className="desk-wall-bar">
@@ -1052,7 +1054,7 @@ function WallpaperPicker({list,pending,prefs,change,selectFile,report,canManage,
             }}>
               <Thumbnail src={thumb(item.id)}/>
               {item.video&&item.uhd60&&<MotionPreview id="mac" clip={macBase+item.id+'-720.mp4'}/>}
-              {(item.uhd60||item.width&&item.height)&&<small aria-hidden="true" className="desk-resolution">{item.uhd60&&item.video?'4K · 60 fps':item.width&&item.height?item.width+' × '+item.height:'4K'}</small>}
+              {!item.video&&(item.uhd60||item.width&&item.height)&&<small aria-hidden="true" className="desk-resolution">{item.width&&item.height?item.width+' × '+item.height:'4K'}</small>}
               <span className="desk-wall-name">{item.video&&<Play aria-hidden size={12} fill="currentColor"/>}{item.label}</span><Check size={16}/>
             </button>
             <div className="desk-wall-actions">
@@ -1080,6 +1082,7 @@ function WallpaperPicker({list,pending,prefs,change,selectFile,report,canManage,
       </p>}
       {tab==='动态'&&<details hidden><summary>棱镜组件许可</summary>{prismLicense}</details>}
     </>}
+    </div>
     </div>
   </>;
 }

@@ -1,5 +1,10 @@
 @media (forced-colors:none){
-  :root{scrollbar-color:color-mix(in srgb,var(--muted,#607088) 48%,transparent) transparent}
+  [data-personal-scrolling]{scrollbar-color:color-mix(in srgb,var(--muted,#607088) 48%,transparent) transparent}
+   :not([data-personal-scrolling]){scrollbar-color:transparent transparent!important}
+   @supports not (scrollbar-color:transparent transparent){
+     :not([data-personal-scrolling])::-webkit-scrollbar-thumb{background:transparent!important}
+     [data-personal-scrolling]::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--muted,#607088) 48%,transparent);border-radius:999px}
+   }
   ::-webkit-scrollbar-track,::-webkit-scrollbar-corner{background:transparent;border:0;box-shadow:none}
 }
 :root[data-appearance="dark"]{color-scheme:dark;--page-scheme:dark;--ink:#f2f2f2;--muted:#b0b0b0;--blue:#7bb4ff;--line:#383838;--surface:#111111;--surface-raised:#242424;--surface-glass:#111111ed;--surface-soft:#2c2c2c;--border:#383838;--text:#f2f2f2;--secondary:#b0b0b0;--accent:#7bb4ff;background:#111111;color:#f2f2f2}
