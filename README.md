@@ -158,7 +158,7 @@
   <tr>
     <td width="66%" valign="top">
       <img src="docs/screenshots/message-drawer.png" alt="悬浮消息中心抽屉" />
-      <p align="center"><b>悬浮消息抽屉与 Webhook</b><br /><sub>同类 CI/CD、备份与巡检消息分别归组，支持 Markdown、附件预览与一键已读</sub></p>
+      <p align="center"><b>悬浮消息抽屉与 Webhook</b><br /><sub>同类 CI/CD、备份与巡检消息分别归组，支持 Markdown、附件预览与一键已读。鼠标快速扫过消息时，途经的行与图标会短暂亮起</sub></p>
     </td>
     <td width="34%" valign="top" align="center">
       <img src="docs/screenshots/mobile-view.png" alt="移动端日历和待办" width="235" />

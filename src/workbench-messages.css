@@ -33,7 +33,7 @@
 .workbench-message-bell .workbench-message-dot{position:absolute;top:0;inset-inline-end:1px;box-shadow:0 0 0 2px var(--surface)}
 .workbench-message-boundary{height:1px;flex:none;pointer-events:none}
 .workbench-message-row{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:60px;text-align:left;padding:10px 12px;border:0;border-radius:12px;color:var(--ink);background:transparent;font:inherit;cursor:pointer;contain:layout style;-webkit-touch-callout:none;user-select:none;transition:background .12s ease,transform .12s cubic-bezier(.22,1,.36,1)}
-.workbench-message-row:is(:hover,:focus-visible){background:var(--action-hover-bg)}
+.workbench-message-row:focus-visible{background:var(--action-hover-bg)}
 .workbench-message-row:active{transform:scale(.988)}
 .workbench-message-row>span{min-width:0}
 .workbench-message-row:not([data-unread]) strong{font-weight:500}
@@ -62,7 +62,7 @@
 .workbench-image-attachments,.workbench-video-attachments{display:flex;flex-wrap:wrap;gap:8px}
 .workbench-video-card{padding:0;border:0;background:var(--surface);color:var(--ink);cursor:pointer}
 .workbench-message-file{display:flex;align-items:center;gap:10px;width:min(320px,100%);min-height:60px;padding:10px 16px;border:1px solid var(--border);border-radius:16px;background:var(--surface);color:var(--ink);text-align:left;font:inherit;cursor:pointer}
-.workbench-message-file:hover{background:var(--action-hover-bg)}
+@media(hover:hover) and (pointer:fine){.workbench-message-row:hover,.workbench-message-file:hover{background:var(--action-hover-bg)}}
 .df-file-icon{flex:none;position:relative;display:grid;color:#62728a}
 .df-file-icon:after{content:attr(data-ext);position:absolute;inset:5px 0 0;display:grid;place-items:center;color:white;font:800 10px/1 system-ui;letter-spacing:-.35px}
 .df-file-icon[data-long]:after{font-size:8px}
@@ -204,4 +204,13 @@
 @media(prefers-reduced-motion:reduce){
  .side-drawer.workbench-message-drawer[open]:not([data-closing]),
  :root[data-appearance] body>dialog.side-drawer.workbench-message-drawer:not([data-closing])::backdrop{animation:none}
+}
+
+@media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+ .workbench-message-row,.workbench-message-file{transition:background-color .18s ease-out,transform .12s ease-out}
+ .workbench-message-row[data-swept],.workbench-message-file[data-swept]{background-color:var(--action-hover-bg);transition-duration:60ms}
+ .workbench-message-source-icon,.workbench-message-row-end>svg,.workbench-message-file>svg{transition:translate .18s ease-out,scale .18s ease-out}
+ .workbench-message-row:is(:hover,[data-swept]) .workbench-message-source-icon,
+ .workbench-message-file:is(:hover,[data-swept])>svg{translate:0 -2px;scale:1.07;transition-duration:90ms}
+ .workbench-message-row:is(:hover,[data-swept]) .workbench-message-row-end>svg{translate:3px 0;transition-duration:90ms}
 }

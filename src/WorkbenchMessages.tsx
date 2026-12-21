@@ -1,3 +1,4 @@
+import {rowSweep} from './rowSweep';
 import type {DeskTask} from './workbenchPreferences';
 import { memo, useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
@@ -473,7 +474,7 @@ function MessageDialog({tasks,
   function renderAttachments(attachments: Attachment[]) {
     if (!attachments.length) return null;
     return (
-      <div className="workbench-message-attachments" aria-label="消息附件">
+      <div className="workbench-message-attachments" {...rowSweep('.workbench-message-file,.workbench-file-card')} aria-label="消息附件">
         {attachments.map(att => {
           if (att.type === 'image') return <img key={att.url} className="df-msg-att-img" src={att.url} alt={att.name} loading="lazy" />;
           if (att.type === 'video') return <video key={att.url} className="df-msg-att-video" src={att.url} controls preload="metadata" />;
@@ -518,7 +519,7 @@ function MessageDialog({tasks,
     >
       {() => (
         <>
-          <div ref={listNode} className="workbench-message-list" data-returning={returning || undefined} onAnimationEnd={() => setReturning(false)} hidden={!!selected || !!group}>
+          <div ref={listNode} className="workbench-message-list" {...rowSweep('.workbench-message-row')} data-returning={returning || undefined} onAnimationEnd={() => setReturning(false)} hidden={!!selected || !!group}>
             {unreadCount > 0 && (
               <div className="workbench-message-list-actions">
                 <div className="workbench-unread-actions">

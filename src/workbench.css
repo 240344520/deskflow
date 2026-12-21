@@ -2649,3 +2649,9 @@ details:not([open])>summary.desk-action span:last-child{display:none}
 @media(prefers-reduced-motion:no-preference){
   .desk-action svg,.desk-reminder-actions svg{transition:transform .16s}
 }
+
+@media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+ .desk-task-list>div[data-swept]{background:var(--task-highlight);border-radius:8px}
+ .desk-task-list>div .desk-task-detail>span{transition:translate .16s ease-out}
+ .desk-task-list>div:is(:hover,[data-swept]) .desk-task-detail>span{translate:2px 0;transition-duration:80ms}
+}
