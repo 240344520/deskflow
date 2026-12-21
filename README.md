@@ -228,6 +228,10 @@ npm run dev
 
 ![演示节点的设备异常日志](docs/screenshots/device-incidents.png)
 
+工具、书签和日程在宽屏上并排显示关联字段，手机保持单列。选歌和完成记录按内容收起空白。
+
+![新增工具的桌面布局](docs/screenshots/tool-editor.png)
+
 复制 `config/devices.example.json` 到 `data/devices.json` 并按需填写节点：
 
 ```json

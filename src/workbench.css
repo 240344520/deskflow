@@ -117,6 +117,24 @@
 .workbench-editor-heading div{min-width:0}
 .workbench-tool-editor form,.workbench-tool-editor .page-media-editor-body{flex:0 1 auto;min-height:0}
 .workbench-tool-editor form{display:flex;flex-direction:column}
+/* Wide forms pair related fields. Short prompts and viewport-fitted sheets stay single-column. */
+@media(min-width:701px){
+ .page-media-editor.workbench-tool-editor:not([data-viewport-fitted],.desk-dialog,[data-browse]):has(.workbench-editor-icon,.desk-bookmarks,.desk-event-form){
+   width:min(744px,calc(100vw - 48px));max-height:min(640px,calc(100dvh - 56px))
+ }
+ .workbench-tool-editor:not([data-viewport-fitted]) fieldset:has(>.workbench-editor-icon),
+ .workbench-tool-editor:not([data-viewport-fitted]) .desk-event-form{
+   grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;column-gap:20px
+ }
+ .workbench-tool-editor fieldset:has(>.workbench-editor-icon)>:is(small,label:has(textarea),label:has([name=url]):last-of-type),
+ .desk-event-form>:is(small,p,label:has(input)){grid-column:1/-1}
+ .workbench-tool-editor:not([data-viewport-fitted]) .desk-event-form>label:has(.desk-choice){display:grid;gap:6px}
+}
+.workbench-tool-editor :is(.workbench-editor-icon,fieldset>label,.desk-event-form>label,.desk-task-select>label,.desk-launch,.desk-log,.desk-songs button span){min-width:0;overflow-wrap:anywhere}
+.workbench-tool-editor .workbench-editor-heading :is(h2,p){overflow-wrap:anywhere}
+.workbench-tool-editor .desk-log nav{flex-wrap:wrap}
+.workbench-tool-editor .desk-launch,.workbench-tool-editor .desk-log{grid-template-columns:minmax(0,1fr)}
+
 .workbench-tool-editor .page-media-editor-footer{justify-content:flex-end}
 .workbench-tool-editor .page-media-editor-footer .btn-white{min-width:88px}
 .workbench-tool-editor fieldset{display:grid;gap:16px;min-width:0;margin:0;padding:0;border:0}
@@ -1175,7 +1193,7 @@ a.workbench-card>.desk-status{position:absolute;right:10px;top:10px;margin:0}
 .desk-choices button,.desk-launch button{display:flex;gap:9px;align-items:center;justify-content:space-between;padding:13px;border:0;border-radius:12px;background:color-mix(in srgb,currentColor 6%,transparent);color:inherit;font:inherit;cursor:pointer}
 .desk-choices button:hover,.desk-launch button:is(:hover,[aria-selected=true]){background:color-mix(in srgb,var(--blue) 10%,transparent);color:var(--blue)}
 .desk-launch{display:grid;gap:12px;min-width:0}
-.desk-launch [role=listbox]{overflow:auto;height:min(40dvh,335px);display:flex;flex-direction:column;gap:3px}
+.desk-launch [role=listbox]{overflow:auto;max-height:min(40dvh,335px);display:flex;flex-direction:column;gap:3px}
 .desk-launch [role=option]{font-size:15px;text-align:left;justify-content:start;background:transparent;padding:8px;flex:none}
 .desk-launch :is(img,.workbench-drag-icon){width:32px;height:32px;border-radius:9px;flex:none}
 .desk-launch small,.desk-picker small{font-size:12px;line-height:1.6;color:var(--muted)}
@@ -1300,7 +1318,8 @@ a.workbench-card>.desk-status{position:absolute;right:10px;top:10px;margin:0}
 .desk-song-query{display:flex;gap:8px}
 .desk-song-query input{min-width:0;flex:1}
 .desk-song-query button,.desk-songs svg{flex:none}
-.desk-songs{overflow:auto;height:min(40dvh,335px)}
+.desk-songs{overflow:auto;max-height:min(40dvh,335px)}
+.desk-songs:empty{display:none}
 .desk-songs button{width:100%;text-align:left;margin-bottom:5px}
 @media(hover:hover) and (pointer:fine){
  .desk-songs button:hover{background:color-mix(in srgb,var(--blue) 10%,transparent)}
@@ -1542,10 +1561,10 @@ button.desk-task-alarm[data-late=true]{color:var(--task-late)}
 .desk-widget-body .workbench-tool-menu:not(:popover-open){display:none}
 .desk-widget-body .workbench-tool-menu:popover-open{display:grid;gap:2px;justify-content:stretch;align-items:stretch}
 .desk-widget-body .workbench-tool-menu:popover-open button{justify-content:flex-start;width:auto;opacity:1!important}
-.desk-task-edit .desk-task-select{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.desk-task-edit .desk-task-select{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .desk-task-select select,.desk-log input{min-width:0;background:var(--card);color:inherit;border:1px solid color-mix(in srgb,currentColor 14%,transparent);border-radius:10px;padding:9px}
 .desk-log{display:grid;gap:12px}
-.desk-log>div{height:min(38dvh,360px);overflow:auto}
+.desk-log>div{max-height:min(38dvh,360px);overflow:auto}
 .desk-log p,.desk-log footer{display:flex;align-items:center;gap:10px;padding:9px 0;margin:0;overflow-wrap:anywhere}
 .desk-log time{margin-left:auto;color:var(--muted);font-size:12px;flex:none}
 .desk-log footer{justify-content:space-between}
@@ -1850,7 +1869,7 @@ html:has(.workbench-directory),body:has(.workbench-directory){overscroll-behavio
 }
 
 .page-media-editor.workbench-tool-editor:has(.desk-task-form):not([data-viewport-fitted]){
-  width:min(552px,calc(100vw - 40px));max-width:100%;
+  width:min(656px,calc(100vw - 48px));max-width:100%;max-height:min(640px,calc(100dvh - 56px));
 }
 .desk-task-form{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
 .desk-task-form .desk-task-edit{align-content:start}
@@ -2300,7 +2319,7 @@ dialog.workbench-tool-editor .desk-field-popup [role=option][aria-selected=true]
   }
   /* Add/Edit Todo dialog: proportional width & height on laptop screens. */
   .page-media-editor.workbench-tool-editor:has(.desk-task-form):not([data-viewport-fitted]){
-    width:min(552px,calc(100vw - 48px));max-height:calc(100dvh - 56px);border-radius:20px;
+    border-radius:20px;
   }
   .page-media-editor.workbench-tool-editor:has(.desk-task-form[data-simple]):not([data-viewport-fitted]){
     width:min(552px,calc(100vw - 48px));
@@ -2315,7 +2334,7 @@ dialog.workbench-tool-editor .desk-field-popup [role=option][aria-selected=true]
   .desk-board-tools{gap:10px;margin-bottom:12px}
   /* Standard tool/calendar/page editor dialogs: sleeker compact desktop proportions. */
   .page-media-editor.workbench-tool-editor:not(.desk-dialog,[data-browse]):not([data-viewport-fitted]):not(:has(.desk-board,.desk-task-form,.desk-folder-open)){
-    width:min(460px,calc(100vw - 40px));max-height:calc(100dvh - 56px);border-radius:20px;
+    border-radius:20px;
   }
   .workbench-tool-editor:not(.desk-dialog) fieldset{gap:12px}
   .workbench-tool-editor:not(.desk-dialog) :is(input:not([type=checkbox],[type=radio],[type=range],[type=color]),select:not(.desk-compact-choice)){min-height:38px;padding:7px 11px}
