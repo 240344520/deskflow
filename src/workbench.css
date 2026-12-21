@@ -2370,8 +2370,6 @@ dialog.workbench-tool-editor .desk-field-popup [role=option][aria-selected=true]
 .desk-result-heading{display:block;color:var(--muted);font-size:12px;padding:8px 9px 4px;font-weight:550}
 .desk-launch [role=status]{text-align:center;margin:32px auto;line-height:1.9}
 .desk-launch [role=status] small{color:var(--muted)}
-.desk-trend{width:32px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;opacity:.85;flex:none}
-@container (max-width:625px){.desk-trend:has(+small){display:none}}
 /* Preview media stays separate from the active wallpaper. */
 .desk-outgoing{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
 .desk-live{position:absolute;inset:0 0 auto;aspect-ratio:1.78;border-radius:11px;overflow:hidden;pointer-events:none}

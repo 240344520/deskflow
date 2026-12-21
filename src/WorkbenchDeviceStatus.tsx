@@ -123,7 +123,6 @@ export default function DeviceStatus({active,tools=[],details,setDetails}:{activ
             return <td key={key} data-tone={tone} title={trend||undefined}>
               <span className="desk-device-metric-label" aria-hidden="true">{label}</span>
               <span className="desk-device-value" aria-hidden="true"><span>{value}%</span>
-                {trend&&<svg className="desk-trend" viewBox="0 0 40 16"><polyline points={recent.map((v,i)=>i*40/(recent.length-1)+','+(15-v*.14)).join(' ')}/></svg>}
                 {capacity&&<small className="desk-device-capacity" title={'已用 / 总容量 '+capacity}>{capacity.replace(' / ','/')}</small>}
               </span>
               <span className="desk-device-gauge">
