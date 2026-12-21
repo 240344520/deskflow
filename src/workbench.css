@@ -2241,7 +2241,7 @@ dialog.workbench-tool-editor .desk-field-popup [role=option][aria-selected=true]
 @media(min-width:701px) and (pointer:fine) and (max-height:860px){
   .workbench-directory:has(.desk-scene){
     padding-top:clamp(16px,calc(4.5vh - 14px),24px);
-    padding-bottom:calc(106px + env(safe-area-inset-bottom,0px));
+    padding-bottom:calc(140px + env(safe-area-inset-bottom,0px));
   }
   .workbench-directory:has(.desk-scene) .desk-body .desk-head{
     margin-bottom:10px;
