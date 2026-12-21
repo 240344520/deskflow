@@ -823,7 +823,12 @@ body:has(.desk-pages[data-choosing=true],.workbench-directory[data-selecting]) :
 @media(max-height:540px){.desk-gallery{overflow:visible}.desk-sample{display:none}}
 @media(prefers-reduced-motion:reduce){.workbench-directory .workbench-grid .workbench-card{transition:none!important}}
 
-.workbench-tool-editor[data-browse=true]{width:min(580px,94vw);height:auto;max-height:84dvh}
+/* Browsing uses a landscape reading surface. Forms and dedicated layouts keep their own geometry. */
+@media(min-width:701px){
+ .page-media-editor.workbench-tool-editor[data-browse=true]:not([data-viewport-fitted]):not(:has(.desk-board,.desk-folder-open)){
+   width:min(800px,calc(100vw - 48px));max-height:min(660px,calc(100dvh - 56px));border-radius:22px
+ }
+}
 .desk-folder-open {display:grid;gap:16px;min-width:0}
 .desk-folder-controls {display:flex;gap:8px;flex-wrap:wrap}
 .desk-folder-controls button{border-radius:12px;background:rgba(115,148,192,.11);font-size:13px;padding:8px 12px;text-align:center}
@@ -2309,7 +2314,7 @@ dialog.workbench-tool-editor .desk-field-popup [role=option][aria-selected=true]
   }
   .desk-board-tools{gap:10px;margin-bottom:12px}
   /* Standard tool/calendar/page editor dialogs: sleeker compact desktop proportions. */
-  .page-media-editor.workbench-tool-editor:not(.desk-dialog):not([data-viewport-fitted]):not(:has(.desk-board,.desk-task-form,.desk-folder-open)){
+  .page-media-editor.workbench-tool-editor:not(.desk-dialog,[data-browse]):not([data-viewport-fitted]):not(:has(.desk-board,.desk-task-form,.desk-folder-open)){
     width:min(460px,calc(100vw - 40px));max-height:calc(100dvh - 56px);border-radius:20px;
   }
   .workbench-tool-editor:not(.desk-dialog) fieldset{gap:12px}
@@ -2561,18 +2566,34 @@ dialog.workbench-tool-editor .desk-field-popup [role=option][aria-selected=true]
 }
 
 .desk-widget button.desk-device-details{margin-left:auto;flex:none;font-size:12px;font-weight:500;line-height:20px;padding:1px 5px;cursor:pointer}
-@media(min-width:701px){
- .workbench-tool-editor:has(.desk-incidents){max-width:408px}
-}
-.workbench-tool-editor:has(.desk-incidents) .page-media-editor-body{padding-block:8px max(18px,env(safe-area-inset-bottom))}
-.desk-incidents{min-width:0;overflow-wrap:anywhere;display:grid;gap:12px;font-variant-numeric:tabular-nums}
-.desk-probe{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 8px}
+.workbench-tool-editor:has(.desk-incidents) .page-media-editor-body{padding-block:14px max(20px,env(safe-area-inset-bottom))}
+.desk-incidents{min-width:0;overflow-wrap:anywhere;display:grid;gap:14px;font-variant-numeric:tabular-nums}
+.desk-probe{display:flex;flex-wrap:wrap;gap:2px 8px}
 .desk-incidents p{font-size:14px;margin:0}
-.desk-probe,.desk-incidents small{color:var(--muted);font-size:12px;line-height:1.5}
-.desk-incidents ol{display:grid;gap:8px;margin:0;padding:0;list-style:none}
-.desk-incidents li{display:grid;grid-template-columns:16px minmax(0,1fr);gap:3px 9px;font-size:14px;line-height:1.45;border-radius:12px;padding:11px 12px;background:color-mix(in srgb,currentColor 4%,transparent)}
-.desk-incidents li svg{color:#d88a1b;margin-top:2px}
-.desk-incidents li small{grid-column:2;text-wrap:balance}
+.desk-probe,.desk-incidents small{color:var(--muted);font-size:13px;line-height:1.5}
+.desk-incident-layout{display:flex;min-width:0;gap:22px}
+.desk-incident-layout .desk-sections{margin:0;flex:0 0 184px;padding:8px;max-height:min(502px,54dvh)}
+.desk-incident-layout button{display:flex;align-items:center;gap:9px;padding:10px;border:0;border-radius:10px;font:inherit;font-size:14px;color:inherit;background:none;cursor:pointer;text-align:left}
+.desk-incident-layout button svg{flex:none}
+.desk-incident-layout button small{margin-left:auto}
+.desk-incident-layout button:hover{background:var(--chat-control-hover)}
+.desk-incident-layout button[aria-pressed=true]{color:var(--blue);background:var(--dialog-panel);box-shadow:0 1px 4px #00143319;font-weight:600}
+.desk-incidents ol{flex:1;min-width:0;max-height:min(502px,54dvh);overflow:auto;overscroll-behavior:contain;margin:0;padding:0 6px 0 0;list-style:none}
+.desk-incidents li{display:grid;grid-template-columns:16px minmax(0,1fr) auto;gap:4px 10px;font-size:14px;line-height:1.5;padding:14px 0}
+.desk-incidents li+li{border-top:1px solid color-mix(in srgb,currentColor 8%,transparent)}
+.desk-incidents li svg{color:#d88a1b;margin-top:3px}
+.desk-incidents li small:not(.desk-incident-time){grid-column:2/-1}
+@media(min-width:801px){
+ .desk-incident-layout[data-long]{height:min(502px,54dvh)}
+}
+@media(max-width:800px){
+ .desk-incident-layout{flex-direction:column;gap:4px}
+ .desk-incident-layout .desk-sections{flex:0 0 auto;flex-direction:row;padding:4px;gap:3px}
+ .desk-incident-layout button{white-space:nowrap;padding:10px;gap:6px}
+ .desk-incidents ol{flex:auto;padding:0}
+ .desk-incidents li{grid-template-columns:16px minmax(0,1fr)}
+ .desk-incidents li small{grid-column:2}
+}
 
 /* Inline actions share the conversation palette. Keep embedded toolbars independent. */
 :is(.desk-action,.desk-reminder-actions>button,.desk-snooze>button,.desk-log>button,.desk-log>footer>button,

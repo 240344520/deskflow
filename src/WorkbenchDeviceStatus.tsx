@@ -1,5 +1,5 @@
 import {useEffect,useMemo,useRef,useState,type CSSProperties} from 'react';
-import {TriangleAlert,ArrowUpRight,HardDrive,LaptopMinimal,Monitor,RefreshCw,Server} from 'lucide-react';
+import {Layers,TriangleAlert,ArrowUpRight,HardDrive,LaptopMinimal,Monitor,RefreshCw,Server} from 'lucide-react';
 import WorkbenchEditor from './WorkbenchEditor';
 import {settingsPath} from './workbenchPreferences';
 import type {WorkbenchTool as Tool} from './WorkbenchToolActions';
@@ -154,16 +154,37 @@ export default function DeviceStatus({active,tools=[],details,setDetails}:{activ
     {details!=='metrics'&&table}
     {details&&<WorkbenchEditor browse title={details==='logs'?'异常日志':'设备状态'} close={()=>setDetails(null)} save={async()=>{}} done="">
       {stale}
-      {details==='metrics'||state?table:<section className="desk-incidents">
-        {!sample.events?.length?<p>{sample.events?'最近 30 天暂无异常':'异常记录暂不可用'}</p>:
-          <ol tabIndex={0} aria-label="最近异常记录">{sample.events.map((event,i)=>
-            <li key={i}>
-              <TriangleAlert size={16} aria-hidden="true"/>
-              <b>{event.name} · {event.reason}</b>
-              <small>{incidentTime(event)}</small>
-              {event.detail&&<small>{event.detail.replace(/(\d) (?=ms|°C|次)/g,'$1\u00a0')}</small>}
-            </li>)}</ol>}
-      </section>}
+      {details==='metrics'||state?table:<IncidentList sample={sample}/>}
     </WorkbenchEditor>}
   </>;
+}
+
+function IncidentList({sample}:{sample:Sample}){
+  const [selected,select]=useState('');
+  const events=sample.events??[];
+  const counts=new Map<string,number>();
+  for(const event of events)counts.set(event.name,(counts.get(event.name)??0)+1);
+  const active=counts.has(selected)?selected:'';
+  const rows=active?events.filter(event=>event.name===active):events;
+  return <section className="desk-incidents">
+    {!events.length?<p>{sample.events?'最近 30 天暂无异常':'异常记录暂不可用'}</p>:
+      <div className="desk-incident-layout" data-long={events.length>6||undefined}>
+        {counts.size>1&&<div role="group" aria-label="按设备筛选" className="desk-sections">
+          {['',...counts.keys()].map(name=>{
+            const device=sample.devices.find(d=>d.name===name);
+            const Icon=!name?Layers:deviceIcon(device?.id??'',name);
+            return <button key={name} type="button" aria-pressed={name===active} onClick={()=>select(name)}>
+              <Icon size={16} aria-hidden="true"/><span>{name||'全部设备'}</span><small>{name?counts.get(name):events.length}</small>
+            </button>;
+          })}
+        </div>}
+        <ol key={active} tabIndex={0} aria-label="最近异常记录">{rows.map((event,i)=>
+          <li key={i}>
+            <TriangleAlert size={15} aria-hidden="true"/>
+            <b>{event.name} · {event.reason}</b>
+            <small className="desk-incident-time">{incidentTime(event)}</small>
+            {event.detail&&<small>{event.detail.replace(/(\d) (?=ms|°C|次)/g,'$1\u00a0')}</small>}
+          </li>)}</ol>
+      </div>}
+  </section>;
 }
