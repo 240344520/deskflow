@@ -1,3 +1,4 @@
+import {leaveDialog} from './dialogMotion';
 import {followWorkbenchViewport} from './workbenchViewport';
 import {useReflow} from './workbenchMotion';
 import {Organizer,useCardSelection,SelectIcon} from './WorkbenchOrganize';
@@ -1019,7 +1020,7 @@ function WorkbenchDirectory({openingSeed,view,tools:shared,groups,save,saveGroup
     {picker&&<WorkbenchEditor browse title="添加小组件" done="" close={()=>pick(false)} save={async()=>{}}>
       <div className="desk-choices">{widgets.filter(k=>!['服务','设备状态'].includes(k)||saveGroup).map(kind=>{
         const Icon=widgetIcons[kind];
-        return <button key={kind} type="button" data-kind={kind} aria-label={kind} onClick={()=>addWidget(kind)}>
+        return <button key={kind} type="button" data-kind={kind} aria-label={kind} onClick={e=>leaveDialog(e.currentTarget.closest('dialog')!,()=>addWidget(kind))}>
           <Icon size={19}/><span>{kind}<small>{widgetHints[kind]}</small></span><Plus size={15}/>
         </button>;
       })}</div>

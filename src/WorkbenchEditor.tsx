@@ -1,4 +1,5 @@
-import {motionAllowed,folderMotion} from './workbenchMotion';
+import {enterDialog,leaveDialog} from './dialogMotion';
+import {motionAllowed,folderOrigin} from './workbenchMotion';
 import {useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type FormEvent, type PointerEvent, type ReactNode} from 'react';
 import {createPortal} from 'react-dom';
 import {X} from 'lucide-react';
@@ -30,37 +31,19 @@ export default function WorkbenchEditor({originId,title, titleAction, container,
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const pull=useRef<number|null>(null);
-  const closing=useRef(false);
   const dismiss=(saved=false)=>{
-    if(running.current&&!saved||closing.current)return;
+    if(running.current&&!saved)return;
     const node=dialog.current;
-    if(!node||!motionAllowed()||node.querySelector('.desk-picker[data-full=true]')){close();return;}
-    const exit=originId?folderMotion(node,originId,true):node.animate(
-      [{opacity:1,translate:'0 0',scale:'1'},{opacity:0,translate:'0 12px',scale:'.98'}],
-      {duration:145,easing:'ease-in',fill:'forwards'});
-    if(!exit){close();return;}
-    closing.current=true;
-    node.dataset.closing='true';
-    exit.onfinish=()=>{
-      if(!node.isConnected)return;
-      close();
-      requestAnimationFrame(()=>{
-        if(!node.isConnected)return;
-        exit.cancel();
-        closing.current=false;
-        delete node.dataset.closing;
-      });
-    };
+    if(!node||node.querySelector('.desk-picker[data-full=true]')){close();return;}
+    leaveDialog(node,close,originId?()=>folderOrigin(node,originId):undefined);
   };
   const backdrop = useDialogBackdrop(()=>dismiss());
+  useEditorViewport(dialog);
   useLayoutEffect(() => {
     const element = dialog.current!, restore = document.activeElement as HTMLElement | null;
     const release = acquireBodyScrollLock();
     element.showModal();
-    if(originId)folderMotion(element,originId);
-    else if(motionAllowed())element.animate(
-      [{opacity:0,translate:'0 18px',scale:'.975'},{opacity:1,translate:'0 0',scale:'1'}],
-      {duration:215,easing:'cubic-bezier(.2,.8,.25,1)'});
+    enterDialog(element,originId?folderOrigin(element,originId):undefined);
     if (!settings && !browse && matchMedia('(pointer:fine)').matches) element.querySelector<HTMLElement>('input:not([type=hidden]):not(:disabled),textarea:not(:disabled),.desk-choice:not(:disabled)')?.focus({preventScroll: true});
     return () => {
       element.close();
@@ -70,10 +53,9 @@ export default function WorkbenchEditor({originId,title, titleAction, container,
     };
   }, []);
   useDialogBusyFocus(dialog, busy);
-  useEditorViewport(dialog);
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (browse || running.current || closing.current || pending) return;
+    if (browse || running.current || dialog.current?.dataset.closing || pending) return;
     const fields = new FormData(event.currentTarget);
     running.current = true;
     setBusy(true);
@@ -105,9 +87,9 @@ export default function WorkbenchEditor({originId,title, titleAction, container,
       const dy=e.clientY-pull.current;
       pull.current=null;
       const node=dialog.current!;
-      node.style.removeProperty('translate');
       if(dy>=84)dismiss();
-      else if(dy>0&&motionAllowed())node.animate([{translate:'0 '+dy*.65+'px'},{translate:'0 0'}],{duration:180,easing:'ease-out'});
+      node.style.removeProperty('translate');
+      if(dy<84&&dy>0&&motionAllowed())node.animate([{translate:'0 '+dy*.65+'px'},{translate:'0 0'}],{duration:180,easing:'ease-out'});
     }}/>}
     <header className="page-media-editor-header">
       <div className="workbench-editor-heading">

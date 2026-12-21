@@ -2,7 +2,7 @@ import { memo, useCallback, useEffect, useId, useLayoutEffect, useRef, useState 
 import { AlarmClock, Bell, ChevronRight, Download, File, FileBarChart2, FileText, Folder, MessageSquare, Newspaper, ShieldAlert, Sun } from 'lucide-react';
 import ResourceEmptyState from './ResourceEmptyState';
 import SideDrawer from './SideDrawer';
-import {motionAllowed} from './workbenchMotion';
+import {leaveDialog} from './dialogMotion';
 import MessageBody from './MessageBody';
 import { mobilePageQuery } from './bodyScrollLock';
 import type { WorkbenchView } from './workbenchView';
@@ -152,13 +152,9 @@ function MessageDialog({
   const request=useRef<AbortController>(null);
   const listNode=useRef<HTMLDivElement>(null);
   function dismissMessages(){
-    // Keep the opaque mobile page in place until its contents have left.
-    const body=listNode.current?.closest<HTMLElement>('.workbench-message-drawer-body');
-    if(!body||!matchMedia(mobilePageQuery).matches||!motionAllowed()){close();return;}
-    if(body.inert)return;
-    body.inert=true;
-    body.animate([{opacity:1,translate:'0 0'},{opacity:0,translate:'18px 0'}],
-      {duration:145,easing:'ease-in',fill:'forwards'}).onfinish=()=>{if(body.isConnected)close();};
+    const drawer=listNode.current?.closest('dialog');
+    if(!drawer||!matchMedia(mobilePageQuery).matches){close();return;}
+    leaveDialog(drawer,close,()=>({opacity:0,translate:'32px 0'}));
   }
   const historyRequest = useRef<AbortController>(null);
   const [messages, setMessages] = useState<Message[]>(() => listCache.messages ?? []);

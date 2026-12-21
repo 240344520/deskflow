@@ -67,7 +67,7 @@
  .side-drawer[data-mobile-page][open]{animation:none}
  :root[data-appearance] dialog.side-drawer[data-mobile-page]{box-shadow:none}
  /* The visual viewport may move independently of the browser's opaque cover. */
- :root:has(>body>.side-drawer[data-mobile-page][open]) #site-content{visibility:hidden;opacity:0}
+ :root:has(>body>.side-drawer[data-mobile-page][open]:not([data-closing])) #site-content{visibility:hidden;opacity:0}
  :root[data-appearance] dialog.side-drawer[data-mobile-page][open]::backdrop{background:var(--dialog-panel,#fff);-webkit-backdrop-filter:none;backdrop-filter:none;animation:none}
  .side-drawer[data-mobile-page]>header{min-height:calc(var(--mobile-page-header-height) + max(var(--site-safe-top,0px),env(safe-area-inset-top)));padding:calc(6px + max(var(--site-safe-top,0px),env(safe-area-inset-top))) var(--drawer-inline-gutter) 6px;display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:10px;border-bottom:0}
  .side-drawer[data-mobile-page] .side-drawer-header-leading{display:contents}

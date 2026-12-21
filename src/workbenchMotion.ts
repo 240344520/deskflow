@@ -53,14 +53,12 @@ export function useReflow(root:RefObject<HTMLElement|null>,revision:unknown,scop
   },[root,revision,scope,task]);
 }
 
-export function folderMotion(dialog:HTMLDialogElement,id:string,closing=false){
+export function folderOrigin(dialog:HTMLDialogElement,id:string){
   if(!motionAllowed())return;
   const card=document.querySelector<HTMLElement>('.workbench-group [data-workbench-tool="'+CSS.escape(id)+'"]');
   if(!card)return;
   const a=card.getBoundingClientRect(),b=dialog.getBoundingClientRect();
   if(!b.width||!b.height)return;
   const x=a.left-b.left+(a.width-b.width)/2,y=a.top-b.top+(a.height-b.height)/2;
-  const frames=[{translate:x+'px '+y+'px',scale:String(Math.min(.76,Math.max(.22,a.width/b.width))),opacity:.05},
-    {translate:'0 0',scale:'1',opacity:1}];
-  return dialog.animate(closing?frames.reverse():frames,{duration:closing?165:285,easing:closing?'cubic-bezier(.5,0,.75,.45)':settle,fill:closing?'forwards':'none'});
+  return {translate:x+'px '+y+'px',scale:String(Math.min(.76,Math.max(.22,a.width/b.width))),opacity:0};
 }

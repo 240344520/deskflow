@@ -28,9 +28,9 @@ html[data-focus-input=pointer] .standard-confirm .standard-dialog-actions>button
 html[data-personal-chat-layout] [role=dialog][aria-modal=true]:has(> [class^="_content_"] > [class^="_header_"]){border-radius:var(--dialog-radius);border:0;background:var(--dialog-panel);color:var(--dialog-ink);box-shadow:var(--dialog-shadow)}
 @media(prefers-reduced-motion:reduce){:root .standard-confirm,:root .standard-confirm .standard-dialog-actions>button{animation:none;transition:none;transform:none}}
 
-:root .standard-confirm:is([open],.pie-confirm>div){animation:standard-dialog-enter .18s ease-out both}
+:root .pie-confirm>div.standard-confirm{animation:standard-dialog-enter .18s ease-out both}
 @keyframes standard-dialog-enter{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
-@media(prefers-reduced-motion:reduce){:root .standard-confirm:is([open],.pie-confirm>div){animation:none}}
+@media(prefers-reduced-motion:reduce){:root .pie-confirm>div.standard-confirm{animation:none}}
 
 :root .standard-confirm .standard-dialog-actions .chat-loader{box-sizing:border-box;flex:none;width:16px;height:16px;margin:0;border:2px solid color-mix(in srgb,currentColor 25%,transparent);border-right-color:currentColor;border-radius:50%}
 
@@ -81,4 +81,12 @@ html[data-personal-chat-layout] [role=dialog][aria-modal=true]:not(:has(input,te
  html[data-personal-chat-layout] [role=dialog][aria-modal=true]:not(:has(input,textarea,select,pre,table)) > [class^="_footer_"] button{border-radius:999px;corner-shape:round;min-height:52px;padding:14px 20px;font-size:17px;line-height:24px}
  :root[data-appearance] .account-login .account-field input{border-radius:999px;min-height:52px}
  :root[data-appearance] .account-login :is(.account-primary,.account-secondary,.account-guest){border-radius:999px;min-height:52px;height:52px;font-size:17px}
+}
+
+dialog:is(.workbench-tool-editor,.standard-confirm,.resource-detail-dialog)[data-closing]{pointer-events:none}
+@media(prefers-reduced-motion:no-preference){
+ dialog:is(.workbench-tool-editor,.standard-confirm,.resource-detail-dialog)::backdrop{animation:dialog-shade-in .22s cubic-bezier(.2,.8,.25,1) both}
+ dialog:is(.workbench-tool-editor,.standard-confirm,.resource-detail-dialog)[data-closing]::backdrop{animation:dialog-shade-out .18s cubic-bezier(.32,0,.4,1) both}
+ @keyframes dialog-shade-in{from{opacity:0}}
+ @keyframes dialog-shade-out{from{opacity:var(--dialog-shade-from,1)}to{opacity:0}}
 }

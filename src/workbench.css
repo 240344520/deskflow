@@ -490,13 +490,6 @@ body:has(.desk-pages[data-choosing=true],.workbench-directory[data-selecting]) :
 .workbench-directory{overflow-x:clip;touch-action:pan-y pinch-zoom}
 .desk-track{position:relative}
 .desk-track[data-sliding=true]{will-change:transform}
-.workbench-tool-editor[data-closing]{pointer-events:none}
-@media(prefers-reduced-motion:no-preference){
-  .workbench-tool-editor::backdrop{animation:desk-shade .2s ease-out}
-  .workbench-tool-editor[data-closing]::backdrop{animation:desk-shade-out .145s ease-in forwards}
-  @keyframes desk-shade{from{opacity:0}}
-  @keyframes desk-shade-out{to{opacity:0}}
-}
 .desk-peer{position:absolute;top:0;width:100%;pointer-events:none}
 .workbench-grid{gap:var(--desk-gap,12px);grid-auto-rows:minmax(78px,auto)}
 .workbench-tool-shell[data-size^="2"]{grid-column:span 2}
@@ -1294,7 +1287,7 @@ a.workbench-card>.desk-status{position:absolute;right:10px;top:10px;margin:0}
 }
 @media(prefers-reduced-motion:no-preference){
  .desk-picker .desk-pane:not([hidden]),.desk-shortcuts:not([hidden]),.desk-import-results:not([hidden]){animation:desk-content-in .17s ease-out}
- @keyframes desk-content-in{from{opacity:.55;transform:translateY(3px)}}
+ @keyframes desk-content-in{from{opacity:.82;transform:translateY(6px)}}
 }
 .desk-picker .desk-settings-actions button{display:flex;gap:6px;padding:8px 10px;color:var(--blue);background:color-mix(in srgb,var(--blue) 6%,transparent);border-radius:10px;font-size:13px}
 .desk-settings-actions [aria-expanded=true] svg:last-child{rotate:180deg}
@@ -2510,7 +2503,7 @@ dialog.workbench-tool-editor .desk-field-popup [role=option][aria-selected=true]
 }
 @media(prefers-reduced-motion:no-preference){
   .desk-picker[data-index=true] .desk-sections{animation:desk-settings-return .18s ease-out}
-  @keyframes desk-settings-return{from{opacity:.5;translate:-12px 0}}
+  @keyframes desk-settings-return{from{opacity:.82;translate:-14px 0}}
 }
 
 .workbench-tool-editor .desk-picker .desk-sample details,.workbench-tool-editor details:is(.desk-more-task,.desk-more-engine,.desk-versions),.workbench-tool-editor .desk-receipt details{margin:0;padding:0;min-height:0;border:0;background:transparent;box-shadow:none}

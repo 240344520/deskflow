@@ -14,7 +14,7 @@
   border:1px solid color-mix(in srgb,var(--border) 80%,transparent);
   will-change:transform;
  }
- .side-drawer.workbench-message-drawer[open]{
+ .side-drawer.workbench-message-drawer[open]:not([data-closing]){
   --drawer-backdrop-filter:none;
   animation:side-drawer-enter .19s cubic-bezier(.22,1,.36,1);
  }
@@ -22,7 +22,9 @@
   background:rgba(8,14,26,.34);
   -webkit-backdrop-filter:none;
   backdrop-filter:none;
-  animation:side-drawer-backdrop-enter .16s ease-out both;
+ }
+ :root[data-appearance] body>dialog.side-drawer.workbench-message-drawer:not([data-closing])::backdrop{
+  animation:side-drawer-backdrop-enter .19s cubic-bezier(.22,1,.36,1) both;
  }
 }
 .workbench-message-meta{font-size:12px;color:var(--muted)}
@@ -172,13 +174,12 @@
 }
 @media(prefers-reduced-motion:no-preference){
   .workbench-message-list:not([hidden]){animation:wb-msg-return .16s ease-out}
-  @keyframes wb-msg-return{from{opacity:.5;translate:-10px 0}}
-  .workbench-message-detail,
-  .workbench-message-thread {
+  @keyframes wb-msg-return{from{opacity:.82;translate:-14px 0}}
+  .workbench-message-drawer-body > :is(.workbench-message-detail,.workbench-message-thread,.workbench-document-preview) {
     animation: wb-msg-slide-in .16s cubic-bezier(.22,1,.36,1);
   }
   @keyframes wb-msg-slide-in {
-    from { opacity: 0; transform: translateX(10px); }
+    from { opacity: .82; transform: translateX(14px); }
     to { opacity: 1; transform: none; }
   }
 }
@@ -199,3 +200,13 @@
 
 .workbench-message-row+.workbench-message-row{margin-top:4px}
 @media(max-width:700px){.workbench-message-row:not(:has(.workbench-message-excerpt)) :is(strong,.workbench-message-row-end>*){grid-row:1 / 3}}
+
+@media(max-width:700px),(pointer:coarse){
+ :root[data-appearance] dialog.side-drawer.workbench-message-drawer[data-mobile-page][data-closing]::backdrop{
+  animation:dialog-shade-out .18s cubic-bezier(.32,0,.4,1) both
+ }
+}
+@media(prefers-reduced-motion:reduce){
+ .side-drawer.workbench-message-drawer[open]:not([data-closing]),
+ :root[data-appearance] body>dialog.side-drawer.workbench-message-drawer:not([data-closing])::backdrop{animation:none}
+}
