@@ -1,0 +1,8 @@
+{
+  "embyserver": { "url": "http://{host}:8096", "name": "Emby 影音服务器" },
+  "dockter": { "url": "http://{host}:9028", "name": "Dockter Agent" },
+  "lucky": { "url": "http://{host}:16601/xida/", "name": "Lucky 反代/DDNS" },
+  "clouddrive2": { "url": "http://{host}:19798", "name": "CloudDrive2" },
+  "magnet-crawler": { "url": "http://{host}:6001", "name": "磁力爬虫" },
+  "mihomo": { "exclude": true }
+}

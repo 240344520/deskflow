@@ -10,13 +10,15 @@ import useEditorViewport from './media/useEditorViewport';
 import {showSiteToast} from './SiteToast';
 import './media/page-media.css';
 
-export default function WorkbenchEditor({originId,title, titleAction, container, subject, pending, browse, settings, style, children, close, save, done}: {
+export default function WorkbenchEditor({originId,title, titleAction, container, subject, pending, browse, settings, danger, confirmLabel, style, children, close, save, done}: {
   originId?:string;
   title: string;
   titleAction?: ReactNode;
   container?: Element | null;
   subject?: string;
   settings?: boolean;
+  danger?: boolean;
+  confirmLabel?: string;
   style?: CSSProperties;
   browse?: boolean;
   pending?: boolean;
@@ -104,7 +106,7 @@ export default function WorkbenchEditor({originId,title, titleAction, container,
       </div>
       {!browse&&<footer className="page-media-editor-footer">
         <button className="btn btn-white" type="button" onClick={()=>dismiss()} disabled={busy}>取消</button>
-        <button className="btn btn-primary" type="submit" disabled={busy || pending}>{busy ? '正在保存' : '保存'}</button>
+        <button className={"btn "+(danger?'btn-danger':'btn-primary')} type="submit" disabled={busy || pending}>{busy ? '正在处理' : (confirmLabel||'保存')}</button>
       </footer>}
     </form>
   </dialog>, container??document.body);

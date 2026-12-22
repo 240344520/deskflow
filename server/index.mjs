@@ -4,6 +4,7 @@ import { lstat, mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { extname, join, resolve } from 'node:path';
 import { createAuth } from './auth.mjs';
+import { handleDockerApps, handleRefreshIcons, handleHdIconSearch, handleHdIconPick } from './docker-apps.mjs';
 import { loadDeviceRegistry, startDeviceMonitor } from './device-health.mjs';
 import { handleMessages, publishWorkbenchMessage } from './messages.mjs';
 import { handlePreferences, profileFor, startTaskReminders } from './preferences.mjs';
@@ -207,6 +208,22 @@ const server = createServer(async (req, res) => {
       if (path === '/devices' && req.method === 'GET') {
         const list = await loadDeviceRegistry(DATA_DIR);
         return reply(res, 200, Object.fromEntries(list.map(d => [d.id, d.name])));
+      }
+
+      if (path === '/docker/apps' && req.method === 'GET') {
+        return await handleDockerApps(req, res, { reply, dir: profileFor(DATA_DIR, identity).dir });
+      }
+
+      if (path === '/docker/icons' && req.method === 'POST') {
+        return await handleRefreshIcons(req, res, { reply, dir: profileFor(DATA_DIR, identity).dir, readJson: readJsonBody });
+      }
+
+      if (path === '/hd-icons/search' && req.method === 'GET') {
+        return await handleHdIconSearch(req, res, { reply, url });
+      }
+
+      if (path === '/hd-icons/pick' && req.method === 'POST') {
+        return await handleHdIconPick(req, res, { reply, dir: profileFor(DATA_DIR, identity).dir, readJson: readJsonBody });
       }
 
       const iconMatch = /^\/icons\/([a-z0-9-]{1,80})\.png$/.exec(path);

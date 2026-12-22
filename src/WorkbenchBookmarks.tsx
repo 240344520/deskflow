@@ -1,13 +1,14 @@
 import {useRef,useState} from 'react';
-import {RefreshCw,Upload} from 'lucide-react';
+import {RefreshCw,Upload,Images} from 'lucide-react';
 import WorkbenchEditor from './WorkbenchEditor';
 import {ChoiceField} from './WorkbenchFields';
 import {folderId} from './WorkbenchFolder';
 import {ToolIcon,readIconFile} from './WorkbenchToolActions';
-import {deskId,saveBookmarkIcon,savedBookmarkIconUrl,type Bookmark,type Layout} from './workbenchPreferences';
+import HdIconPicker from './HdIconPicker';
+import {deskId,saveBookmarkIcon,savedBookmarkIconUrl,refreshBookmarkIcons,type Bookmark,type Layout} from './workbenchPreferences';
 import type {WorkbenchView} from './workbenchView';
 
-type Entry={url:string;title:string;folder?:string};
+type Entry={url:string;title:string;folder?:string;icon?:string};
 type Existing=Entry&{group:string};
 type Source={text:string;title?:string};
 export const bookmarkDropTypes=['text/uri-list','text/plain','text/x-moz-url','text/html'];
@@ -120,6 +121,7 @@ export function BookmarkEditor({bookmark,groups,currentGroup,fallbackIcon,view,c
   const [iconDraft,setIconDraft]=useState<{kind:'saved';id:string}|{kind:'upload';png:string}|{kind:'clear'}|undefined>();
   const [busy,setBusy]=useState(false);
   const [iconError,setIconError]=useState('');
+  const [pickerOpen,setPickerOpen]=useState(false);
   const currentSaved=savedBookmarkIconUrl(bookmark.icon);
   const previewSrc=iconDraft?.kind==='upload'?`data:image/png;base64,${iconDraft.png}`
     :iconDraft?.kind==='saved'?savedBookmarkIconUrl(iconDraft.id)
@@ -138,13 +140,19 @@ export function BookmarkEditor({bookmark,groups,currentGroup,fallbackIcon,view,c
     if(!target){setIconError('请先填写有效的 http 或 https 网址。');return;}
     setIconError('');setBusy(true);
     try{
-      const saved=await saveBookmarkIcon(view,{url:target});
+      // 先走本地抓取（支持内网/NAS 应用），失败再回退到公网抓取。
+      let saved:string|null=null;
+      try{
+        const map=await refreshBookmarkIcons([target]);
+        saved=map.get(target)??null;
+      }catch{/* 回退到公网抓取 */}
+      if(!saved)saved=await saveBookmarkIcon(view,{url:target});
       if(saved)setIconDraft({kind:'saved',id:saved});
       else setIconError('未能自动抓到该站点图标，可手动上传图片。');
     }catch{setIconError('抓取图标失败，请稍后重试或手动上传。');}
     finally{setBusy(false);}
   }
-  return <WorkbenchEditor title="编辑书签" subject={bookmark.title} done="书签已保存" pending={busy} close={close} save={async fields=>{
+  return <><WorkbenchEditor title="编辑书签" subject={bookmark.title} done="书签已保存" pending={busy} close={close} save={async fields=>{
     const title=String(fields.get('bookmarkTitle')||'').trim();
     const rawUrl=String(fields.get('url')||'').trim();
     const description=String(fields.get('description')||'').trim();
@@ -163,37 +171,50 @@ export function BookmarkEditor({bookmark,groups,currentGroup,fallbackIcon,view,c
   }}>
     <label>标题<input ref={titleField} required maxLength={120} name="bookmarkTitle"
       data-chrome-rename={bookmark.url} defaultValue={bookmark.title}/></label>
-    <div className="workbench-editor-icon" role="group" aria-label="书签图标">
-      <span>图标</span>
-      <div className="workbench-editor-icon-controls">
-        <ToolIcon key={previewSrc} src={previewSrc} title={bookmark.title} bookmarkUrl={bookmark.url}/>
-        <input ref={iconInput} type="file" aria-label="书签图标文件" accept="image/png,image/jpeg,image/webp" hidden disabled={busy}
-          onChange={e=>{void pickIcon(e.currentTarget.files?.[0]);e.currentTarget.value='';}}/>
-        <button type="button" className="btn btn-white" disabled={busy} onClick={()=>iconInput.current?.click()}>
-          <Upload size={16} aria-hidden="true"/>{busy?'处理中…':hasCustomIcon?'更换图标':'上传图标'}
-        </button>
-        <button type="button" className="btn btn-white" disabled={busy} onClick={()=>void refetchIcon()}>
-          <RefreshCw size={15} aria-hidden="true"/>重新抓取
-        </button>
-        {hasCustomIcon&&<button type="button" className="text-button" disabled={busy} onClick={()=>{
-          setIconDraft({kind:'clear'});setIconError('');
-        }}>恢复默认</button>}
+    <div className="workbench-editor-icon bookmark-icon-panel" role="group" aria-label="书签图标">
+      <span className="bookmark-icon-panel-label">图标</span>
+      <div className="bookmark-icon-panel-row">
+        <div className="bookmark-icon-preview">
+          <ToolIcon key={previewSrc} src={previewSrc} title={bookmark.title} bookmarkUrl={bookmark.url}/>
+        </div>
+        <div className="bookmark-icon-actions">
+          <input ref={iconInput} type="file" aria-label="书签图标文件" accept="image/png,image/jpeg,image/webp" hidden disabled={busy}
+            onChange={e=>{void pickIcon(e.currentTarget.files?.[0]);e.currentTarget.value='';}}/>
+          <button type="button" className="btn btn-white" disabled={busy} onClick={()=>iconInput.current?.click()}>
+            <Upload size={16} aria-hidden="true"/>{busy?'处理中…':hasCustomIcon?'更换图标':'上传图标'}
+          </button>
+          <button type="button" className="btn btn-white" disabled={busy} onClick={()=>void refetchIcon()}>
+            <RefreshCw size={15} aria-hidden="true"/>重新抓取
+          </button>
+          <button type="button" className="btn btn-white" disabled={busy} onClick={()=>setPickerOpen(true)}>
+            <Images size={15} aria-hidden="true"/>图标库
+          </button>
+          {hasCustomIcon&&<button type="button" className="text-button" disabled={busy} onClick={()=>{
+            setIconDraft({kind:'clear'});setIconError('');
+          }}>恢复默认</button>}
+        </div>
       </div>
       {iconError&&<p role="alert">{iconError}</p>}
     </div>
-    <label>描述<input name="description" defaultValue={bookmark.description??''} placeholder={new URL(bookmark.url).hostname} maxLength={160}/></label>
+    <label>描述<input name="description" defaultValue={bookmark.description??''} placeholder="添加一句说明，方便识别（可选）" maxLength={160}/></label>
     <ChoiceField label="分组" name="group" value={currentGroup} options={groupOptions.map(name=>[name,name])}/>
     <label>网址<input name="url" type="url" required maxLength={4096} value={urlValue} onChange={e=>setUrlValue(e.target.value)}/></label>
     {document.documentElement.dataset.chromeBookmarkSync==='1'&&<small>只改名称时，同步到 Chrome 中唯一匹配的网址。</small>}
-  </WorkbenchEditor>;
+  </WorkbenchEditor>
+  {pickerOpen&&<HdIconPicker initialQuery={titleField.current?.value?.trim()||bookmark.title}
+    close={()=>setPickerOpen(false)} onPicked={icon=>{
+    setIconDraft({kind:'saved',id:icon});setIconError('');setPickerOpen(false);
+  }}/>}
+  </>;
 }
 
-export default function Bookmarks({group,layout,existing,locate,close,commit}:{
+export default function Bookmarks({group,layout,existing,locate,close,commit,preset,title}:{
   group:string;layout:Layout;existing:Existing[];locate:(group:string)=>void;close:()=>void;commit:(patch:Partial<Layout>)=>Promise<void>;
+  preset?:Entry[];title?:string;
 }){
   const [text,setText]=useState('');
   const [name,rename]=useState('');
-  const [items,read]=useState<Entry[]>([]);
+  const [items,read]=useState<Entry[]>(preset??[]);
   const [skip,exclude]=useState(new Set<string>());
   const [error,warn]=useState('');
   const [pending,wait]=useState(false);
@@ -230,10 +251,18 @@ export default function Bookmarks({group,layout,existing,locate,close,commit}:{
   const foldersFull=layout.folders.length+newFolders.size>200;
   async function save(){
     if(!selected.length||full||foldersFull)throw Error('请检查已选条目。');
+    // 手动粘贴的内网地址（NAS 应用等）没有预置图标，保存前自动抓取一次。
+    // 公网地址仍由 preferences 的站点图标逻辑处理；这里只补内网，失败不影响导入。
+    let fetched=new Map<string,string>();
+    const missing=selected.filter(t=>!t.icon).map(t=>t.url).slice(0,60);
+    if(missing.length){
+      try{fetched=await refreshBookmarkIcons(missing);}catch{/* 抓不到就保持默认图标 */}
+    }
     const destinations=new Map<string,Layout['folders'][number]>();
     const desktop:string[]=[];
-    const additions=selected.map(({url,title,folder})=>{
+    const additions=selected.map(({url,title,folder,icon})=>{
       const id='bookmark-'+deskId();
+      const savedIcon=icon||fetched.get(url);
       if(folder){
         const existing=currentFolders.get(folder);
         const target=destinations.get(folder)??(existing?{...existing,items:[...existing.items]}:
@@ -241,7 +270,7 @@ export default function Bookmarks({group,layout,existing,locate,close,commit}:{
         target.items.push(id);
         destinations.set(folder,target);
       }else desktop.push(id);
-      return {url,title,id,group};
+      return {url,title,id,group,...(savedIcon?{icon:savedIcon}:{})};
     });
     const bookmarks=[...layout.bookmarks??[],...additions];
     checkBookmarkCapacity(bookmarks);
@@ -250,8 +279,8 @@ export default function Bookmarks({group,layout,existing,locate,close,commit}:{
     await commit({bookmarks,tools:[...desktop,...created.map(f=>f.id),...layout.tools],
       ...(updates.size?{folders:[...layout.folders.map(f=>updates.get(f.id)??f),...created]}:{})});
   }
-  return <WorkbenchEditor title="导入书签" subject={group+' · 仅自己可见'} close={close} save={save}
-    pending={pending||!selected.length||full||foldersFull} done={'已导入 '+selected.length+' 个书签'}>
+  return <WorkbenchEditor title={title||'导入书签'} subject={group+' · 仅自己可见'} close={close} save={save}
+    pending={pending||!selected.length||full||foldersFull} done={'已导入 '+selected.length+' 个'+(preset?'应用':'书签')}>
     <section className="desk-bookmarks">
       {/* Private in-memory handoff from an optional Chrome picker extension. */}
       <div className="desk-import-file" hidden>

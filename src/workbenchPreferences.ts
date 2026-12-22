@@ -63,6 +63,37 @@ export async function saveBookmarkIcon(view:WorkbenchView,payload:{iconPng?:stri
   return typeof icon==='string'&&bookmarkIconPattern.test(icon)?icon:null;
 }
 
+// 从本地 Docker/内网地址批量刷新书签图标（服务端只接受内网地址，避免 SSRF）。
+// 返回 url -> icon id 映射；没抓到的地址不会出现在结果里。
+export async function refreshBookmarkIcons(urls:string[]){
+  const unique=[...new Set(urls.filter(u=>/^https?:\/\//i.test(u)))];
+  if(!unique.length)return new Map<string,string>();
+  const res=await fetch('/api/workbench/docker/icons',{method:'POST',headers:{'content-type':'application/json'},
+    body:JSON.stringify({urls:unique})});
+  const data=await res.json().catch(()=>({})) as {icons?:{url:string;icon?:string|null}[];error?:string};
+  if(!res.ok)throw Error(data.error||'刷新图标失败。');
+  const map=new Map<string,string>();
+  for(const item of data.icons??[])if(item.icon&&bookmarkIconPattern.test(item.icon))map.set(item.url,item.icon);
+  return map;
+}
+
+export type HdIconItem={name:string;type:string;url:string;thumb:string};
+// 搜索 HD-Icons 图标库（服务端代理内网的 HD-Icons 服务）。
+export async function searchHdIcons(q:string):Promise<HdIconItem[]>{
+  const res=await fetch('/api/workbench/hd-icons/search?q='+encodeURIComponent(q));
+  const data=await res.json().catch(()=>({})) as {items?:HdIconItem[];error?:string};
+  if(!res.ok)throw Error(data.error||'搜索图标库失败。');
+  return data.items??[];
+}
+// 选用图标库里的一个图标：服务端下载并存入当前账号的图标目录，返回 icon id。
+export async function pickHdIcon(url:string):Promise<string|null>{
+  const res=await fetch('/api/workbench/hd-icons/pick',{method:'POST',headers:{'content-type':'application/json'},
+    body:JSON.stringify({url})});
+  const data=await res.json().catch(()=>({})) as {icon?:string;error?:string};
+  if(!res.ok)throw Error(data.error||'获取图标失败。');
+  return typeof data.icon==='string'&&bookmarkIconPattern.test(data.icon)?data.icon:null;
+}
+
 export function saveSettings(view:WorkbenchView,patch:AccountSettings,file?:File,edit?:TaskEdit,silent?:boolean){
   const next=()=>write(view,patch,file,edit,silent);
   const job=tasks.get(view)?.then(next,next)??next();
