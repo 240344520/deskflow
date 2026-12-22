@@ -55,17 +55,16 @@ export default function HdIconPicker({view,close,onPicked,initialQuery}:{
     finally{setPicking('');}
   }
 
-  return <WorkbenchEditor browse title="图标库 · HD-Icons" subject="来自 NAS 上的 HD-Icons 图标库，点选即应用" close={close}
+  return <WorkbenchEditor browse title="图标库" close={close}
     save={async()=>{}} done="">
     <div className="hd-picker">
       <div className="hd-picker-search">
         <Search size={16} aria-hidden="true"/>
-        <input aria-label="搜索图标库" onKeyDown={e=>{if(e.key==="Enter"){e.preventDefault();window.clearTimeout(timer.current);void runSearch(keyword)}}} autoFocus value={keyword} onChange={e=>onChange(e.target.value)} placeholder="搜索图标，如 emby、cloud、115" maxLength={80}/>
+        <input aria-label="搜索图标库" onKeyDown={e=>{if(e.key==="Enter"){e.preventDefault();window.clearTimeout(timer.current);void runSearch(keyword)}}} autoFocus value={keyword} onChange={e=>onChange(e.target.value)} placeholder="搜索图标" maxLength={80}/>
         {loading&&<LoaderCircle size={16} className="desk-spin" aria-hidden="true"/>}
       </div>
       {error&&<p className="hd-picker-error" role="alert">{error}</p>}
-      {!keyword.trim()&&<p className="hd-picker-hint">输入关键词搜索图标库。</p>}
-      {keyword.trim()&&!loading&&!items.length&&!error&&<p className="hd-picker-hint">没有找到匹配的图标，换个关键词试试。</p>}
+      {keyword.trim()&&!loading&&!items.length&&!error&&<p className="hd-picker-hint">未找到图标</p>}
       <div className="hd-picker-grid">
         {items.map(item=>{
           const active=picking===item.thumb;

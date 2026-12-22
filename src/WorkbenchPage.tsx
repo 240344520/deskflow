@@ -391,11 +391,11 @@ function WorkbenchDirectory({openingSeed,view,tools:shared,groups,save,saveGroup
   async function refreshCardIcons(group:string){
     if(refreshingIcons)return;
     const list=(layoutRef.current.bookmarks??[]).filter(b=>bookmarkPage(b)===group);
-    if(!list.length){showSiteToast({type:'info',text:'当前没有可刷新的书签卡片。'});return;}
+    if(!list.length){showSiteToast({type:'info',text:'本页没有书签'});return;}
     setRefreshingIcons(true);
     try{
       const map=await refreshBookmarkIcons(view,list.map(b=>b.url));
-      if(!map.size){showSiteToast({type:'info',text:'未找到可刷新的图标（公网图标会自动抓取）。'});return;}
+      if(!map.size){showSiteToast({type:'info',text:'暂无可更新的图标'});return;}
       let changed=0;
       const original=new Set(list);
       const next=(layoutRef.current.bookmarks??[]).map(b=>{

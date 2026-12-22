@@ -475,11 +475,11 @@ export function useWallpaper(view:WorkbenchView,openingSeed:number,canManage:boo
         {section==='快捷操作'&&<div className="desk-pane desk-fields"><strong>快捷操作</strong>{extras}</div>}
         {section==='NAS 应用导入'&&<div className="desk-pane desk-fields">
           <strong>NAS 应用导入</strong>
-          <p>扫描本机 Docker 中正在运行、且映射到局域网端口的容器，一键导入为工作台卡片。</p>
+          <p>选择运行中的 Docker 应用，重复地址会跳过。</p>
           <div className="desk-settings-actions">
-            <button type="button" disabled={dirty||!pages.nasImport} onClick={()=>{close();pages.nasImport?.();}}>扫描并导入 Docker 应用</button>
+            <button type="button" disabled={dirty||!pages.nasImport} onClick={()=>{close();pages.nasImport?.();}}><Server size={16} aria-hidden="true"/>扫描应用</button>
           </div>
-          <p className="desk-desktop-only">导入前请先保存设置；可在扫描结果中勾选需要的服务，重复地址会自动跳过。</p>
+          {dirty&&<p role="status">请先保存设置</p>}
         </div>}
         <div className="desk-pane desk-pane-wallpaper" hidden={section!=='壁纸设置'}>
           <div className="desk-scene-tools">

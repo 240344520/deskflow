@@ -2672,12 +2672,15 @@ details:not([open])>summary.desk-action span:last-child{display:none}
 .desk-batch button.desk-batch-danger:hover:enabled{background:#d134342e;color:#ffd7d7}
 .btn-danger{background:#d13434;color:#fff}
 .btn-danger:hover:not(:disabled){filter:brightness(1.06)}
-.desk-delete-warn{margin:2px 0 12px;color:var(--muted);line-height:1.6}
-.desk-delete-warn strong{color:#e11d48}
 .desk-delete-list{list-style:none;margin:0;padding:0;max-height:min(46vh,420px);overflow:auto;display:grid;gap:6px}
-.desk-delete-list li{display:flex;align-items:baseline;gap:10px;justify-content:space-between;padding:9px 12px;border-radius:10px;background:var(--field-fill,#ffffff0d)}
-.desk-delete-list .desk-delete-name{font-weight:550;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.desk-delete-list small{color:var(--muted);flex:none;max-width:45%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.desk-delete-list li{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;background:var(--field-fill,var(--surface-soft))}
+.desk-delete-list .desk-delete-name,.workbench-tool-editor .desk-import-results label>span:not(.desk-monogram){min-width:0;font-size:15px;font-weight:550;line-height:1.4;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.desk-delete-list small,.desk-bookmarks .desk-import-results label small{display:block;font-size:13px;font-weight:400;line-height:1.4;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:2px}
+.desk-import-results label>small{max-width:32%}
+.workbench-tool-editor :is(.desk-delete-list,.desk-import-results) :is(.desk-monogram,.workbench-tool-icon){width:36px;height:36px;border-radius:10px;flex:0 0 36px;font-size:17px;object-fit:contain;padding:0}
+.workbench-tool-editor :is(.desk-delete-list,.desk-import-results) .workbench-tool-icon[data-small-favicon=true]{padding:6px}
+.workbench-tool-editor .desk-bookmarks>.desk-import-results label{gap:12px;padding:12px 14px}
+.workbench-tool-editor .desk-import-results input[type=checkbox]{order:1}
 @keyframes desk-spin{to{transform:rotate(360deg)}}
 .desk-spin{animation:desk-spin .9s linear infinite}
 /* HD-Icons 图标库选择器 */

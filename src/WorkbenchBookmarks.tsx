@@ -148,8 +148,8 @@ export function BookmarkEditor({bookmark,groups,currentGroup,fallbackIcon,view,c
       }catch{/* 回退到公网抓取 */}
       if(!saved)saved=await saveBookmarkIcon(view,{url:target});
       if(saved)setIconDraft({kind:'saved',id:saved});
-      else setIconError('未能自动抓到该站点图标，可手动上传图片。');
-    }catch{setIconError('抓取图标失败，请稍后重试或手动上传。');}
+      else setIconError('未找到图标，可手动上传。');
+    }catch{setIconError('获取失败，请重试或上传。');}
     finally{setBusy(false);}
   }
   return <><WorkbenchEditor title="编辑书签" subject={bookmark.title} done="书签已保存" pending={busy} close={close} save={async fields=>{
@@ -279,7 +279,7 @@ export default function Bookmarks({view,group,layout,existing,locate,close,commi
     await commit({bookmarks,tools:[...desktop,...created.map(f=>f.id),...layout.tools],
       ...(updates.size?{folders:[...layout.folders.map(f=>updates.get(f.id)??f),...created]}:{})});
   }
-  return <WorkbenchEditor title={title||'导入书签'} subject={group+' · 仅自己可见'} close={close} save={save}
+  return <WorkbenchEditor title={title||'导入书签'} subject={preset?'导入到「'+group+'」':group+' · 仅自己可见'} confirmLabel={preset?'导入':undefined} close={close} save={save}
     pending={pending||!selected.length||full||foldersFull} done={'已导入 '+selected.length+' 个'+(preset?'应用':'书签')}>
     <section className="desk-bookmarks">
       {/* Private in-memory handoff from an optional Chrome picker extension. */}
@@ -321,7 +321,9 @@ export default function Bookmarks({view,group,layout,existing,locate,close,commi
       {foldersFull&&<p role="alert">最多保存 200 个文件夹，请减少勾选。</p>}
       <div className="desk-import-results" hidden={!ready.length}>{ready.slice(0,limit).map(t=><label key={t.url}><input type="checkbox" checked={!skip.has(t.url)} onChange={()=>{
         const next=new Set(skip);if(!next.delete(t.url))next.add(t.url);exclude(next);
-      }}/><span title={t.url}>{t.title}<small dir="ltr">{t.url}</small>{items.length>0&&<small>{t.folder?'文件夹 · '+t.folder:'分页桌面'}</small>}</span></label>)}
+      }}/><ToolIcon title={t.title} src={savedBookmarkIconUrl(t.icon)}/>
+        <span title={t.url}>{t.title}<small dir="ltr">{t.url.replace(/^https?:\/\//i,'').replace(/\/$/,'')}</small></span>
+        {t.folder&&<small title={t.folder}>{t.folder}</small>}</label>)}
         {ready.length>limit&&<button className="text-button" type="button" onClick={()=>show(limit+100)}>再显示 100 项</button>}
       </div>
     </section>

@@ -116,7 +116,7 @@ export function ToolIcon({src,title,bookmarkUrl,onCaptureIcon}: {src?: string;ti
   };
   return <img className="workbench-tool-icon" src={icon} data-favicon={faviconStyle} data-small-favicon={smallFavicon||undefined} referrerPolicy="no-referrer" alt="" loading="lazy" onLoad={e=>{
     const img=e.currentTarget;
-    if(favicon&&Math.min(img.naturalWidth,img.naturalHeight)<=1){failed();return;}
+    if((favicon||savedBookmark)&&Math.min(img.naturalWidth,img.naturalHeight)<=1){failed();return;}
     const isSmall=!!fallbackIcon||(!!faviconStyle&&Math.max(img.naturalWidth,img.naturalHeight)<=32);
     if(isSmall&&cacheKey&&smallKey!==cacheKey)setSmallKey(cacheKey);
     if(title&&!faviconStyle)fitToolIcon(img);
