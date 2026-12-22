@@ -21,20 +21,21 @@ import RangeInput from './RangeInput';
 import {showSiteToast} from './SiteToast';
 
 const macBase='/api/workbench/wallpapers/';
-const videoQualities=[['auto','自动'],['4k','4K'],['hd','高清'],['save','省流']] as const;
+const qualities=[['auto','最高'],['8k','8K'],['6k','6K'],['uhd','4K'],['hd','高清'],['save','省流']] as const;
 function readQuality(key:string){
-  try{return videoQualities.find(([id])=>id===localStorage.getItem(key))?.[0]??'auto';}
+  // The old 4k preference meant the best available stream.
+  try{return qualities.find(([id])=>id===localStorage.getItem(key))?.[0]??'auto';}
   catch{return 'auto';}
 }
 const smallTouchScreen=()=>matchMedia('(pointer: coarse) and (max-width: 1100px)').matches;
 function aerialStreams(quality:string,mobile:boolean){
   if(quality==='save')return ['720'];
   const hd=mobile?['1080','720']:['2k','1080','720'];
-  if(quality==='hd'||quality==='auto'&&mobile)return hd;
+  if(quality==='hd')return hd;
   const hevc=document.createElement('video').canPlayType('video/mp4; codecs="hvc1.2.4.L153.B0"');
   return hevc?['4k','4k-avc',...hd]:['4k-avc',...hd];
 }
-type MacScene={uhd60?:boolean;motion?:boolean;group?:string;mobile?:boolean;width?:number;height?:number;lossless?:boolean;darkId?:string;pairedDark?:boolean;id:string;label:string;video:boolean;portrait:boolean};
+type MacScene={originalVideo?:boolean;originalStill?:boolean;videoWidth?:number;videoHeight?:number;still4k?:boolean;uhd60?:boolean;motion?:boolean;group?:string;mobile?:boolean;width?:number;height?:number;lossless?:boolean;darkId?:string;pairedDark?:boolean;id:string;label:string;video:boolean;portrait:boolean};
 const builtInResolution:Record<string,[number,number]>={lake:[3840,2160],cloud:[3840,2160]};
 function canonicalMacItem(id:string,items?:MacScene[]){
   if(!items)return undefined;
@@ -262,21 +263,20 @@ function observeDisplay(update:()=>void){
   };
 }
 // Cover must fill both physical axes after cropping.
-function wallpaperVariant(item?:MacScene){
-  if(!item||item.video)return '.jpg';
-  if(!smallTouchScreen())return item.lossless?'.webp':'.jpg';
-  const {width,height}=item;
-  if(!width||!height)return '.jpg';
-  const needed=Math.max(innerWidth/width,innerHeight/height)*devicePixelRatio*Math.max(width,height);
-  if(item.lossless)return needed<=3072?'-3072.webp':'.webp';
-  return item.mobile&&needed<=2048?'-mobile.jpg':'.jpg';
+function wallpaperVariant(item:MacScene|undefined,quality:string){
+  if(!item)return '.jpg';
+  if(quality==='save'&&item.mobile)return '-mobile.jpg';
+  if((quality==='hd'||quality==='save')&&item.lossless)return '-3072.webp';
+  if(quality==='uhd'&&item.still4k)return '-4k.webp';
+  if(item.originalStill)return '-original.webp';
+  return item.lossless?'.webp':'.jpg';
 }
-function useSceneImage(p:Preferences,src:string,video:boolean,items:MacScene[]|undefined,editing:boolean,hold:boolean){
+function useSceneImage(p:Preferences,src:string,video:boolean,items:MacScene[]|undefined,editing:boolean,hold:boolean,quality:string){
   const {resolved}=useAppearance();
   const dark=resolved==='dark';
   const effectiveId=p.scene==='mac'?resolveMacId(p.macId,dark,items):'';
   const item=p.scene==='mac'?items?.find(item=>item.id===effectiveId)||canonicalMacItem(p.macId,items):undefined;
-  const variant=useSyncExternalStore(observeDisplay,()=>wallpaperVariant(item),()=>'.jpg');
+  const variant=wallpaperVariant(item,quality);
   const base=macImage(p.macId,dark,items);
   const candidate=base+variant;
   const [failed,setFailed]=useState('');
@@ -370,7 +370,7 @@ export function useWallpaper(view:WorkbenchView,openingSeed:number,canManage:boo
     ...[...staticScenes,...dynamicScenes].map(({id})=>({...base,scene:id})),
     ...(canManage?[...reference,...(macItems??[]).filter(item=>!item.pairedDark&&!reference.some(ref=>ref.id===item.id))].flatMap(item=>{
       const still={...base,...macPatch(item)};
-      return 'motion' in item&&item.motion?[{...still,macVideo:true}]:[still];
+      return !item.video&&('motion' in item&&item.motion||'originalVideo' in item&&item.originalVideo)?[{...still,macVideo:true}]:[still];
     }):[]),
     ...Array.from(new Set([...colors,base.color]),color=>({...base,scene:'color',color})),
     {...base,scene:'gradient'},
@@ -463,15 +463,17 @@ export function useWallpaper(view:WorkbenchView,openingSeed:number,canManage:boo
   }
   const {resolved}=useAppearance();
   const pendingCycle=!draft&&cyclePending;
-  const shown=useSceneImage(prefs,remote||url,remote?/\.(mp4|webm)$/.test(remote):localVideo,macItems,!!draft,pendingCycle);
+  const shown=useSceneImage(prefs,remote||url,remote?/\.(mp4|webm)$/.test(remote):localVideo,macItems,!!draft,pendingCycle,selectedQuality);
   const playing=!shown.empty&&shown.prefs.scene==='mac'&&shown.prefs.macVideo;
   const effectiveMacId=shown.prefs.scene==='mac'?resolveMacId(shown.prefs.macId,resolved==='dark',macItems):'';
   const activeMacItem=shown.prefs.scene==='mac'?macItems?.find(i=>i.id===effectiveMacId)||canonicalMacItem(shown.prefs.macId,macItems):undefined;
   const upgraded=playing&&!!activeMacItem?.uhd60;
-  const stream=!playing?'':!macItems?'pending':upgraded?selectedQuality:effectiveMacId.startsWith('air-')?'legacy':'';
+  const original=playing&&activeMacItem?.originalVideo&&(!upgraded||selectedQuality==='auto'||selectedQuality==='8k'||
+    selectedQuality==='6k'&&(activeMacItem.videoWidth??activeMacItem.width??0)<7680);
+  const stream=!playing?'':!macItems?'pending':upgraded?selectedQuality:original?'source':effectiveMacId.startsWith('air-')?'legacy':'';
   return {prefs:shown.prefs,open,random,dislike:()=>random(shown.prefs),renamePage,
     background:<>
-      <Wallpaper key={(shown.empty?'pending:':'')+shown.prefs.scene+(shown.prefs.scene==='mac'?(shown.prefs.macVideo?effectiveMacId+':video':shown.prefs.macId):shown.src)+stream} {...shown} macId={effectiveMacId} stream={stream} fail={()=>setError('当前设备无法显示该背景，请换一张壁纸。')}/>
+      <Wallpaper key={(shown.empty?'pending:':'')+shown.prefs.scene+(shown.prefs.scene==='mac'?(shown.prefs.macVideo?effectiveMacId+':video':shown.prefs.macId):shown.src)+stream+(original?':original':'')} {...shown} original={!!original} macId={effectiveMacId} stream={stream} fail={()=>setError('当前设备无法显示该背景，请换一张壁纸。')}/>
       {!draft&&error&&<p className="desk-warning" role="status">{error}</p>}
     </>,
     dialog:draft&&<WorkbenchEditor settings title="工作台设置" titleAction={dirty&&<small className="desk-unsaved" role="status">未保存</small>} done="设置已同步" save={save} close={full?exitPreview:close}>
@@ -747,7 +749,7 @@ function PageOrderGrid({pages,current,backdrop,getPreview,onReorder,onRemove,ren
   </>;
 }
 
-function Wallpaper({prefs,macId,src,video,image,node,fail,stream,empty}:{empty?:boolean;macId?:string;stream:string;node?:HTMLImageElement;prefs:Preferences;image:string;src:string;video:boolean;fail:()=>void}) {
+function Wallpaper({prefs,original,macId,src,video,image,node,fail,stream,empty}:{empty?:boolean;original:boolean;macId?:string;stream:string;node?:HTMLImageElement;prefs:Preferences;image:string;src:string;video:boolean;fail:()=>void}) {
   const ref=useRef<HTMLDivElement>(null), failure=useRef(fail);
   failure.current=fail;
   const id=prefs.scene;
@@ -757,16 +759,34 @@ function Wallpaper({prefs,macId,src,video,image,node,fail,stream,empty}:{empty?:
     if(empty||!stream||stream==='pending')return [];
     const mobile=matchMedia('(pointer: coarse) and (max-width: 1100px), (max-width: 767px), (max-width: 1100px) and (max-height: 540px)').matches;
     if(stream==='legacy')return [mac+(mobile?'-mobile':'')+'.mp4'];
-    return aerialStreams(stream,smallTouchScreen()).map(tag=>mac+'-'+tag+'.mp4');
+    const fallback=stream==='source'?[mac+'.mp4']:aerialStreams(stream,smallTouchScreen()).map(tag=>mac+'-'+tag+'.mp4');
+    return original?[mac+'-original.mp4',...fallback]:fallback;
   });
   const [attempt,setAttempt]=useState(0);
   function videoError(){
     if(stream)setAttempt(attempt+1);
     else failure.current();
   }
-  const hasPortrait=!empty&&(!stream||smallTouchScreen()&&stream==='auto')&&id==='mac'&&prefs.macVideo&&prefs.macPortrait;
+  const hasPortrait=!empty&&(!stream||smallTouchScreen()&&stream==='hd')&&id==='mac'&&prefs.macVideo&&prefs.macPortrait;
   const [portrait,setPortrait]=useState(()=>hasPortrait&&matchMedia('(orientation:portrait)').matches);
   const clip=portrait?(attempt===0?mac+'-portrait.mp4':sources[attempt-1]):sources[attempt];
+  useEffect(()=>{
+    if(!clip||!stream)return;
+    const video=ref.current?.querySelector('video');
+    if(!video)return;
+    let timer:number|undefined;
+    const clear=()=>window.clearTimeout(timer);
+    const watch=()=>{
+      clear();
+      if(!document.hidden&&!video.paused&&video.readyState<3)
+        timer=window.setTimeout(()=>{if(!document.hidden&&!video.paused&&video.readyState<3)setAttempt(attempt+1);},12000);
+    };
+    video.addEventListener('waiting',watch);
+    video.addEventListener('playing',clear);
+    document.addEventListener('visibilitychange',watch);
+    watch();
+    return ()=>{clear();video.removeEventListener('waiting',watch);video.removeEventListener('playing',clear);document.removeEventListener('visibilitychange',watch);};
+  },[clip,stream,attempt]);
   useEffect(()=>{
     if(!hasPortrait)return;
     const media=matchMedia('(orientation:portrait)');
@@ -911,16 +931,18 @@ function WallpaperPicker({list,pending,prefs,change,selectFile,report,canManage,
     change({dislikedWallpapers:prefs.dislikedWallpapers.filter(x=>x!==k)});
   };
   const pictures:MacScene[]=canManage?[...reference,...(items??[]).filter(item=>!item.video&&!item.pairedDark&&!reference.some(ref=>ref.id===item.id))]:[];
-  const clips=items?.filter(item=>(item.video||item.motion)&&!item.pairedDark).map(item=>({...item,video:true}))??[];
+  const clips=items?.filter(item=>(item.video||item.motion||item.originalVideo)&&!item.pairedDark).map(item=>({...item,video:true}))??[];
   const baseChoice=choice(prefs);
   const keyword=query.trim().toLowerCase();
   const matches=(item:{label:string})=>item.label.toLowerCase().includes(keyword);
   const library=tab==='动态'?clips:pictures;
+  const maxWidth=Math.max(0,...library.map(item=>tab==='动态'?item.videoWidth??(item.uhd60?3840:item.width??0):item.width??0));
+  const options=qualities.filter(([id])=>id==='8k'?maxWidth>=7680:id==='6k'?maxWidth>=6000:true);
   const presets=tab==='动态'?dynamicScenes:staticScenes;
   const rawGallery=library.filter(matches);
   const rawBuiltIn=presets.filter(matches);
   const activeMac=prefs.scene==='mac'?canonicalMacItem(prefs.macId,items):undefined;
-  const canPlay=!!activeMac&&!!activeMac.motion&&!activeMac.video;
+  const canPlay=!!activeMac&&!!(activeMac.motion||activeMac.originalVideo)&&!activeMac.video;
   const visibleGallery=rawGallery.filter(item=>!isDisliked({...baseChoice,...macPatch(item)}));
   const hiddenGallery=rawGallery.filter(item=>isDisliked({...baseChoice,...macPatch(item)}));
   const visibleBuiltIn=rawBuiltIn.filter(item=>!isDisliked({...baseChoice,scene:item.id}));
@@ -973,12 +995,11 @@ function WallpaperPicker({list,pending,prefs,change,selectFile,report,canManage,
       </div>
     </div>
     {(tab==='静态'||tab==='动态')&&<div className="desk-wall-bar">
-      {tab==='动态'&&clips.some(item=>item.motion||item.uhd60)&&<div className="desk-video-quality" role="group" aria-label="航拍画质">
-        <span className="desk-quality-label">航拍画质</span>
-        <div className="desk-quality-pills">
-          {videoQualities.map(([val,text])=><button key={val} type="button" aria-pressed={quality===val} onClick={()=>setQuality(val)}>{text}</button>)}
-        </div>
-      </div>}
+      <label className="desk-video-quality"><span className="desk-quality-label">画质</span>
+        <select aria-label="画质" value={options.some(([id])=>id===quality)?quality:'auto'} onChange={e=>setQuality(e.currentTarget.value)}>
+          {options.map(([val,text])=><option key={val} value={val}>{text}</option>)}
+        </select>
+      </label>
       {(query||library.length+presets.length>8)&&<SearchField label="搜索壁纸" placeholder="搜索壁纸" value={query}
         onValueChange={search} autoComplete="off" onKeyDown={e=>{
           if(e.nativeEvent.isComposing)return;
@@ -1088,7 +1109,9 @@ function WallpaperPicker({list,pending,prefs,change,selectFile,report,canManage,
           const patch=macPatch(item);
           const cand={...baseChoice,...patch};
           const fav=isFav(cand),selected=scene==='mac'&&(prefs.macId===item.id||!!item.darkId&&prefs.macId===item.darkId)&&!!prefs.macVideo===!!item.video;
-          const previewId=resolveMacId(item.id,dark,items),res=resolutionText(item);
+          const previewId=resolveMacId(item.id,dark,items);
+          const media=items?.find(i=>i.id===previewId)??item;
+          const res=resolutionText(item.video&&media.videoWidth&&media.videoHeight?{width:media.videoWidth,height:media.videoHeight}:item.video&&media.uhd60?{uhd60:true}:media);
           return <div key={item.id} className="desk-wall-card" data-hidden={wallFilter==='hidden'||undefined}>
             <button type="button" className="desk-wall-select" aria-pressed={selected} onClick={()=>{
               if(wallFilter==='hidden')change({...patch,dislikedWallpapers:prefs.dislikedWallpapers.filter(x=>x!==wallpaperKey(cand,cloud))});
