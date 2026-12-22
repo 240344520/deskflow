@@ -21,7 +21,22 @@ import RangeInput from './RangeInput';
 import {showSiteToast} from './SiteToast';
 
 const macBase='/api/workbench/wallpapers/';
-const qualities=[['auto','最高'],['8k','8K'],['6k','6K'],['uhd','4K'],['hd','高清'],['save','省流']] as const;
+const qualities=[['auto','最高'],['8k','8K'],['6k','6K'],['wide','5.6K'],['uhd','4K'],['hd','高清'],['save','省流']] as const;
+function qualityOptions(items:MacScene[]=[],motion:boolean){
+  const widths=items.filter(i=>!i.pairedDark&&(motion?i.video||i.motion||i.originalVideo:!i.video)).map(item=>motion?item.videoWidth??(item.uhd60?3840:item.width??0):item.width??0);
+  return qualities.filter(([id])=>{
+    if(id==='8k')return widths.some(w=>w>=7680);
+    if(id==='6k')return widths.some(w=>w>=6000&&w<7680);
+    if(id==='wide')return widths.includes(5632);
+    return true;
+  });
+}
+function fitsQuality(quality:string,width:number){
+  if(quality==='uhd')return width<=4096;
+  if(quality==='wide')return width<6000;
+  if(quality==='6k')return width<7680;
+  return quality==='auto'||quality==='8k';
+}
 function readQuality(key:string){
   // The old 4k preference meant the best available stream.
   try{return qualities.find(([id])=>id===localStorage.getItem(key))?.[0]??'auto';}
@@ -267,7 +282,7 @@ function wallpaperVariant(item:MacScene|undefined,quality:string){
   if(!item)return '.jpg';
   if(quality==='save'&&item.mobile)return '-mobile.jpg';
   if((quality==='hd'||quality==='save')&&item.lossless)return '-3072.webp';
-  if(quality==='uhd'&&item.still4k)return '-4k.webp';
+  if(item.still4k&&!fitsQuality(quality,item.width??0))return '-4k.webp';
   if(item.originalStill)return '-original.webp';
   return item.lossless?'.webp':'.jpg';
 }
@@ -463,14 +478,15 @@ export function useWallpaper(view:WorkbenchView,openingSeed:number,canManage:boo
   }
   const {resolved}=useAppearance();
   const pendingCycle=!draft&&cyclePending;
-  const shown=useSceneImage(prefs,remote||url,remote?/\.(mp4|webm)$/.test(remote):localVideo,macItems,!!draft,pendingCycle,selectedQuality);
+  const effectiveQuality=qualityOptions(macItems,!!prefs.macVideo).some(([id])=>id===selectedQuality)?selectedQuality:'auto';
+  const shown=useSceneImage(prefs,remote||url,remote?/\.(mp4|webm)$/.test(remote):localVideo,macItems,!!draft,pendingCycle,effectiveQuality);
   const playing=!shown.empty&&shown.prefs.scene==='mac'&&shown.prefs.macVideo;
   const effectiveMacId=shown.prefs.scene==='mac'?resolveMacId(shown.prefs.macId,resolved==='dark',macItems):'';
   const activeMacItem=shown.prefs.scene==='mac'?macItems?.find(i=>i.id===effectiveMacId)||canonicalMacItem(shown.prefs.macId,macItems):undefined;
   const upgraded=playing&&!!activeMacItem?.uhd60;
-  const original=playing&&activeMacItem?.originalVideo&&(!upgraded||selectedQuality==='auto'||selectedQuality==='8k'||
-    selectedQuality==='6k'&&(activeMacItem.videoWidth??activeMacItem.width??0)<7680);
-  const stream=!playing?'':!macItems?'pending':upgraded?selectedQuality:original?'source':effectiveMacId.startsWith('air-')?'legacy':'';
+  const sourceWidth=activeMacItem?.videoWidth??activeMacItem?.width??0;
+  const original=playing&&activeMacItem?.originalVideo&&(!upgraded||fitsQuality(effectiveQuality,sourceWidth));
+  const stream=!playing?'':!macItems?'pending':upgraded?effectiveQuality:original?'source':activeMacItem?.motion||effectiveMacId.startsWith('air-')?'legacy-'+effectiveQuality:'';
   return {prefs:shown.prefs,open,random,dislike:()=>random(shown.prefs),renamePage,
     background:<>
       <Wallpaper key={(shown.empty?'pending:':'')+shown.prefs.scene+(shown.prefs.scene==='mac'?(shown.prefs.macVideo?effectiveMacId+':video':shown.prefs.macId):shown.src)+stream+(original?':original':'')} {...shown} original={!!original} macId={effectiveMacId} stream={stream} fail={()=>setError('当前设备无法显示该背景，请换一张壁纸。')}/>
@@ -757,8 +773,8 @@ function Wallpaper({prefs,original,macId,src,video,image,node,fail,stream,empty}
   // Keep the stream across rotation. Only a new selection or quality choice remounts it.
   const [sources]=useState(()=>{
     if(empty||!stream||stream==='pending')return [];
-    const mobile=matchMedia('(pointer: coarse) and (max-width: 1100px), (max-width: 767px), (max-width: 1100px) and (max-height: 540px)').matches;
-    if(stream==='legacy')return [mac+(mobile?'-mobile':'')+'.mp4'];
+    if(stream.startsWith('legacy-'))return stream==='legacy-save'||stream==='legacy-hd'?
+      [mac+'-mobile.mp4',mac+'.mp4']:[mac+'.mp4',mac+'-mobile.mp4'];
     const fallback=stream==='source'?[mac+'.mp4']:aerialStreams(stream,smallTouchScreen()).map(tag=>mac+'-'+tag+'.mp4');
     return original?[mac+'-original.mp4',...fallback]:fallback;
   });
@@ -936,8 +952,7 @@ function WallpaperPicker({list,pending,prefs,change,selectFile,report,canManage,
   const keyword=query.trim().toLowerCase();
   const matches=(item:{label:string})=>item.label.toLowerCase().includes(keyword);
   const library=tab==='动态'?clips:pictures;
-  const maxWidth=Math.max(0,...library.map(item=>tab==='动态'?item.videoWidth??(item.uhd60?3840:item.width??0):item.width??0));
-  const options=qualities.filter(([id])=>id==='8k'?maxWidth>=7680:id==='6k'?maxWidth>=6000:true);
+  const options=qualityOptions(items,tab==='动态');
   const presets=tab==='动态'?dynamicScenes:staticScenes;
   const rawGallery=library.filter(matches);
   const rawBuiltIn=presets.filter(matches);
