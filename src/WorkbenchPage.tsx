@@ -560,6 +560,7 @@ function WorkbenchDirectory({openingSeed,view,tools:shared,groups,save,saveGroup
   },[]);
   const [menuGroup, setMenuGroup] = useState<string | null>(null);
   const [groupEdit, setGroupEdit] = useState<{previous: string | null} | null>(null);
+  const [folderEdit,setFolderEdit]=useState<{tool:Tool;group:string}>();
   const [newToolId, setNewToolId] = useState<string | null>(null);
   const availableGroups = [...new Set([...groups.filter(name=>!layout.removedGroups?.includes(name)), ...tools.map(({id, group}) => assignments[id] || group)])];
   const groupNames = [...new Set([...order.filter(name => availableGroups.includes(name)), ...availableGroups])];
@@ -1221,7 +1222,10 @@ function WorkbenchDirectory({openingSeed,view,tools:shared,groups,save,saveGroup
                     e.currentTarget.closest<HTMLElement>('[popover]')?.hidePopover();
                     moveTool(t.id,{group:name});
                   }}><FolderIcon size={16}/>移出文件夹</button>
-                  {t.revision==='bookmark'&&editBookmarkAction(t)}
+                  {t.revision==='bookmark'?editBookmarkAction(t):save&&!t.id.startsWith('builtin-')&&<button type="button" onClick={e=>{
+                    e.currentTarget.closest<HTMLElement>('[popover]')?.hidePopover();
+                    setFolderEdit({tool:t,group:name});
+                  }}><Pencil size={16}/>编辑</button>}
                 </>}>{renderCard(t,true)}</WorkbenchToolActions>} key={tool.id} folder={folder} folders={folders} lookup={toolsById}
                 update={next=>commit({folders:next})} releaseTo={async (itemId,target)=>{
                   if(target.folderId&&foldersById.has(target.folderId)&&target.folderId!==folder.id){
@@ -1265,7 +1269,7 @@ function WorkbenchDirectory({openingSeed,view,tools:shared,groups,save,saveGroup
               const cardPlacement=position
                 ?{gridColumn:Math.min(position.column,Math.max(1,capacity-w+1))+' / span '+Math.min(capacity,w),gridRow:position.row+' / span '+h}
                 :mobileFullSpanIds.has(tool.id)?{gridColumn:'span 2'}:undefined;
-              return <WorkbenchToolActions placement={cardPlacement} extra={<>
+              return <WorkbenchToolActions hdIcons={view.catalog?.integrations?.hdIcons} placement={cardPlacement} extra={<>
                 {!!destinations.length&&<button type="button" className="desk-touch-action" onClick={e=>{
                   e.currentTarget.closest<HTMLElement>('[popover]')?.hidePopover();
                   setMoving(tool);
@@ -1353,7 +1357,13 @@ function WorkbenchDirectory({openingSeed,view,tools:shared,groups,save,saveGroup
     {importOpen&&<Bookmarks view={view} group={current} layout={layout} existing={tools.map(t=>({...t,group:assignments[t.id]||t.group}))}
       preset={nasPreset??undefined} title={nasPreset?'导入 NAS 应用':undefined}
       locate={group=>{importLinks(false);setNasPreset(null);choose(group);}} close={()=>{importLinks(false);setNasPreset(null);}} commit={commit}/>}
-    {newToolId && createTool && <WorkbenchToolEditor groups={groups} defaultGroup={groups.includes(current)?current:groups[0]} close={() => setNewToolId(null)}
+    {folderEdit&&save&&<WorkbenchToolEditor tool={folderEdit.tool} hdIcons={view.catalog?.integrations?.hdIcons}
+      groups={groups} defaultGroup={folderEdit.group} close={()=>setFolderEdit(undefined)} save={async changes=>{
+        const moved=changes.group!==folderEdit.group;
+        await save(folderEdit.tool,moved?changes:{...changes,group:folderEdit.tool.group});
+        if(moved)moveTool(folderEdit.tool.id,{group:changes.group});
+      }}/>}
+    {newToolId && createTool && <WorkbenchToolEditor hdIcons={view.catalog?.integrations?.hdIcons} groups={groups} defaultGroup={groups.includes(current)?current:groups[0]} close={() => setNewToolId(null)}
       save={async changes => {await createTool(newToolId,changes);choose(changes.group);}}/>}
     {wallpaper.dialog}
     {groupEdit && <WorkbenchEditor title={groupEdit.previous === null ? '新增页面' : '编辑分组'}

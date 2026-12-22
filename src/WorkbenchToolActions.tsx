@@ -1,6 +1,7 @@
+import HdIconPicker from './HdIconPicker';
 import {ChoiceField} from './WorkbenchFields';
 import {useEffect, useRef, useState, type ReactNode} from 'react';
-import {ExternalLink,LayoutGrid, Pencil, Trash2, Upload} from 'lucide-react';
+import {ExternalLink,LayoutGrid, Pencil, Trash2, Upload, Images, RotateCcw} from 'lucide-react';
 import DeleteConfirmation from './DeleteConfirmation';
 import SectionIcon from './SectionIcon';
 import WorkbenchEditor, {showWorkbenchMenu,useWorkbenchLongPress} from './WorkbenchEditor';
@@ -136,7 +137,8 @@ export function CardSizes({size,choose,touchOnly=false}:{size?:string;choose:(va
   </div>;
 }
 
-export default function WorkbenchToolActions({tool, groups, currentGroup, save, children,size,resize,placement,extra}: {
+export default function WorkbenchToolActions({hdIcons, tool, groups, currentGroup, save, children,size,resize,placement,extra}: {
+  hdIcons?: boolean;
   placement?: React.CSSProperties;
   extra?: ReactNode;
   tool: WorkbenchTool;
@@ -196,7 +198,7 @@ export default function WorkbenchToolActions({tool, groups, currentGroup, save, 
       {save&&<><button type="button" onClick={() => choose('edit')}><Pencil size={16} aria-hidden="true"/>编辑</button>
       <button className="workbench-menu-danger" type="button" onClick={() => choose('delete')}><Trash2 size={16} aria-hidden="true"/>删除</button></>}
     </div>
-    {save && action === 'edit' && <WorkbenchToolEditor tool={tool} groups={groups} defaultGroup={currentGroup}
+    {save && action === 'edit' && <WorkbenchToolEditor hdIcons={hdIcons} tool={tool} groups={groups} defaultGroup={currentGroup}
       close={() => setAction(null)} save={changes => save(tool, changes)}/>}
     {save&&<DeleteConfirmation item={action === 'delete' ? {id: tool.id, name: tool.title} : null}
       kind="入口" title="删除这个工具入口？" description={`「${tool.title}」将从工作台移除。`}
@@ -214,6 +216,14 @@ export async function readIconFile(file: File): Promise<string> {
   }
   const url = URL.createObjectURL(file);
   try {
+    return await iconPngFromUrl(url);
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+async function iconPngFromUrl(url:string) {
+  try {
     const image = new Image();
     image.src = url;
     await image.decode();
@@ -227,12 +237,11 @@ export async function readIconFile(file: File): Promise<string> {
     return canvas.toDataURL('image/png').split(',')[1];
   } catch {
     throw Error('无法读取这张图片，请选择其他图片。');
-  } finally {
-    URL.revokeObjectURL(url);
   }
 }
 
-export function WorkbenchToolEditor({tool, groups, devices, defaultGroup = tool?.group ?? groups[0], defaultDevice = tool?.device, save, close}: {
+export function WorkbenchToolEditor({hdIcons, tool, groups, devices, defaultGroup = tool?.group ?? groups[0], defaultDevice = tool?.device, save, close}: {
+  hdIcons?: boolean;
   tool?: WorkbenchTool;
   defaultGroup?: string;
   defaultDevice?: WorkbenchTool['device'];
@@ -255,41 +264,24 @@ export function WorkbenchToolEditor({tool, groups, devices, defaultGroup = tool?
   const [iconError, setIconError] = useState('');
   const iconInput = useRef<HTMLInputElement>(null);
   const iconSrc = iconPng === undefined ? tool?.icon : iconPng ? `data:image/png;base64,${iconPng}` : undefined;
+  const [pickerOpen,setPickerOpen]=useState(false);
+  const titleField=useRef<HTMLInputElement>(null);
   async function selectIcon(file?: File) {
     if (!file) return;
     setIconError('');
-    if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type) || file.size > 10 * 1024 * 1024) {
-      setIconError('请选择不超过 10 MB 的 PNG、JPEG 或 WebP 图片。');
-      return;
-    }
     setReadingIcon(true);
-    const url = URL.createObjectURL(file);
-    try {
-      const image = new Image();
-      image.src = url;
-      await image.decode();
-      const {naturalWidth: width, naturalHeight: height} = image;
-      if (!width || !height || width * height > 40_000_000) throw Error('Invalid image size');
-      const scale = Math.min(1, 128 / Math.max(width, height));
-      const canvas = document.createElement('canvas');
-      canvas.width = Math.max(1, Math.round(scale * width));
-      canvas.height = Math.max(1, Math.round(scale * height));
-      canvas.getContext('2d')!.drawImage(image, 0, 0, canvas.width, canvas.height);
-      setIconPng(canvas.toDataURL('image/png').split(',')[1]);
-    } catch {
-      setIconError('无法读取这张图片，请选择其他图片。');
-    } finally {
-      URL.revokeObjectURL(url);
-      setReadingIcon(false);
-    }
+    try { setIconPng(await readIconFile(file)); }
+    catch (error) { setIconError((error as Error).message); }
+    finally { setReadingIcon(false); }
   }
-  return <WorkbenchEditor title={tool ? '编辑工具入口' : '新增工具'} subject={tool?.title} pending={readingIcon}
+  return <><WorkbenchEditor title={tool ? '编辑工具入口' : '新增工具'} subject={tool?.title} pending={readingIcon}
     done={tool ? '入口已更新' : '工具已新增'} close={close} save={fields => {
       const get = (field: keyof WorkbenchChanges) => String(fields.get(field) ?? '').trim();
       const device = get('device') as WorkbenchDevice | '';
       return save({title: get('title'), description: get('description'), group: get('group'), url: get('url'), lanUrl:get('lanUrl')||null, device: device || null, iconPng});
     }}>
-    <label>标题<input name="title" defaultValue={tool?.title} maxLength={80} required/></label>
+    <label>标题<input ref={titleField} name="title" defaultValue={tool?.title} maxLength={80} required/></label>
+    <ChoiceField label="分组" name="group" value={defaultGroup} options={groupOptions.map(name=>[name,name])}/>
     <div className="workbench-editor-icon" role="group" aria-label="工具图标">
       <span>图标</span>
       <div className="workbench-editor-icon-controls">
@@ -297,20 +289,28 @@ export function WorkbenchToolEditor({tool, groups, devices, defaultGroup = tool?
         <input ref={iconInput} type="file" aria-label="工具图标文件" accept="image/png,image/jpeg,image/webp" hidden disabled={readingIcon}
           onChange={event => {void selectIcon(event.currentTarget.files?.[0]);event.currentTarget.value = '';}}/>
         <button type="button" className="btn btn-white" disabled={readingIcon} onClick={() => iconInput.current?.click()}>
-          <Upload size={16} aria-hidden="true"/>{readingIcon ? '正在读取' : iconSrc ? '更换图标' : '上传图标'}
+          <Upload size={16} aria-hidden="true"/><span>{readingIcon ? '正在读取' : iconSrc ? '更换图标' : '上传图标'}</span>
         </button>
+        {hdIcons&&<button type="button" className="btn btn-white" disabled={readingIcon} onClick={()=>setPickerOpen(true)}>
+          <Images size={16} aria-hidden="true"/>图标库
+        </button>}
         {iconSrc && <button type="button" className="text-button" disabled={readingIcon} onClick={() => {
           setIconPng(null);
           setIconError('');
-        }}>使用默认图标</button>}
+        }}><RotateCcw size={16} aria-hidden="true"/><span>使用默认图标</span></button>}
       </div>
       {iconError && <p role="alert">{iconError}</p>}
     </div>
     <label>描述<textarea name="description" defaultValue={tool?.description} maxLength={160} rows={2}/></label>
-    <ChoiceField label="分组" name="group" value={defaultGroup} options={groupOptions.map(name=>[name,name])}/>
     <ChoiceField label="部署设备" name="device" value={defaultDevice??''}
       options={[['','未设置'],...Object.entries(deviceMap)]}/>
     <label>默认地址<input name="url" type="url" defaultValue={tool?.url} maxLength={1500} required/></label>
     <label>内网地址<input name="lanUrl" type="url" defaultValue={tool?.lanUrl??''} maxLength={1500}/></label>
-  </WorkbenchEditor>;
+  </WorkbenchEditor>
+  {pickerOpen&&<HdIconPicker initialQuery={titleField.current?.value} close={()=>setPickerOpen(false)}
+    onPicked={async item=>{
+      const png=await iconPngFromUrl(item.thumb);
+      setIconPng(png);setIconError('');setPickerOpen(false);
+    }}/>}
+  </>;
 }

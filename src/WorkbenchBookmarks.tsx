@@ -1,11 +1,11 @@
 import {useRef,useState} from 'react';
-import {RefreshCw,Upload,Images} from 'lucide-react';
+import {RefreshCw,Upload,Images,RotateCcw} from 'lucide-react';
 import WorkbenchEditor from './WorkbenchEditor';
 import {ChoiceField} from './WorkbenchFields';
 import {folderId} from './WorkbenchFolder';
 import {ToolIcon,readIconFile} from './WorkbenchToolActions';
 import HdIconPicker from './HdIconPicker';
-import {deskId,saveBookmarkIcon,savedBookmarkIconUrl,refreshBookmarkIcons,type Bookmark,type Layout} from './workbenchPreferences';
+import {deskId,pickHdIcon,saveBookmarkIcon,savedBookmarkIconUrl,refreshBookmarkIcons,type Bookmark,type Layout} from './workbenchPreferences';
 import type {WorkbenchView} from './workbenchView';
 
 type Entry={url:string;title:string;folder?:string;icon?:string};
@@ -171,28 +171,24 @@ export function BookmarkEditor({bookmark,groups,currentGroup,fallbackIcon,view,c
   }}>
     <label>标题<input ref={titleField} required maxLength={120} name="bookmarkTitle"
       data-chrome-rename={bookmark.url} defaultValue={bookmark.title}/></label>
-    <div className="workbench-editor-icon bookmark-icon-panel" role="group" aria-label="书签图标">
-      <span className="bookmark-icon-panel-label">图标</span>
-      <div className="bookmark-icon-panel-row">
-        <div className="bookmark-icon-preview">
-          <ToolIcon key={previewSrc} src={previewSrc} title={bookmark.title} bookmarkUrl={bookmark.url}/>
-        </div>
-        <div className="bookmark-icon-actions">
-          <input ref={iconInput} type="file" aria-label="书签图标文件" accept="image/png,image/jpeg,image/webp" hidden disabled={busy}
-            onChange={e=>{void pickIcon(e.currentTarget.files?.[0]);e.currentTarget.value='';}}/>
-          <button type="button" className="btn btn-white" disabled={busy} onClick={()=>iconInput.current?.click()}>
-            <Upload size={16} aria-hidden="true"/>{busy?'处理中…':hasCustomIcon?'更换图标':'上传图标'}
-          </button>
-          <button type="button" className="btn btn-white" disabled={busy} onClick={()=>void refetchIcon()}>
-            <RefreshCw size={15} aria-hidden="true"/>重新抓取
-          </button>
-          {view.catalog?.integrations?.hdIcons&&<button type="button" className="btn btn-white" disabled={busy} onClick={()=>setPickerOpen(true)}>
-            <Images size={15} aria-hidden="true"/>图标库
-          </button>}
-          {hasCustomIcon&&<button type="button" className="text-button" disabled={busy} onClick={()=>{
-            setIconDraft({kind:'clear'});setIconError('');
-          }}>恢复默认</button>}
-        </div>
+    <div className="workbench-editor-icon" role="group" aria-label="书签图标">
+      <span>图标</span>
+      <div className="workbench-editor-icon-controls">
+        <ToolIcon key={previewSrc} src={previewSrc} title={bookmark.title} bookmarkUrl={bookmark.url}/>
+        <input ref={iconInput} type="file" aria-label="书签图标文件" accept="image/png,image/jpeg,image/webp" hidden disabled={busy}
+          onChange={e=>{void pickIcon(e.currentTarget.files?.[0]);e.currentTarget.value='';}}/>
+        <button type="button" className="btn btn-white" disabled={busy} onClick={()=>iconInput.current?.click()}>
+          <Upload size={16} aria-hidden="true"/><span>{busy?'处理中…':hasCustomIcon?'更换图标':'上传图标'}</span>
+        </button>
+        <button type="button" className="btn btn-white" disabled={busy} onClick={()=>void refetchIcon()}>
+          <RefreshCw size={15} aria-hidden="true"/><span>重新抓取</span>
+        </button>
+        {view.catalog?.integrations?.hdIcons&&<button type="button" className="btn btn-white" disabled={busy} onClick={()=>setPickerOpen(true)}>
+          <Images size={16} aria-hidden="true"/>图标库
+        </button>}
+        {hasCustomIcon&&<button type="button" className="text-button" disabled={busy} onClick={()=>{
+          setIconDraft({kind:'clear'});setIconError('');
+        }}><RotateCcw size={16} aria-hidden="true"/><span>恢复默认</span></button>}
       </div>
       {iconError&&<p role="alert">{iconError}</p>}
     </div>
@@ -201,8 +197,10 @@ export function BookmarkEditor({bookmark,groups,currentGroup,fallbackIcon,view,c
     <label>网址<input name="url" type="url" required maxLength={4096} value={urlValue} onChange={e=>setUrlValue(e.target.value)}/></label>
     {document.documentElement.dataset.chromeBookmarkSync==='1'&&<small>只改名称时，同步到 Chrome 中唯一匹配的网址。</small>}
   </WorkbenchEditor>
-  {pickerOpen&&<HdIconPicker view={view} initialQuery={titleField.current?.value?.trim()||bookmark.title}
-    close={()=>setPickerOpen(false)} onPicked={icon=>{
+  {pickerOpen&&<HdIconPicker initialQuery={titleField.current?.value?.trim()||bookmark.title}
+    close={()=>setPickerOpen(false)} onPicked={async item=>{
+      const icon=await pickHdIcon(view,item);
+      if(!icon)throw Error('图标保存失败。');
     setIconDraft({kind:'saved',id:icon});setIconError('');setPickerOpen(false);
   }}/>}
   </>;

@@ -1,14 +1,12 @@
-import type {WorkbenchView} from './workbenchView';
 import {useEffect,useRef,useState} from 'react';
 import {Search,LoaderCircle} from 'lucide-react';
 import WorkbenchEditor from './WorkbenchEditor';
-import {searchHdIcons,pickHdIcon,type HdIconItem} from './workbenchPreferences';
+import {searchHdIcons,type HdIconItem} from './workbenchPreferences';
 
 // HD-Icons 图标库选择器：搜索并选用 NAS 上 HD-Icons 服务的图标。
-export default function HdIconPicker({view,close,onPicked,initialQuery}:{
-  view:WorkbenchView;
+export default function HdIconPicker({close,onPicked,initialQuery}:{
   close:()=>void;
-  onPicked:(icon:string)=>void;
+  onPicked:(item:HdIconItem)=>Promise<void>;
   initialQuery?:string;
 }){
   // 默认用当前项目名称搜索；空标题时回退到通用词。
@@ -48,9 +46,7 @@ export default function HdIconPicker({view,close,onPicked,initialQuery}:{
     if(picking)return;
     setPicking(item.thumb);setError('');
     try{
-      const icon=await pickHdIcon(view,item);
-      if(!icon)throw Error('图标保存失败。');
-      onPicked(icon);
+      await onPicked(item);
     }catch(e){setError((e as Error).message||'选用图标失败。');}
     finally{setPicking('');}
   }
