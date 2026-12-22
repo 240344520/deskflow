@@ -4,6 +4,7 @@ import { lstat, mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { extname, join, resolve } from 'node:path';
 import { createAuth } from './auth.mjs';
+import { integrations, handleDockerApps, handleRefreshIcons, handleHdIconSearch, handleHdIconPick } from './docker-apps.mjs';
 import { loadDeviceRegistry, startDeviceMonitor } from './device-health.mjs';
 import { handleMessages, publishWorkbenchMessage } from './messages.mjs';
 import { handlePreferences, profileFor, startTaskReminders } from './preferences.mjs';
@@ -209,6 +210,27 @@ const server = createServer(async (req, res) => {
         return reply(res, 200, Object.fromEntries(list.map(d => [d.id, d.name])));
       }
 
+      if (path.startsWith('/docker/') || path.startsWith('/hd-icons/')) {
+        const enabled = path.startsWith('/hd-icons/') ? integrations.hdIcons : path === '/docker/apps' ? integrations.docker : integrations.lan;
+        if (!auth.passwordEnabled || !enabled) return reply(res,403,{error:'请先配置访问密码和对应服务。'});
+        if (req.method === 'POST' && !authorized) return reply(res,403,{error:'请刷新后重试。'});
+      }
+      if (path === '/docker/apps' && req.method === 'GET') {
+        return await handleDockerApps(req, res, { reply, dir: profileFor(DATA_DIR, identity).dir });
+      }
+
+      if (path === '/docker/icons' && req.method === 'POST') {
+        return await handleRefreshIcons(req, res, { reply, dir: profileFor(DATA_DIR, identity).dir, readJson: readJsonBody });
+      }
+
+      if (path === '/hd-icons/search' && req.method === 'GET') {
+        return await handleHdIconSearch(req, res, { reply, url });
+      }
+
+      if ((path === '/hd-icons/pick' && req.method === 'POST') || (path === '/hd-icons/preview' && req.method === 'GET')) {
+        return await handleHdIconPick(req, res, { reply, dir: profileFor(DATA_DIR, identity).dir, readJson: readJsonBody });
+      }
+
       const iconMatch = /^\/icons\/([a-z0-9-]{1,80})\.png$/.exec(path);
       if (iconMatch && ['GET', 'HEAD'].includes(req.method)) {
         const { tools } = await readWorkbench(DATA_DIR);
@@ -232,6 +254,7 @@ const server = createServer(async (req, res) => {
         return reply(res, 200, {
           tools: value.tools.map(t => presentTool(t, validDevices)),
           groups,
+          integrations: auth.passwordEnabled ? integrations : {},
           canManage: true,
           token,
           preferencesToken: token,

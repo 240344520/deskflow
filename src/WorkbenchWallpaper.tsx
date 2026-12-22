@@ -8,7 +8,7 @@ import {artPoster} from './workbench-scenes/art';
 import {useEffect,useLayoutEffect,useRef,useState,useSyncExternalStore,type CSSProperties} from 'react';
 import {PagePreviewStage,type PagePreview} from './WorkbenchStart';
 import {useAppearance} from './Appearance';
-import {Palette,Upload,ChevronLeft,ChevronRight,BookMarked,Keyboard,History,Play,Shuffle,Maximize2,Heart,Eye,EyeOff,Trash2,PanelsTopLeft,Image,SlidersHorizontal,Search,Check,RotateCcw,GripVertical,ChevronUp,ChevronDown} from 'lucide-react';
+import {Palette,Upload,ChevronLeft,ChevronRight,BookMarked,Keyboard,History,Play,Shuffle,Maximize2,Heart,Eye,EyeOff,Trash2,PanelsTopLeft,Image,SlidersHorizontal,Search,Check,RotateCcw,GripVertical,ChevronUp,ChevronDown,Server} from 'lucide-react';
 import WorkbenchEditor from './WorkbenchEditor';
 import {colors,colorNames,defaults,dynamicScenes,staticScenes,readPreferences,validMacId,wallpaperFile,type Preferences,type SceneChoice} from './workbench-scenes/preferences';
 import {startScene} from './workbench-scenes/runtime';
@@ -40,7 +40,7 @@ const reference:MacScene[]=[];
 const sections=[
   ['壁纸设置',Image,'外观与壁纸'],['基础设置',SlidersHorizontal,'桌面布局'],['分页排序',PanelsTopLeft,'页面管理'],
   ['搜索引擎',Search,'搜索引擎'],['书签管理',BookMarked,'书签管理'],
-  ['快捷操作',Keyboard,'快捷操作'],
+  ['快捷操作',Keyboard,'快捷操作'],['NAS 应用导入',Server,'应用导入'],
 ] as const;
 const libraries=[['静态',Image],['动态',Play],['颜色',Palette],['自定义',Upload],['收藏',Heart],['最近',History]] as const;
 type Section=typeof sections[number][0];
@@ -288,7 +288,7 @@ function useSceneImage(p:Preferences,src:string,video:boolean,items:MacScene[]|u
   return waiting&&!preview?previous.current:{prefs:p,src,video,image:visible,node,empty:false};
 }
 export function useWallpaper(view:WorkbenchView,openingSeed:number,canManage:boolean,search:ReturnType<typeof useSearchSettings>,group:string,
-  pages:{rename?:(name:string|null)=>void;organize:()=>void;importButton:React.ReactNode;names:string[];layout:Layout;bookmarkCount:(name:string)=>number;ordered:(names:string[],deleteFrom:ReadonlySet<string>)=>Layout;apply:(next:Layout)=>void;preview:(name:string)=>React.ReactNode;pagePreview?:(name:string)=>PagePreview},
+  pages:{rename?:(name:string|null)=>void;organize:()=>void;importButton:React.ReactNode;nasImport?:()=>void;names:string[];layout:Layout;bookmarkCount:(name:string)=>number;ordered:(names:string[],deleteFrom:ReadonlySet<string>)=>Layout;apply:(next:Layout)=>void;preview:(name:string)=>React.ReactNode;pagePreview?:(name:string)=>PagePreview},
   extras?:React.ReactNode){
   const [order,setOrder]=useState<string[]|null>(null);
   const [deleteFrom,setDeleteFrom]=useState(new Set<string>());
@@ -303,7 +303,7 @@ export function useWallpaper(view:WorkbenchView,openingSeed:number,canManage:boo
   const [saved,setSaved]=useState(()=>readPreferences(key,view.catalog?.preferences?.appearance));
   const [draft,setDraft]=useState<Preferences|null>(null);
   const [section,setSection]=useState<Section>(()=>{
-    try{return sections.find(([name])=>name===sessionStorage.getItem(key+':section'))?.[0]??'壁纸设置';}
+    try{return sections.find(([name])=>(name!=='NAS 应用导入'||view.catalog?.integrations?.docker)&&name===sessionStorage.getItem(key+':section'))?.[0]??'壁纸设置';}
     catch{return '壁纸设置';}
   });
   const [index,showIndex]=useState(true);
@@ -456,7 +456,7 @@ export function useWallpaper(view:WorkbenchView,openingSeed:number,canManage:boo
           <button type="button" aria-label="下一张壁纸" onClick={()=>step(1)}><ChevronRight/></button>
         </div>}
         {full&&<button className="desk-return" type="button" autoFocus onClick={exitPreview}>退出预览</button>}
-        <nav className="desk-sections" aria-label="设置分类">{sections.map(([name,Icon,text])=>
+        <nav className="desk-sections" aria-label="设置分类">{sections.map(([name,Icon,text])=>(name!=='NAS 应用导入'||pages.nasImport)&&
           <button key={name} type="button" aria-pressed={name===section} onClick={()=>{
             setSection(name);showIndex(false);
             if(name==='壁纸设置')setWallOpened(true);
@@ -473,6 +473,14 @@ export function useWallpaper(view:WorkbenchView,openingSeed:number,canManage:boo
           {dirty&&<small>请先保存设置，再批量整理。</small>}
         </div>}
         {section==='快捷操作'&&<div className="desk-pane desk-fields"><strong>快捷操作</strong>{extras}</div>}
+        {section==='NAS 应用导入'&&<div className="desk-pane desk-fields">
+          <strong>NAS 应用导入</strong>
+          <p>扫描本机 Docker 中正在运行、且映射到局域网端口的容器，一键导入为工作台卡片。</p>
+          <div className="desk-settings-actions">
+            <button type="button" disabled={dirty||!pages.nasImport} onClick={()=>{close();pages.nasImport?.();}}>扫描并导入 Docker 应用</button>
+          </div>
+          <p className="desk-desktop-only">导入前请先保存设置；可在扫描结果中勾选需要的服务，重复地址会自动跳过。</p>
+        </div>}
         <div className="desk-pane desk-pane-wallpaper" hidden={section!=='壁纸设置'}>
           <div className="desk-scene-tools">
             <button type="button" onClick={e=>showPreview(e.currentTarget)}><Maximize2 size={15}/>全屏预览</button>

@@ -1,12 +1,12 @@
 import {useEffect,useRef,useState,type PointerEvent as DeskPointer} from 'react';
-import {CheckCheck,FolderInput,FolderPlus,Layers,Link2,SquareDashedMousePointer,X} from 'lucide-react';
+import {CheckCheck,FolderInput,FolderPlus,Layers,Link2,SquareDashedMousePointer,Trash2,X} from 'lucide-react';
 import WorkbenchEditor from './WorkbenchEditor';
 import {ChoiceField} from './WorkbenchFields';
 import {folderId} from './WorkbenchFolder';
 import type {Layout} from './workbenchPreferences';
 
 type Entry={id:string;group:string;title:string;url:string;revision?:string};
-type Action='移动到分页'|'移入文件夹'|'新建文件夹'|'检查书签';
+type Action='移动到分页'|'移入文件夹'|'新建文件夹'|'检查书签'|'删除书签';
 
 export function useCardSelection(){
   const [selected,set]=useState<Set<string>>();
@@ -65,18 +65,27 @@ export function useCardSelection(){
   return {selected,set,action,open,area,toggle,start,finish};
 }
 
-export function Organizer({selection,layout,tools,pages,current,commit}:{
+export function Organizer({selection,layout,tools,pages,current,commit,onDelete}:{
   selection:ReturnType<typeof useCardSelection>;layout:Layout;tools:Entry[];pages:string[];current:string;
   commit:(patch:Partial<Layout>)=>Promise<void>;
+  onDelete:(ids:Set<string>)=>Promise<void>;
 }){
   const {selected,set,action,open,finish,area}=selection;
   const [name,rename]=useState('');
   const ids=tools.filter(t=>selected?.has(t.id)).map(t=>t.id);
   const keys=new Set(ids);
   const here=tools.filter(t=>(layout.assignments[t.id]||t.group)===current&&!layout.folders.some(f=>f.items.includes(t.id)));
-  const bookmarks=tools.filter(t=>t.revision==='bookmark'&&(!ids.length||keys.has(t.id)));
+  const allBookmarks=tools.filter(t=>t.revision==='bookmark');
+  const bookmarks=allBookmarks.filter(t=>keys.has(t.id));
+  const toCheck=ids.length?bookmarks:allBookmarks;
   const folders=layout.folders;
   async function apply(fields:FormData){
+    if(action==='删除书签'){
+      if(!bookmarks.length)throw Error('请重新选择要删除的书签');
+      await onDelete(new Set(bookmarks.map(t=>t.id)));
+      finish();
+      return;
+    }
     if(!ids.length)throw Error('请重新选择卡片');
     const value=String(fields.get('destination')||'');
     const create=action==='新建文件夹';
@@ -103,11 +112,12 @@ export function Organizer({selection,layout,tools,pages,current,commit}:{
       <button type="button" disabled={!ids.length} onClick={()=>open('移动到分页')}><Layers size={16}/>移动到分页</button>
       <button type="button" disabled={!ids.length||!folders.length} onClick={()=>open('移入文件夹')}><FolderInput size={16}/>移入文件夹</button>
       <button type="button" disabled={!ids.length} onClick={()=>{rename('');open('新建文件夹');}}><FolderPlus size={16}/>新建文件夹</button>
-      <button type="button" disabled={!bookmarks.length} onClick={()=>open('检查书签')}><Link2 size={16}/>检查书签</button>
+      <button type="button" disabled={!toCheck.length} onClick={()=>open('检查书签')}><Link2 size={16}/>检查书签</button>
+      <button type="button" className="desk-batch-danger" disabled={!bookmarks.length} onClick={()=>open('删除书签')}><Trash2 size={16}/>删除{bookmarks.length?' '+bookmarks.length:''}</button>
       <button type="button" aria-label="退出多选" onClick={finish}><X size={17}/></button>
     </div>}
-    {action&&<WorkbenchEditor title={action} subject={action==='检查书签'?undefined:'已选 '+ids.length+' 项'} done="已整理" browse={action==='检查书签'} close={()=>open(undefined)} save={apply}>
-      {action==='检查书签'?<LinkCheck entries={bookmarks}/>:action==='新建文件夹'?
+    {action&&<WorkbenchEditor title={action} subject={action==='检查书签'||action==='删除书签'?undefined:'已选 '+ids.length+' 项'} done={action==='删除书签'?'已删除书签':'已整理'} browse={action==='检查书签'} danger={action==='删除书签'} confirmLabel={action==='删除书签'?'确认删除':'保存'} close={()=>open(undefined)} save={apply}>
+      {action==='检查书签'?<LinkCheck entries={toCheck}/>:action==='删除书签'?<DeleteBatch entries={bookmarks}/>:action==='新建文件夹'?
         <label>文件夹名称<input maxLength={32} required value={name} onChange={e=>rename(e.target.value)}/></label>:
         <ChoiceField label="目标位置" name="destination" value={action==='移动到分页'?pages.find(p=>p!==current)??current:folders[0]?.id??''}
           options={action==='移动到分页'?pages.map(p=>[p,p]):folders.map(f=>[f.id,f.group+' · '+f.name])}/>}
@@ -116,6 +126,18 @@ export function Organizer({selection,layout,tools,pages,current,commit}:{
 }
 
 export function SelectIcon(){return <SquareDashedMousePointer size={16}/>}
+
+function DeleteBatch({entries}:{entries:Entry[]}){
+  return <div className="desk-delete-batch">
+    <p className="desk-delete-warn">将删除以下 <strong>{entries.length}</strong> 个书签，删除后可在 6 秒内撤销。内置工具、小组件和文件夹不受影响。</p>
+    <ul className="desk-delete-list">
+      {entries.map(t=><li key={t.id}>
+        <span className="desk-delete-name">{t.title||t.id}</span>
+        <small>{URL.canParse(t.url)?new URL(t.url).hostname:t.url}</small>
+      </li>)}
+    </ul>
+  </div>;
+}
 
 function LinkCheck({entries}:{entries:Entry[]}){
   const [results,report]=useState<Record<string,string>>({});

@@ -98,7 +98,7 @@ export function ToolIcon({src,title,bookmarkUrl,onCaptureIcon}: {src?: string;ti
   const fallbackIcon=directFailed&&!chromeBroken?chromeIcon:undefined;
   const cacheKey=fallbackIcon??src;
   const cached=bookmarkUrl&&cacheKey?bookmarkIcons.get(cacheKey):undefined;
-  const faviconStyle=favicon||savedBookmark||src?.includes('tailscale-bookmark');
+  const faviconStyle=favicon||savedBookmark;
   const smallFavicon=!!(fallbackIcon||smallKey===cacheKey);
   if(cached&&loadedKey.current!==cacheKey)return <canvas className="workbench-tool-icon" aria-hidden="true" data-favicon={faviconStyle} data-small-favicon={cached.small||undefined}
     width={cached.image.width} height={cached.image.height} style={{transform:cached.transform}}

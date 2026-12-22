@@ -164,8 +164,8 @@ function checkType(buf, ext) {
     : sig.startsWith('52494646') && buf.toString('ascii', 8, 12) === 'WEBP';
 }
 
-function detectIconExt(buf) {
-  if (!buf || buf.length < 12 || buf.length > 256 * 1024) return null;
+export function detectIconExt(buf, limit = 256 * 1024) {
+  if (!buf || buf.length < 12 || buf.length > limit) return null;
   if (checkType(buf, 'png')) return 'png';
   if (checkType(buf, 'jpg')) return 'jpg';
   if (checkType(buf, 'webp')) return 'webp';
@@ -244,18 +244,18 @@ async function safeFetchBytes(raw, maxBytes, timeoutMs = 3500) {
   return null;
 }
 
-function extractHtmlIcons(html, baseUrl) {
+export function extractHtmlIcons(html, baseUrl, inline = false) {
   const found = [];
   const links = html.match(/<link\b[^>]*>/gi) || [];
   for (const tag of links) {
     const rel = (/\brel\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i.exec(tag) || []).slice(1).find(Boolean) || '';
     if (!/\bicon\b|apple-touch-icon/i.test(rel)) continue;
     const href = (/\bhref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i.exec(tag) || []).slice(1).find(Boolean) || '';
-    if (!href || href.startsWith('data:')) continue;
+    if (!href || (!inline && href.startsWith('data:'))) continue;
     try {
       const full = new URL(href, baseUrl).href;
       const sizes = (/\bsizes\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i.exec(tag) || []).slice(1).find(Boolean) || '';
-      const maxDim = Math.max(0, ...(sizes.match(/\d+/g) || []).map(Number));
+      const maxDim = Math.max(0, ...(sizes.slice(0,256).match(/\d+/g) || []).map(Number));
       const score = (/apple-touch-icon/i.test(rel) ? 300 : /\.svg(\?|$)/i.test(full) ? 250 : /\.png(\?|$)/i.test(full) ? 200 : 100) + Math.min(256, maxDim);
       found.push({ url: full, score });
     } catch {}
@@ -286,7 +286,7 @@ async function fetchSiteIcon(pageUrl) {
   return null;
 }
 
-async function storeBookmarkIcon(dir, buf, ext) {
+export async function storeBookmarkIcon(dir, buf, ext) {
   const iconsDir = join(dir, 'bookmark-icons');
   await mkdir(iconsDir, { recursive: true, mode: 0o700 });
   const name = createHash('sha256').update(buf).digest('hex').slice(0, 32) + '.' + ext;

@@ -9,7 +9,7 @@ import Calendar from './WorkbenchCalendar';
 import {createPortal,flushSync} from 'react-dom';
 import {memo, useEffect, useLayoutEffect, useMemo, useRef, useState} from 'react';
 import SectionIcon from './SectionIcon';
-import {BookMarked,Trash2,Pencil,Plus,Image,Shuffle,ThumbsDown,Settings,FolderPlus,Folder as FolderIcon,Star,Tag,LayoutGrid} from 'lucide-react';
+import {BookMarked,Trash2,Pencil,Plus,Image,Shuffle,ThumbsDown,Settings,FolderPlus,Folder as FolderIcon,Star,Tag,LayoutGrid,RefreshCw} from 'lucide-react';
 import WorkbenchToolActions, {ToolIcon,WorkbenchToolEditor,type WorkbenchChanges, type WorkbenchTool as Tool} from './WorkbenchToolActions';
 import WorkbenchEditor, {showWorkbenchMenu,useWorkbenchLongPress} from './WorkbenchEditor';
 import {externalLinkTarget} from './externalLinks';
@@ -18,7 +18,7 @@ import useWorkbenchDrag, {gridSlots,type WorkbenchDrop} from './useWorkbenchDrag
 import {showSiteToast} from './SiteToast';
 import {TaskEditor} from './WorkbenchTasks';
 import {DeskLauncher,Status,useStudio,WidgetBody,WidgetCard,widgetIcons} from './WorkbenchStudio';
-import {todoRoot,deskId,saveBookmarkIcon,savedBookmarkIconUrl,saveSettings,widgets,type Bookmark,type Widget,type Folder,type Layout} from './workbenchPreferences';
+import {todoRoot,deskId,saveBookmarkIcon,savedBookmarkIconUrl,refreshBookmarkIcons,saveSettings,widgets,type Bookmark,type Widget,type Folder,type Layout} from './workbenchPreferences';
 import {clearBookmarkIconFail,useBookmarkIconSync} from './workbenchBookmarkIcons';
 import {FolderCard,folderId} from './WorkbenchFolder';
 import {useDeskPages} from './workbenchSlide';
@@ -90,11 +90,11 @@ function WorkbenchAccess({view}:{view:WorkbenchView}) {
         return;
       }
       if(!response.ok)throw Error('Workbench unavailable');
-      const {tools,groups,canManage,preferences,devices,openTodoApp,taskService,preferencesToken,preferencesOwner}=await response.json();
+      const {tools,groups,canManage,preferences,devices,integrations,openTodoApp,taskService,preferencesToken,preferencesOwner}=await response.json();
       if(!request.signal.aborted&&view.accountId===preferencesOwner)view.grant={preferencesToken,preferencesOwner,at:Date.now()};
       if(!request.signal.aborted){
         if(view.catalog===initial){
-          view.catalog={tools,groups,canManage,preferences,devices,openTodoApp,taskService};
+          view.catalog={tools,groups,canManage,preferences,devices,integrations,openTodoApp,taskService};
           // On a return visit the cached directory can predate a save on another device.
           if(initial&&JSON.stringify(initial.preferences)!==JSON.stringify(preferences)&&
             !document.querySelector('.workbench-tool-editor[open],.workbench-directory[data-dragging=true],.desk-search:focus-within'))
@@ -312,6 +312,16 @@ function WorkbenchDirectory({openingSeed,view,tools:shared,groups,save,saveGroup
   });
   const selection=useCardSelection();
   const [importOpen,importLinks]=useState(false);
+  const [nasPreset,setNasPreset]=useState<{url:string;title:string;folder?:string;icon?:string}[]|null>(null);
+  async function importNasApps(){
+    try{
+      const res=await fetch('/api/workbench/docker/apps');
+      const data=await res.json();
+      if(!res.ok||!data.apps?.length)throw Error(data.error||'未扫描到带端口映射的容器。');
+      setNasPreset(data.apps.map((a:{url:string;name:string;group?:string})=>({url:a.url,title:a.name,folder:a.group?.slice(0,32)})));
+      importLinks(true);
+    }catch(e){showSiteToast({type:'error',text:(e as Error).message||'扫描 NAS 应用失败。'});}
+  }
   const bookmarks=layout.bookmarks??[];
   const known=new Map<string,string>();
   for(const t of shared)if(t.icon&&URL.canParse(t.url))known.set(new URL(t.url).origin,t.icon);
@@ -376,6 +386,28 @@ function WorkbenchDirectory({openingSeed,view,tools:shared,groups,save,saveGroup
   }
   function persist(patch:Partial<Layout>){
     void commit(patch).catch(()=>showSiteToast({type:'error',text:'布局未同步，请刷新后重试。'}));
+  }
+  const [refreshingIcons,setRefreshingIcons]=useState(false);
+  async function refreshCardIcons(group:string){
+    if(refreshingIcons)return;
+    const list=(layoutRef.current.bookmarks??[]).filter(b=>bookmarkPage(b)===group);
+    if(!list.length){showSiteToast({type:'info',text:'当前没有可刷新的书签卡片。'});return;}
+    setRefreshingIcons(true);
+    try{
+      const map=await refreshBookmarkIcons(view,list.map(b=>b.url));
+      if(!map.size){showSiteToast({type:'info',text:'未找到可刷新的图标（公网图标会自动抓取）。'});return;}
+      let changed=0;
+      const original=new Set(list);
+      const next=(layoutRef.current.bookmarks??[]).map(b=>{
+        if(!original.has(b))return b;
+        const icon=map.get(b.url);
+        if(!icon||icon===b.icon)return b;
+        changed++;return {...b,icon};
+      });
+      if(changed)await commit({bookmarks:next});
+      showSiteToast({type:'success',text:changed?`已刷新 ${changed} 个应用图标。`:'图标已是最新。'});
+    }catch(e){showSiteToast({type:'error',text:(e as Error).message||'刷新图标失败。'});}
+    finally{setRefreshingIcons(false);}
   }
   async function saveDroppedBookmarks(data:ReturnType<typeof dropped>,group:string){
     const urls=[...new Set(data.text.split('\n').filter(Boolean))];
@@ -549,6 +581,17 @@ function WorkbenchDirectory({openingSeed,view,tools:shared,groups,save,saveGroup
       folders:folderList.map(f=>({...f,items:f.items.filter(id=>!ids.has(id))})),
     };
   }
+  async function removeBookmarksBatch(ids:Set<string>){
+    const patch=removeBookmarks(ids);
+    const clean=<T,>(map:Record<string,T>)=>Object.fromEntries(Object.entries(map).filter(([id])=>!ids.has(id)));
+    try{
+      await commit({...patch,positions:clean(layout.positions??{}),sizes:clean(sizes),
+        assignments:clean(assignments),aliases:clean(aliases)});
+    }catch(e){
+      showSiteToast({type:'error',text:'书签未删除，请重试。'});
+      throw e;
+    }
+  }
   async function removeFolder(folder:Folder,withBookmarks:boolean){
     const bookmarkIds=new Set(withBookmarks?bookmarks.filter(b=>folder.items.includes(b.id)).map(b=>b.id):[]);
     const next=folders.filter(f=>f.id!==folder.id);
@@ -653,6 +696,7 @@ function WorkbenchDirectory({openingSeed,view,tools:shared,groups,save,saveGroup
     rename:saveGroup?openGroup:undefined,
     organize:()=>selection.set(new Set()),
     importButton:<button type="button" disabled={!current} onClick={()=>importLinks(true)}><BookMarked size={16}/>导入书签</button>,
+    nasImport:view.catalog?.integrations?.docker?()=>{if(current)void importNasApps()}:undefined,
   },<dl id="desk-shortcuts" className="desk-shortcuts">
       <div className="desk-desktop-only"><dt>搜索工作台</dt><dd><kbd>⌘ / Ctrl</kbd> <kbd>K</kbd></dd></div>
       <div className="desk-desktop-only"><dt>撤销布局</dt><dd><kbd>⌘ / Ctrl</kbd> <kbd>Z</kbd></dd></div>
@@ -809,6 +853,7 @@ function WorkbenchDirectory({openingSeed,view,tools:shared,groups,save,saveGroup
     return <>
         {inMenu&&<button type="button" onClick={()=>{groupMenu.current?.hidePopover();selection.set(new Set());}}><SelectIcon/>批量整理</button>}
         <button type="button" disabled={!current} onClick={()=>{groupMenu.current?.hidePopover();importLinks(true);}}><BookMarked size={16}/>导入书签</button>
+        {inMenu&&view.catalog?.integrations?.lan&&<button type="button" disabled={refreshingIcons} onClick={()=>{groupMenu.current?.hidePopover();void refreshCardIcons(name);}}><RefreshCw size={16} className={refreshingIcons?'desk-spin':undefined}/>刷新图标</button>}
         {createTool&&(inMenu||groups.includes(name))&&<button type="button" disabled={!groups.length} onClick={addTool}><Plus size={16}/>添加标签</button>}
         <button type="button" disabled={!current} onClick={()=>{groupMenu.current?.hidePopover();setAddingFolder(true);}}><FolderPlus size={16}/>新建文件夹</button>
         <button type="button" disabled={!current} onClick={()=>{groupMenu.current?.hidePopover();pick(true);}}><LayoutGrid size={16}/>添加小组件</button>
@@ -1020,7 +1065,7 @@ function WorkbenchDirectory({openingSeed,view,tools:shared,groups,save,saveGroup
       })}</div>
       {studio.connected&&<label className="desk-check"><input type="checkbox" checked={!!studio.desk.digest} onChange={e=>studio.change({digest:e.target.checked})}/>每天 9 点汇总今日与逾期待办</label>}
     </WorkbenchEditor>}
-    <Organizer selection={selection} layout={layout} tools={tools} pages={groupNames} current={current} commit={commit}/>
+    <Organizer selection={selection} layout={layout} tools={tools} pages={groupNames} current={current} commit={commit} onDelete={removeBookmarksBatch}/>
     {!!undoStamp&&!selection.selected&&<button type="button" className="desk-undo" onClick={undo}>撤销</button>}
     <div className="wrap desk-body">
       <div className="desk-head">
@@ -1305,8 +1350,9 @@ function WorkbenchDirectory({openingSeed,view,tools:shared,groups,save,saveGroup
       if(!name)throw Error('请输入文件夹名称。');
       await commit({folders:[...folders,{id:folderId(),name,group:current,items:[]}]});
     }}><label>文件夹名称<input name="folder" maxLength={32} defaultValue="文件夹" required/></label></WorkbenchEditor>}
-    {importOpen&&<Bookmarks group={current} layout={layout} existing={tools.map(t=>({...t,group:assignments[t.id]||t.group}))}
-      locate={group=>{importLinks(false);choose(group);}} close={()=>importLinks(false)} commit={commit}/>}
+    {importOpen&&<Bookmarks view={view} group={current} layout={layout} existing={tools.map(t=>({...t,group:assignments[t.id]||t.group}))}
+      preset={nasPreset??undefined} title={nasPreset?'导入 NAS 应用':undefined}
+      locate={group=>{importLinks(false);setNasPreset(null);choose(group);}} close={()=>{importLinks(false);setNasPreset(null);}} commit={commit}/>}
     {newToolId && createTool && <WorkbenchToolEditor groups={groups} defaultGroup={groups.includes(current)?current:groups[0]} close={() => setNewToolId(null)}
       save={async changes => {await createTool(newToolId,changes);choose(changes.group);}}/>}
     {wallpaper.dialog}
