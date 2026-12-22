@@ -113,7 +113,7 @@ export default function DeviceStatus({active,tools=[],details,setDetails}:{activ
             const value=device[key];
             if(value===undefined)return <td key={key} className="desk-device-empty">
               <span className="desk-device-metric-label" aria-hidden="true">{label}</span>
-              <span className="desk-device-value desk-device-empty-val" aria-label="暂无数据">—</span>
+              <span className="desk-device-value desk-device-empty-val" role="img" aria-label="暂无数据"/>
             </td>;
             const bytes=key==='memory'?device.memoryBytes:key==='disk'?device.diskBytes:undefined;
             const capacity=bytes?capacityLabel(bytes):undefined;
