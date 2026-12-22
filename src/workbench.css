@@ -2031,9 +2031,14 @@ dialog.workbench-tool-editor .desk-field-popup [role=option][aria-selected=true]
 
 .desk-device-table{
  --desk-device-normal:#fff;--desk-device-warning:#ffab43;--desk-device-danger:#ff656b;
- --desk-device-bar:linear-gradient(90deg,rgba(255,255,255,.72),#ffffff);
+ --desk-device-bar:linear-gradient(90deg,rgba(255,255,255,.8),#ffffff);
 }
-.workbench-directory[data-card-light=true] .desk-widget .desk-device-table,
+.workbench-directory[data-card-light=true] .desk-widget .desk-device-table{
+ --desk-device-normal:#fff;--desk-device-warning:#ed780c;--desk-device-danger:#e73448;
+ --desk-device-bar:linear-gradient(90deg,rgba(255,255,255,.86),#ffffff);
+ --desk-device-track-bg:rgba(15,23,42,.15);
+ --desk-device-bar-shadow:0 0.5px 2px rgba(15,23,42,.16);
+}
 :root:not([data-appearance=dark]) .workbench-tool-editor .desk-device-table{
  --desk-device-normal:#455d78;--desk-device-warning:#ed780c;--desk-device-danger:#e73448;
  --desk-device-bar:linear-gradient(90deg,#607893,#455d78);
@@ -2068,21 +2073,32 @@ dialog.workbench-tool-editor .desk-field-popup [role=option][aria-selected=true]
 .desk-device-identity{min-width:0;gap:6px}
 .desk-device-icon{display:grid;place-items:center;flex:none;width:18px;height:20px;opacity:.83}
 .desk-device-icon svg{width:16px;height:16px}
-.desk-device-table [data-unavailable]{opacity:.54}
-.desk-device-table [data-unavailable] .desk-device-icon{opacity:.65}
-.desk-device-table [data-unavailable] .desk-device-name{font-weight:500}
-.desk-device-unavailable{margin-inline-start:3px;font-size:9px;font-weight:500}
-.desk-device-name{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.desk-device-table [data-unavailable] .desk-device-icon{opacity:.48}
+.desk-device-table [data-unavailable] .desk-device-label,
+.desk-device-table [data-unavailable] .desk-device-link{opacity:.6;font-weight:500}
+.desk-device-table [data-unavailable] .desk-device-empty-val{opacity:.48}
+.desk-device-name{position:relative;display:inline-flex;align-items:center;min-width:0;max-width:100%}
+.desk-device-name[data-offline]{padding-right:10px}
+.desk-device-label{display:block;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.desk-device-offline-dot{
+ position:absolute;top:-1px;right:0;width:6px;height:6px;border-radius:50%;
+ background:#ef4444;box-shadow:0 0 0 2px rgba(239,68,68,.24);
+}
+@media(prefers-reduced-motion:no-preference){
+ .desk-device-offline-dot{animation:desk-device-breathe 2.2s ease-in-out infinite}
+}
+@keyframes desk-device-breathe{
+ 0%,100%{opacity:1;box-shadow:0 0 0 1.5px rgba(239,68,68,.26)}
+ 50%{opacity:.42;box-shadow:0 0 0 4px rgba(239,68,68,.06)}
+}
 .desk-device-value{justify-content:space-between;flex-wrap:wrap;gap:0 4px;white-space:nowrap}
 .desk-device-value>span{font-weight:600}
 .desk-device-alert{display:inline-block;border-radius:999px;padding:1px 4px;font-size:9px;line-height:1.45;white-space:nowrap}
-.desk-device-empty{opacity:.82}
+.desk-device-table td.desk-device-empty{vertical-align:middle}
 .desk-device-empty-val{opacity:.55;font-weight:500}
-.desk-device-track-empty{background:color-mix(in srgb,currentColor 14%,transparent)}
-.desk-device-track-empty::before{display:none}
 .desk-device-metric-label{display:none}
-.desk-device-table td[data-tone="warning"]{--desk-device-fill:var(--desk-device-warning);--desk-device-bar:linear-gradient(90deg,#fbbf24,#f97316)}
-.desk-device-table td[data-tone="danger"]{--desk-device-fill:var(--desk-device-danger);--desk-device-bar:linear-gradient(90deg,#fb7185,#ef4444)}
+.desk-device-table td[data-tone="warning"]{--desk-device-fill:var(--desk-device-warning);--desk-device-bar:linear-gradient(90deg,#fbbf24,#f97316);--desk-device-track-bg:color-mix(in srgb,currentColor 21%,transparent);--desk-device-bar-shadow:none}
+.desk-device-table td[data-tone="danger"]{--desk-device-fill:var(--desk-device-danger);--desk-device-bar:linear-gradient(90deg,#fb7185,#ef4444);--desk-device-track-bg:color-mix(in srgb,currentColor 21%,transparent);--desk-device-bar-shadow:none}
 .desk-device-alert{background:color-mix(in srgb,var(--desk-device-fill) 27%,transparent)}
 .desk-device-table .desk-device-capacity{font-size:clamp(9px,2.15cqi,10.5px);line-height:1.25;opacity:.85;white-space:nowrap}
 .desk-device-gauge{height:9px}
@@ -2090,9 +2106,13 @@ dialog.workbench-tool-editor .desk-field-popup [role=option][aria-selected=true]
 .desk-device-track{
  position:relative;flex:1;min-width:0;height:5px;border-radius:999px;
  color:var(--desk-device-fill,var(--desk-device-normal));
- background:color-mix(in srgb,currentColor 21%,transparent)
+ background:var(--desk-device-track-bg,color-mix(in srgb,currentColor 21%,transparent));
 }
-.desk-device-track::before{content:"";display:block;width:var(--usage);height:100%;border-radius:inherit;background:var(--desk-device-bar,currentColor)}
+.desk-device-track::before{
+ content:"";display:block;width:var(--usage);height:100%;border-radius:inherit;
+ background:var(--desk-device-bar,currentColor);
+ box-shadow:var(--desk-device-bar-shadow,none);
+}
 .desk-device-track meter{position:absolute;inset:0;width:100%;height:100%;opacity:0}
 @media(prefers-reduced-motion:no-preference){
  .desk-device-track{transition:color .3s ease}

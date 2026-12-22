@@ -104,14 +104,16 @@ export default function DeviceStatus({active,tools=[],details,setDetails}:{activ
         return <tr key={device.id} data-unavailable={device.cpu===undefined||undefined} title={device.cpu===undefined?'设备离线或暂无法读取数据':undefined}>
           <th scope="row"><span className="desk-device-identity">
             <span className="desk-device-icon" aria-hidden="true"><Icon size={15} strokeWidth={1.75}/></span>
-            <span className="desk-device-name">{entry?<a className="desk-device-link" href={entry.url} target="_blank" rel="noopener noreferrer" title={'打开 '+entry.title}><span>{device.name}</span><ArrowUpRight size={12} aria-hidden="true"/></a>:device.name}{device.cpu===undefined&&<small className="desk-device-unavailable">未读到</small>}</span>
+            <span className="desk-device-name" data-offline={device.cpu===undefined||undefined}>
+              {entry?<a className="desk-device-link" href={entry.url} target="_blank" rel="noopener noreferrer" title={'打开 '+entry.title}><span>{device.name}</span><ArrowUpRight size={12} aria-hidden="true"/></a>:<span className="desk-device-label">{device.name}</span>}
+              {device.cpu===undefined&&<span className="desk-device-offline-dot" role="img" aria-label="未读到" title="未读到"/>}
+            </span>
           </span></th>
           {columns.map(([key,label])=>{
             const value=device[key];
             if(value===undefined)return <td key={key} className="desk-device-empty">
               <span className="desk-device-metric-label" aria-hidden="true">{label}</span>
               <span className="desk-device-value desk-device-empty-val" aria-label="暂无数据">—</span>
-              <span className="desk-device-gauge" aria-hidden="true"><span className="desk-device-track desk-device-track-empty"/></span>
             </td>;
             const bytes=key==='memory'?device.memoryBytes:key==='disk'?device.diskBytes:undefined;
             const capacity=bytes?capacityLabel(bytes):undefined;
