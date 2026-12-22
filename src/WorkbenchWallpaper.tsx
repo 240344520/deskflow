@@ -34,9 +34,38 @@ function aerialStreams(quality:string,mobile:boolean){
   const hevc=document.createElement('video').canPlayType('video/mp4; codecs="hvc1.2.4.L153.B0"');
   return hevc?['4k','4k-avc',...hd]:['4k-avc',...hd];
 }
-const macImage=(id:string,dark:boolean)=>macBase+id+(dark&&id.startsWith('pair-')?'-night':'');
-type MacScene={uhd60?:boolean;motion?:boolean;group?:string;mobile?:boolean;width?:number;height?:number;lossless?:boolean;id:string;label:string;video:boolean;portrait:boolean};
+type MacScene={uhd60?:boolean;motion?:boolean;group?:string;mobile?:boolean;width?:number;height?:number;lossless?:boolean;darkId?:string;pairedDark?:boolean;id:string;label:string;video:boolean;portrait:boolean};
+const builtInResolution:Record<string,[number,number]>={lake:[3840,2160],cloud:[3840,2160]};
+function canonicalMacItem(id:string,items?:MacScene[]){
+  if(!items)return undefined;
+  const direct=items.find(item=>item.id===id);
+  if(direct?.pairedDark)return items.find(item=>item.darkId===id)??direct;
+  return direct;
+}
+function resolveMacId(id:string,dark:boolean,items?:MacScene[]){
+  const item=canonicalMacItem(id,items);
+  if(dark){
+    if(item?.darkId)return item.darkId;
+    if(id.startsWith('pair-'))return id+'-night';
+    return id;
+  }
+  return item&&item.darkId===id?item.id:id;
+}
+const macImage=(id:string,dark:boolean,items?:MacScene[])=>macBase+resolveMacId(id,dark,items);
+function resolutionText(item?:{width?:number;height?:number;uhd60?:boolean}){
+  if(item?.width&&item?.height)return item.width+' × '+item.height;
+  if(item?.uhd60)return '3840 × 2160';
+  return '';
+}
 const reference:MacScene[]=[];
+function sceneResolution(s:SceneChoice,items?:MacScene[]){
+  if(s.scene==='mac'){
+    const hit=reference.find(a=>a.id===s.macId)||canonicalMacItem(s.macId,items);
+    return resolutionText(hit);
+  }
+  const dim=builtInResolution[s.scene];
+  return dim?dim[0]+' × '+dim[1]:'';
+}
 const sections=[
   ['壁纸设置',Image,'外观与壁纸'],['基础设置',SlidersHorizontal,'桌面布局'],['分页排序',PanelsTopLeft,'页面管理'],
   ['搜索引擎',Search,'搜索引擎'],['书签管理',BookMarked,'书签管理'],
@@ -69,7 +98,7 @@ function remember(p:Preferences):Preferences{
 }
 function label(s:SceneChoice,items?:MacScene[]){
   return [...staticScenes,...dynamicScenes].find(a=>a.id===s.scene)?.label??
-    (s.scene==='mac'?reference.find(a=>a.id===s.macId)?.label||items?.find(a=>a.id===s.macId)?.label||'图片壁纸':s.scene==='custom'?'自定义壁纸':s.color);
+    (s.scene==='mac'?reference.find(a=>a.id===s.macId)?.label||canonicalMacItem(s.macId,items)?.label||'图片壁纸':s.scene==='custom'?'自定义壁纸':s.color);
 }
 // A stable shuffle per account and round keeps reloads and other tabs in sync.
 function wallpaperIndex(key:string,slot:number,count:number){
@@ -244,9 +273,11 @@ function wallpaperVariant(item?:MacScene){
 }
 function useSceneImage(p:Preferences,src:string,video:boolean,items:MacScene[]|undefined,editing:boolean,hold:boolean){
   const {resolved}=useAppearance();
-  const item=p.scene==='mac'?items?.find(item=>item.id===p.macId):undefined;
+  const dark=resolved==='dark';
+  const effectiveId=p.scene==='mac'?resolveMacId(p.macId,dark,items):'';
+  const item=p.scene==='mac'?items?.find(item=>item.id===effectiveId)||canonicalMacItem(p.macId,items):undefined;
   const variant=useSyncExternalStore(observeDisplay,()=>wallpaperVariant(item),()=>'.jpg');
-  const base=macImage(p.macId,resolved==='dark');
+  const base=macImage(p.macId,dark,items);
   const candidate=base+variant;
   const [failed,setFailed]=useState('');
   const libraryImage=failed===candidate?base+'.jpg':candidate;
@@ -337,7 +368,7 @@ export function useWallpaper(view:WorkbenchView,openingSeed:number,canManage:boo
   const base=choice(saved);
   const library=[
     ...[...staticScenes,...dynamicScenes].map(({id})=>({...base,scene:id})),
-    ...(canManage?[...reference,...(macItems??[]).filter(item=>!reference.some(ref=>ref.id===item.id))].flatMap(item=>{
+    ...(canManage?[...reference,...(macItems??[]).filter(item=>!item.pairedDark&&!reference.some(ref=>ref.id===item.id))].flatMap(item=>{
       const still={...base,...macPatch(item)};
       return 'motion' in item&&item.motion?[{...still,macVideo:true}]:[still];
     }):[]),
@@ -430,14 +461,17 @@ export function useWallpaper(view:WorkbenchView,openingSeed:number,canManage:boo
     const next={...saved,pages:saved.pages.map(p=>p.name===previous?{...p,name}:p)};
     await saveSettings(view,{appearance:next});setSaved(next);
   }
+  const {resolved}=useAppearance();
   const pendingCycle=!draft&&cyclePending;
   const shown=useSceneImage(prefs,remote||url,remote?/\.(mp4|webm)$/.test(remote):localVideo,macItems,!!draft,pendingCycle);
   const playing=!shown.empty&&shown.prefs.scene==='mac'&&shown.prefs.macVideo;
-  const upgraded=playing&&macItems?.some(i=>i.id===shown.prefs.macId&&i.uhd60);
-  const stream=!playing?'':!macItems?'pending':upgraded?selectedQuality:shown.prefs.macId.startsWith('air-')?'legacy':'';
+  const effectiveMacId=shown.prefs.scene==='mac'?resolveMacId(shown.prefs.macId,resolved==='dark',macItems):'';
+  const activeMacItem=shown.prefs.scene==='mac'?macItems?.find(i=>i.id===effectiveMacId)||canonicalMacItem(shown.prefs.macId,macItems):undefined;
+  const upgraded=playing&&!!activeMacItem?.uhd60;
+  const stream=!playing?'':!macItems?'pending':upgraded?selectedQuality:effectiveMacId.startsWith('air-')?'legacy':'';
   return {prefs:shown.prefs,open,random,dislike:()=>random(shown.prefs),renamePage,
     background:<>
-      <Wallpaper key={(shown.empty?'pending:':'')+shown.prefs.scene+(shown.prefs.scene==='mac'?shown.prefs.macId+(shown.prefs.macVideo?':video':''):shown.src)+stream} {...shown} stream={stream} fail={()=>setError('当前设备无法显示该背景，请换一张壁纸。')}/>
+      <Wallpaper key={(shown.empty?'pending:':'')+shown.prefs.scene+(shown.prefs.scene==='mac'?(shown.prefs.macVideo?effectiveMacId+':video':shown.prefs.macId):shown.src)+stream} {...shown} macId={effectiveMacId} stream={stream} fail={()=>setError('当前设备无法显示该背景，请换一张壁纸。')}/>
       {!draft&&error&&<p className="desk-warning" role="status">{error}</p>}
     </>,
     dialog:draft&&<WorkbenchEditor settings title="工作台设置" titleAction={dirty&&<small className="desk-unsaved" role="status">未保存</small>} done="设置已同步" save={save} close={full?exitPreview:close}>
@@ -528,7 +562,7 @@ export function useWallpaper(view:WorkbenchView,openingSeed:number,canManage:boo
           </div>}
           {dirty&&pages.rename&&<small>保存后可新增或重命名分页</small>}
           <PageOrderGrid rename={pages.rename&&!dirty?name=>{close();pages.rename?.(name);}:undefined} pages={visiblePages} current={group}
-            backdrop={scene==='gradient'?gradient(prefs):scene==='color'?prefs.color:scene==='mac'?`center/cover url(${macImage(prefs.macId,false)}-thumb.jpg)`:scene==='custom'&&(remote||url)?`center/cover url(${remote||url})`:undefined}
+            backdrop={scene==='gradient'?gradient(prefs):scene==='color'?prefs.color:scene==='mac'?`center/cover url(${macImage(prefs.macId,resolved==='dark',macItems)}-thumb.jpg)`:scene==='custom'&&(remote||url)?`center/cover url(${remote||url})`:undefined}
             getPreview={name=>pages.pagePreview?.(name)}
             onReorder={next=>setOrder(next)}
             onRemove={name=>setOrder(visiblePages.filter(n=>n!==name))}/>
@@ -713,11 +747,11 @@ function PageOrderGrid({pages,current,backdrop,getPreview,onReorder,onRemove,ren
   </>;
 }
 
-function Wallpaper({prefs,src,video,image,node,fail,stream,empty}:{empty?:boolean;stream:string;node?:HTMLImageElement;prefs:Preferences;image:string;src:string;video:boolean;fail:()=>void}) {
+function Wallpaper({prefs,macId,src,video,image,node,fail,stream,empty}:{empty?:boolean;macId?:string;stream:string;node?:HTMLImageElement;prefs:Preferences;image:string;src:string;video:boolean;fail:()=>void}) {
   const ref=useRef<HTMLDivElement>(null), failure=useRef(fail);
   failure.current=fail;
   const id=prefs.scene;
-  const mac=macBase+prefs.macId;
+  const mac=macBase+(macId||prefs.macId);
   // Keep the stream across rotation. Only a new selection or quality choice remounts it.
   const [sources]=useState(()=>{
     if(empty||!stream||stream==='pending')return [];
@@ -852,7 +886,8 @@ function WallpaperPicker({list,pending,prefs,change,selectFile,report,canManage,
   const [category,filterCategory]=useState('');
   const [wallFilter,setWallFilter]=useState<'visible'|'hidden'>('visible');
   const {resolved}=useAppearance();
-  const thumb=(id:string)=>macImage(id,resolved==='dark')+'-thumb.jpg';
+  const dark=resolved==='dark';
+  const thumb=(id:string)=>macImage(id,dark,items)+'-thumb.jpg';
   const disliked=new Set(prefs.dislikedWallpapers);
   const isDisliked=(candidate:SceneChoice)=>disliked.has(wallpaperKey(candidate,cloud));
   const isFav=(candidate:SceneChoice)=>prefs.favorites.some(s=>same(s,candidate));
@@ -876,8 +911,8 @@ function WallpaperPicker({list,pending,prefs,change,selectFile,report,canManage,
     const k=wallpaperKey(candidate,cloud);
     change({dislikedWallpapers:prefs.dislikedWallpapers.filter(x=>x!==k)});
   };
-  const pictures:MacScene[]=canManage?[...reference,...(items??[]).filter(item=>!item.video&&!reference.some(ref=>ref.id===item.id))]:[];
-  const clips=items?.filter(item=>item.video||item.motion).map(item=>({...item,video:true}))??[];
+  const pictures:MacScene[]=canManage?[...reference,...(items??[]).filter(item=>!item.video&&!item.pairedDark&&!reference.some(ref=>ref.id===item.id))]:[];
+  const clips=items?.filter(item=>(item.video||item.motion)&&!item.pairedDark).map(item=>({...item,video:true}))??[];
   const baseChoice=choice(prefs);
   const keyword=query.trim().toLowerCase();
   const matches=(item:{label:string})=>item.label.toLowerCase().includes(keyword);
@@ -886,7 +921,8 @@ function WallpaperPicker({list,pending,prefs,change,selectFile,report,canManage,
   const categories=Array.from(new Set(library.map(item=>item.group).filter((g):g is string=>!!g)));
   const rawGallery=library.filter(item=>(!category||item.group===category)&&matches(item));
   const rawBuiltIn=category?[]:presets.filter(matches);
-  const canPlay=prefs.scene==='mac'&&items?.some(item=>item.id===prefs.macId&&item.motion&&!item.video);
+  const activeMac=prefs.scene==='mac'?canonicalMacItem(prefs.macId,items):undefined;
+  const canPlay=!!activeMac&&!!activeMac.motion&&!activeMac.video;
   const visibleGallery=rawGallery.filter(item=>!isDisliked({...baseChoice,...macPatch(item)}));
   const hiddenGallery=rawGallery.filter(item=>isDisliked({...baseChoice,...macPatch(item)}));
   const visibleBuiltIn=rawBuiltIn.filter(item=>!isDisliked({...baseChoice,scene:item.id}));
@@ -962,12 +998,13 @@ function WallpaperPicker({list,pending,prefs,change,selectFile,report,canManage,
     <div className="desk-gallery" key={tab}>
     {tab==='收藏'||tab==='最近'?<div className="desk-options">
       {(tab==='收藏'?prefs.favorites:recentVisible).map((s,i)=>{
-        const fav=isFav(s),selected=same(s,prefs);
+        const fav=isFav(s),selected=same(s,prefs),res=sceneResolution(s,items);
         return <div key={i} className="desk-wall-card">
           <button type="button" className="desk-wall-select" aria-pressed={selected} onClick={()=>change(s)}>
             {s.scene==='mac'?<Thumbnail src={thumb(s.macId)}/>:
              ['color','gradient','custom'].includes(s.scene)?<span className="desk-wall-swatch" style={{background:s.scene==='gradient'?gradient({...prefs,...s}):s.color}}/>:
              <ScenePreview id={s.scene}/>}
+            {res&&<small aria-hidden="true" className="desk-resolution">{res}</small>}
             <span className="desk-wall-name">{label(s,items)}</span><Check size={16}/>
           </button>
           <div className="desk-wall-actions">
@@ -1024,7 +1061,7 @@ function WallpaperPicker({list,pending,prefs,change,selectFile,report,canManage,
       <div className="desk-options">
         {builtIn.map(({label,id})=>{
           const cand={...baseChoice,scene:id};
-          const fav=isFav(cand),selected=scene===id;
+          const fav=isFav(cand),selected=scene===id,dim=tab==='静态'?builtInResolution[id]:undefined;
           return <div key={id} className="desk-wall-card" data-hidden={wallFilter==='hidden'||undefined}>
             <button type="button" className="desk-wall-select" aria-pressed={selected} onClick={()=>{
               if(wallFilter==='hidden')change({scene:id,dislikedWallpapers:prefs.dislikedWallpapers.filter(x=>x!==wallpaperKey(cand,cloud))});
@@ -1032,6 +1069,7 @@ function WallpaperPicker({list,pending,prefs,change,selectFile,report,canManage,
             }}>
               <ScenePreview id={id}/>
               {tab==='动态'&&<MotionPreview id={id}/>}
+              {dim&&<small aria-hidden="true" className="desk-resolution">{dim[0]} × {dim[1]}</small>}
               <span className="desk-wall-name">{tab==='动态'&&<Play aria-hidden size={12} fill="currentColor"/>}{label}</span><Check size={16}/>
             </button>
             <div className="desk-wall-actions">
@@ -1054,15 +1092,16 @@ function WallpaperPicker({list,pending,prefs,change,selectFile,report,canManage,
         {gallery.slice(0,limit).map(item=>{
           const patch=macPatch(item);
           const cand={...baseChoice,...patch};
-          const fav=isFav(cand),selected=scene==='mac'&&prefs.macId===item.id&&!!prefs.macVideo===!!item.video;
+          const fav=isFav(cand),selected=scene==='mac'&&(prefs.macId===item.id||!!item.darkId&&prefs.macId===item.darkId)&&!!prefs.macVideo===!!item.video;
+          const previewId=resolveMacId(item.id,dark,items),res=resolutionText(item);
           return <div key={item.id} className="desk-wall-card" data-hidden={wallFilter==='hidden'||undefined}>
             <button type="button" className="desk-wall-select" aria-pressed={selected} onClick={()=>{
               if(wallFilter==='hidden')change({...patch,dislikedWallpapers:prefs.dislikedWallpapers.filter(x=>x!==wallpaperKey(cand,cloud))});
               else change(patch);
             }}>
               <Thumbnail src={thumb(item.id)}/>
-              {item.video&&item.uhd60&&<MotionPreview id="mac" clip={macBase+item.id+'-720.mp4'}/>}
-              {!item.video&&(item.uhd60||item.width&&item.height)&&<small aria-hidden="true" className="desk-resolution">{item.width&&item.height?item.width+' × '+item.height:'4K'}</small>}
+              {item.video&&item.uhd60&&<MotionPreview id="mac" clip={macBase+previewId+'-720.mp4'}/>}
+              {res&&<small aria-hidden="true" className="desk-resolution">{res}</small>}
               <span className="desk-wall-name">{item.video&&<Play aria-hidden size={12} fill="currentColor"/>}{item.label}</span><Check size={16}/>
             </button>
             <div className="desk-wall-actions">
