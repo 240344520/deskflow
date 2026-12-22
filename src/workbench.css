@@ -846,7 +846,7 @@ body:has(.desk-pages[data-choosing=true],.workbench-directory[data-selecting]) :
  .desk-options{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 8px}
  .desk-picker .desk-options button{font-size:12px}
 }
-@media(max-height:540px){.desk-gallery{overflow:visible}.desk-sample{display:none}}
+@media(max-height:540px){.desk-gallery{overflow:visible}}
 @media(prefers-reduced-motion:reduce){.workbench-directory .workbench-grid .workbench-card{transition:none!important}}
 
 /* Browsing uses a landscape reading surface. Forms and dedicated layouts keep their own geometry. */
@@ -2493,8 +2493,6 @@ dialog.workbench-tool-editor .desk-field-popup [role=option][aria-selected=true]
 .desk-dialog .desk-picker .desk-option button:disabled{color:var(--muted);opacity:.4}
 .desk-dialog .desk-sample{grid-template-columns:24% minmax(0,1fr);padding:8px;gap:14px}
 .desk-dialog .desk-sample>div:first-child{height:68px}
-.desk-sample summary{cursor:pointer;font-weight:550;padding-block:10px}
-.desk-sample summary small{font-size:12px;float:right;color:var(--muted);font-weight:400}
 .desk-wall-name svg{vertical-align:middle;margin-right:4px}
 .desk-picker .desk-order-card-foot strong button{display:block;overflow:hidden;text-overflow:ellipsis;max-width:100%;white-space:nowrap}
 .desk-picker .desk-order-card-foot strong button:hover,.desk-picker .desk-order-help button{color:var(--blue)}
@@ -2513,10 +2511,8 @@ dialog.workbench-tool-editor .desk-field-popup [role=option][aria-selected=true]
   .desk-dialog .desk-picker .desk-option,.desk-dialog .desk-picker .desk-sample .desk-option{grid-template-columns:4.5em minmax(0,1fr) 38px 38px;gap:4px}
   .desk-dialog .desk-picker .desk-option button{width:38px;height:44px}
   .desk-dialog .desk-sample{gap:8px;grid-template-columns:22% minmax(0,1fr)}
-  .desk-dialog .desk-sample>div:first-child{height:44px}
-  .desk-dialog .desk-sample:has(details[open]){display:block}
-  .desk-dialog .desk-sample:has(details[open])>div:first-child{height:100px}
-  .desk-dialog .desk-sample summary small{display:inline-block;float:none;margin-left:6px}
+  .desk-dialog .desk-picker .desk-sample .desk-option{grid-template-columns:3.2em minmax(0,1fr) 38px 38px}
+  .desk-dialog .desk-sample>div:first-child{height:76px}
   .desk-picker .desk-order-grid{gap:10px;grid-template-columns:minmax(0,1fr)}
   .desk-picker .desk-order-card .desk-overview-stage{height:92px}
   .desk-picker .desk-order-card-foot{gap:5px;padding:4px 8px}
@@ -2531,8 +2527,8 @@ dialog.workbench-tool-editor .desk-field-popup [role=option][aria-selected=true]
   @keyframes desk-settings-return{from{opacity:.82;translate:-14px 0}}
 }
 
-.workbench-tool-editor .desk-picker .desk-sample details,.workbench-tool-editor details:is(.desk-more-task,.desk-more-engine),.workbench-tool-editor .desk-receipt details{margin:0;padding:0;min-height:0;border:0;background:transparent;box-shadow:none}
-.workbench-tool-editor details.desk-more-task summary,.workbench-tool-editor .desk-sample details summary{min-height:40px;margin:0;padding-block:0;line-height:40px}
+.workbench-tool-editor details:is(.desk-more-task,.desk-more-engine),.workbench-tool-editor .desk-receipt details{margin:0;padding:0;min-height:0;border:0;background:transparent;box-shadow:none}
+.workbench-tool-editor details.desk-more-task summary{min-height:40px;margin:0;padding-block:0;line-height:40px}
 .desk-clock span:nth-child(n+6){opacity:.74;font-size:.72em;align-self:baseline}
 .desk-settings svg{transition:rotate .18s ease}
 .desk-settings:is(:hover,:focus-visible) svg{rotate:32deg}
@@ -2584,13 +2580,12 @@ dialog.workbench-tool-editor .desk-field-popup [role=option][aria-selected=true]
 
 .desk-picker button.desk-wall-toggle{display:flex;align-items:center;justify-content:center;color:var(--blue);font-size:14px;gap:6px;min-height:40px}
 .desk-picker .desk-wall-bar{flex-wrap:wrap}
-.desk-picker .desk-wall-bar .desk-compact-choice{min-height:36px;white-space:nowrap;gap:4px;padding-inline:9px}
 
 @media(max-width:700px){
   .desk-agenda .desk-day-head span{display:none}
   .desk-agenda .desk-week button[aria-current=date] b{text-decoration:underline;text-underline-offset:4px}
   .desk-agenda .desk-day-row time{font-size:14px}
-  .desk-picker .desk-scene-tools>button,.desk-picker .desk-wall-bar button.desk-compact-choice{min-height:44px}
+  .desk-picker .desk-scene-tools>button{min-height:44px}
 }
 .desk-dialog .desk-picker .desk-order-help button{min-height:44px}
 @media(prefers-reduced-motion:reduce){

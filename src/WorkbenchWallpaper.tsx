@@ -883,7 +883,6 @@ function WallpaperPicker({list,pending,prefs,change,selectFile,report,canManage,
   const [tab,setTab]=useState(()=>['color','gradient'].includes(prefs.scene)?'颜色':prefs.scene==='custom'?'自定义':
     (prefs.scene==='mac'?prefs.macVideo:dynamicScenes.some(s=>s.id===prefs.scene))?'动态':'静态');
   const [query,search]=useState('');
-  const [category,filterCategory]=useState('');
   const [wallFilter,setWallFilter]=useState<'visible'|'hidden'>('visible');
   const {resolved}=useAppearance();
   const dark=resolved==='dark';
@@ -918,9 +917,8 @@ function WallpaperPicker({list,pending,prefs,change,selectFile,report,canManage,
   const matches=(item:{label:string})=>item.label.toLowerCase().includes(keyword);
   const library=tab==='动态'?clips:pictures;
   const presets=tab==='动态'?dynamicScenes:staticScenes;
-  const categories=Array.from(new Set(library.map(item=>item.group).filter((g):g is string=>!!g)));
-  const rawGallery=library.filter(item=>(!category||item.group===category)&&matches(item));
-  const rawBuiltIn=category?[]:presets.filter(matches);
+  const rawGallery=library.filter(matches);
+  const rawBuiltIn=presets.filter(matches);
   const activeMac=prefs.scene==='mac'?canonicalMacItem(prefs.macId,items):undefined;
   const canPlay=!!activeMac&&!!activeMac.motion&&!activeMac.video;
   const visibleGallery=rawGallery.filter(item=>!isDisliked({...baseChoice,...macPatch(item)}));
@@ -931,7 +929,7 @@ function WallpaperPicker({list,pending,prefs,change,selectFile,report,canManage,
   const builtIn=wallFilter==='hidden'?hiddenBuiltIn:visibleBuiltIn;
   const [limit,setLimit]=useState(18);
   const more=useRef<HTMLDivElement>(null);
-  useEffect(()=>setLimit(18),[tab,keyword,category,wallFilter]);
+  useEffect(()=>setLimit(18),[tab,keyword,wallFilter]);
   useEffect(()=>{
     const end=more.current;
     if(!end)return;
@@ -958,8 +956,7 @@ function WallpaperPicker({list,pending,prefs,change,selectFile,report,canManage,
   return <>
     <div className="desk-sample">
       <div className={'xh-canvas-scene-preview--'+scene} style={{background,filter:'brightness('+prefs.brightness+'%) blur('+prefs.blur/5+'px)'}}>{scene.startsWith('art-')&&<ScenePreview id={scene}/>}</div>
-      <details><summary>画面调整 <small>亮度 {prefs.brightness}% · 模糊 {prefs.blur}px</small></summary>
-        <Sliders {...{prefs,change}} options={imageOptions}/></details>
+      <div role="group" aria-label="画面调整"><Sliders {...{prefs,change}} options={imageOptions}/></div>
     </div>
     {canPlay&&<button type="button" className="desk-wall-toggle" onClick={()=>change({macVideo:!prefs.macVideo})}>
       {prefs.macVideo?<Image size={16}/>:<Play size={16}/>}{prefs.macVideo?'切换为静态':'播放航拍'}</button>}
@@ -971,7 +968,7 @@ function WallpaperPicker({list,pending,prefs,change,selectFile,report,canManage,
              const library=event.currentTarget.closest('.desk-wall-library')!,pane=library.parentElement!;
              const offset=library.getBoundingClientRect().top-pane.getBoundingClientRect().top;
              if(name!==tab&&offset<0)pane.scrollTop+=offset;
-             setTab(name);setWallFilter('visible');filterCategory('');search('');
+             setTab(name);setWallFilter('visible');search('');
            }}><Icon size={16} aria-hidden="true"/>{name}</button>)}
       </div>
     </div>
@@ -988,8 +985,6 @@ function WallpaperPicker({list,pending,prefs,change,selectFile,report,canManage,
           if(e.key==='Enter')e.preventDefault();
           if(e.key==='Escape'&&query){e.preventDefault();e.stopPropagation();search('');}
         }}/>}
-      {categories.length>1&&<ChoiceField compact label="壁纸分类" value={category} onChange={filterCategory}
-        options={[['','分类'],...categories.map(name=>[name,name] as const)]}/>}
       <div className="desk-wall-filter" role="group" aria-label="壁纸筛选">
         <button type="button" aria-pressed={wallFilter==='visible'} onClick={()=>setWallFilter('visible')}>全部 <span>{visibleCount}</span></button>
         <button type="button" aria-pressed={wallFilter==='hidden'} onClick={()=>setWallFilter('hidden')}>隐藏 <span>{hiddenCount}</span></button>
