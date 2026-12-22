@@ -956,8 +956,6 @@ function WallpaperPicker({list,pending,prefs,change,selectFile,report,canManage,
   const presets=tab==='动态'?dynamicScenes:staticScenes;
   const rawGallery=library.filter(matches);
   const rawBuiltIn=presets.filter(matches);
-  const activeMac=prefs.scene==='mac'?canonicalMacItem(prefs.macId,items):undefined;
-  const canPlay=!!activeMac&&!!(activeMac.motion||activeMac.originalVideo)&&!activeMac.video;
   const visibleGallery=rawGallery.filter(item=>!isDisliked({...baseChoice,...macPatch(item)}));
   const hiddenGallery=rawGallery.filter(item=>isDisliked({...baseChoice,...macPatch(item)}));
   const visibleBuiltIn=rawBuiltIn.filter(item=>!isDisliked({...baseChoice,scene:item.id}));
@@ -995,8 +993,6 @@ function WallpaperPicker({list,pending,prefs,change,selectFile,report,canManage,
       <div className={'xh-canvas-scene-preview--'+scene} style={{background,filter:'brightness('+prefs.brightness+'%) blur('+prefs.blur/5+'px)'}}>{scene.startsWith('art-')&&<ScenePreview id={scene}/>}</div>
       <div role="group" aria-label="画面调整"><Sliders {...{prefs,change}} options={imageOptions}/></div>
     </div>
-    {canPlay&&<button type="button" className="desk-wall-toggle" onClick={()=>change({macVideo:!prefs.macVideo})}>
-      {prefs.macVideo?<Image size={16}/>:<Play size={16}/>}{prefs.macVideo?'切换为静态':'播放航拍'}</button>}
     <div className="desk-wall-library">
     <div className="desk-wall-sticky">
       <div className="desk-libraries" role="group" aria-label="壁纸类型">
@@ -1010,11 +1006,7 @@ function WallpaperPicker({list,pending,prefs,change,selectFile,report,canManage,
       </div>
     </div>
     {(tab==='静态'||tab==='动态')&&<div className="desk-wall-bar">
-      <label className="desk-video-quality"><span className="desk-quality-label">画质</span>
-        <select aria-label="画质" value={options.some(([id])=>id===quality)?quality:'auto'} onChange={e=>setQuality(e.currentTarget.value)}>
-          {options.map(([val,text])=><option key={val} value={val}>{text}</option>)}
-        </select>
-      </label>
+      <ChoiceField compact label="画质" value={quality} options={options} onChange={setQuality}/>
       {(query||library.length+presets.length>8)&&<SearchField label="搜索壁纸" placeholder="搜索壁纸" value={query}
         onValueChange={search} autoComplete="off" onKeyDown={e=>{
           if(e.nativeEvent.isComposing)return;
