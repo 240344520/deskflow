@@ -399,7 +399,7 @@ function WorkbenchDirectory({openingSeed,view,tools:shared,groups,save,saveGroup
       let changed=0;
       const original=new Set(list);
       const next=(layoutRef.current.bookmarks??[]).map(b=>{
-        if(!original.has(b))return b;
+        if(!original.has(b)||b.icon)return b;
         const icon=map.get(b.url);
         if(!icon||icon===b.icon)return b;
         changed++;return {...b,icon};

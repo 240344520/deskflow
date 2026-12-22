@@ -112,7 +112,7 @@ export function useBookmarkIconSync({view,bookmarks,layoutRef,setLayout,resolveF
     let changed=false;
     const nextBookmarks=currentList.map(b=>{
       const icon=updates.get(b.id);
-      if(!icon||b.icon===icon)return b;
+      if(!icon||b.icon)return b;
       changed=true;
       return {...b,icon};
     });
