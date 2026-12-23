@@ -1031,12 +1031,12 @@ function WorkbenchDirectory({openingSeed,view,tools:shared,groups,save,saveGroup
       <Calendar studio={studio} active/>
     </div></div></WorkbenchEditor>}
     {studio.desk.tasks?.filter(t=>t.id===studio.selected).map(task=><TaskEditor view={view} refresh={studio.refreshTasks} key={task.id} draft={{...task,task}} connected={studio.connected}
-      close={()=>studio.inspect(undefined)} save={async({task:_,...patch})=>studio.saveTasks(studio.desk.tasks!.map(t=>t.id===task.id?{...t,...patch}:t),task.id)}/>)}
-    {capture&&<TaskEditor view={view} draft={{text:capture,preferToday:true}} connected={studio.connected}
-      close={()=>startCapture('')} save={async({task:_,preferToday:__,...value})=>{
+      close={()=>studio.inspect(undefined)} save={async({task:_,newId:__,...patch})=>studio.saveTasks(studio.desk.tasks!.map(t=>t.id===task.id?{...t,...patch}:t),task.id)}/>)}
+    {capture&&<TaskEditor view={view} draft={{text:capture}} connected={studio.connected}
+      close={()=>startCapture('')} save={async({task:_,newId,...value})=>{
         const existing=studio.desk.tasks??[];
         if(existing.filter(t=>!studio.connected||!t.done).length>=300)throw Error('待办已满，请先清理');
-        const id=deskId();
+        const id=newId??deskId();
         return studio.saveTasks([{...value,id,done:false},...existing],id);
       }}/>}
     {launcher!==null&&<DeskLauncher create={text=>{launch(null);startCapture(text);}} initial={launcher} studio={studio} current={current} names={groupNames} close={()=>launch(null)}

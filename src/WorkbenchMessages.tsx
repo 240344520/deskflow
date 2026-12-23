@@ -657,7 +657,7 @@ function appendMessages(items:Message[],page:Message[],byGroup=false){
   return [...items,...page.filter(item=>!existing.has(key(item)))];
 }
 
-function AttachmentIcon({name}: {name: string}) {
+export function AttachmentIcon({name}: {name: string}) {
   const ext = /\.([a-z0-9]{1,4}|markdown)$/i.exec(name)?.[1].toUpperCase().replace('MARKDOWN','MD');
   return <span className="df-file-icon" data-ext={ext} data-long={ext?.length===4||undefined} aria-hidden="true">
     <File size={38} fill="currentColor" strokeWidth={1} />

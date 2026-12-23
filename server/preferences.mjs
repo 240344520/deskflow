@@ -85,6 +85,7 @@ const validTask = named({
   doing: boolean,
   paused: boolean,
   habit: boolean,
+  memo: v => typeof v === 'boolean',
   priority: range(1, 4),
   recurrence: v => typeof v === 'string' && v.length <= 200,
   date: v => typeof v === 'string' && /^\d{4}-\d\d-\d\d$/.test(v),

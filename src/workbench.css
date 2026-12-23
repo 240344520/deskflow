@@ -1883,9 +1883,9 @@ html:has(.workbench-directory),body:has(.workbench-directory){overscroll-behavio
 }
 
 .page-media-editor.workbench-tool-editor:has(.desk-task-form):not([data-viewport-fitted]){
-  width:min(656px,calc(100vw - 48px));max-width:100%;max-height:min(640px,calc(100dvh - 56px));
+  width:min(980px,calc(100vw - 48px));max-width:100%;max-height:calc(100dvh - 56px);
 }
-.desk-task-form{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+.desk-task-form{display:grid;grid-template-columns:minmax(322px,2fr) minmax(0,3fr);gap:24px}
 .desk-task-form .desk-task-edit{align-content:start}
 .workbench-tool-editor:has(.desk-task-form) .page-media-editor-body{padding-block:10px 16px}
 .workbench-tool-editor:has(.desk-task-form) .page-media-editor-header{padding:12px 22px 0}
@@ -1924,7 +1924,7 @@ html:has(.workbench-directory),body:has(.workbench-directory){overscroll-behavio
 .desk-title-field:has(button) input{padding-right:40px}
 .desk-title-field button{position:absolute;right:5px;bottom:5px;height:34px;display:grid;place-items:center}
 .desk-task-form .desk-task-description{min-width:0;grid-template-rows:auto 1fr}
-.desk-task-form .desk-task-description textarea{field-sizing:content;min-height:74px;max-height:18dvh;line-height:1.55;resize:vertical}
+.desk-task-form .desk-task-description textarea{min-height:188px;height:100%;line-height:1.7;resize:none}
 @media(max-width:740px){
   .desk-task-form{grid-template-columns:minmax(0,1fr);gap:16px}
   .desk-task-form :is(input,textarea,select){font-size:16px}
@@ -1954,7 +1954,6 @@ html:has(.workbench-directory),body:has(.workbench-directory){overscroll-behavio
  .workbench-tool-editor.desk-dialog .page-media-editor-footer{padding-block:16px 20px}
  .desk-picker .desk-sections button{min-height:44px}
  .desk-scene-tools button:first-child{margin-right:auto}
- .page-media-editor.workbench-tool-editor:has(.desk-task-form[data-simple]):not([data-viewport-fitted]){width:min(552px,calc(100vw - 44px))}
 }
 @media(max-width:480px){
  .desk-dialog .desk-picker .desk-sections button{font-size:12px;white-space:nowrap}
@@ -2361,9 +2360,6 @@ dialog.workbench-tool-editor .desk-field-popup [role=option][aria-selected=true]
   .page-media-editor.workbench-tool-editor:has(.desk-task-form):not([data-viewport-fitted]){
     border-radius:20px;
   }
-  .page-media-editor.workbench-tool-editor:has(.desk-task-form[data-simple]):not([data-viewport-fitted]){
-    width:min(552px,calc(100vw - 48px));
-  }
   .workbench-tool-editor:has(.desk-task-form) .page-media-editor-header{padding:14px 22px 0}
   .workbench-tool-editor:has(.desk-task-form) .page-media-editor-body{padding-block:10px 14px}
   .workbench-tool-editor:has(.desk-task-form) .page-media-editor-footer{padding-bottom:16px}
@@ -2412,8 +2408,8 @@ dialog.workbench-tool-editor .desk-field-popup [role=option][aria-selected=true]
 .desk-reschedule{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .desk-reschedule :is(p,ul,button:last-child){grid-column:1/-1}
 .desk-reschedule ul{list-style:none;max-height:32dvh;overflow:auto;padding:0;margin:0 0 10px}
-.desk-more-task summary,.desk-more-engine summary{cursor:pointer;font-weight:550;font-size:14px;line-height:2.3;color:var(--blue)}
-.desk-more-task[open] summary,.desk-more-engine[open] summary{margin-bottom:7px}
+.desk-more-engine summary{cursor:pointer;font-weight:550;font-size:14px;line-height:2.3;color:var(--blue)}
+.desk-more-engine[open] summary{margin-bottom:7px}
 .desk-more-engine{margin-top:12px}
 /* Search results and activity */
 .desk-launch .desk-scope{display:flex;align-items:center;flex-wrap:wrap;gap:4px}
@@ -2446,7 +2442,7 @@ dialog.workbench-tool-editor .desk-field-popup [role=option][aria-selected=true]
   [data-yield=right]{translate:6px 0}
   [data-yield=left]{translate:-6px 0}
   .workbench-directory .workbench-card[data-merge=true]{scale:1.04;outline:2px solid #85eaff}
-  .desk-batch,.desk-live[data-on],.desk-pages[data-choosing=true] .desk-overview-stage,.desk-more-task[open] .desk-task-select,.desk-more-engine[open] .desk-engine-url{animation:desk-reveal .23s cubic-bezier(.15,.8,.3,1)}
+  .desk-batch,.desk-live[data-on],.desk-pages[data-choosing=true] .desk-overview-stage,.desk-more-engine[open] .desk-engine-url{animation:desk-reveal .23s cubic-bezier(.15,.8,.3,1)}
   .desk-batch button,.desk-reschedule button,.desk-launch .desk-scope button,.desk-angle b{transition:background .16s,scale .14s,transform .2s}
   :is(.desk-batch,.desk-reschedule,.desk-scope) button:active:enabled{scale:.95}
   .workbench-message-bell:has(.workbench-message-dot)>svg{transform-origin:50% 12%;animation:desk-ring .52s ease-out}
@@ -2508,7 +2504,7 @@ dialog.workbench-tool-editor .desk-field-popup [role=option][aria-selected=true]
   .desk-lanes:has([data-held]){scroll-snap-type:none}
   .desk-lane-tabs{display:flex;gap:2px;padding-block:0 8px}
   .desk-lane-tabs button{flex:1;min-height:44px;justify-content:center;font-size:13px;border-radius:11px;white-space:nowrap;padding:0;gap:4px}
-  .desk-task-list>.desk-task-postpone,.desk-task-list>.desk-task-undo,.desk-more-task summary,.desk-task-edit>div:not([class]) button{min-height:44px}
+  .desk-task-list>.desk-task-postpone,.desk-task-list>.desk-task-undo,.desk-task-edit>div:not([class]) button{min-height:44px}
 }
 @media(prefers-reduced-motion:no-preference){
   .desk-task-list input:checked+.desk-task-detail>span{background:linear-gradient(currentColor,currentColor) no-repeat left center/0 1px;animation:desk-strike .14s ease-out}
@@ -2558,8 +2554,7 @@ dialog.workbench-tool-editor .desk-field-popup [role=option][aria-selected=true]
   @keyframes desk-settings-return{from{opacity:.82;translate:-14px 0}}
 }
 
-.workbench-tool-editor details:is(.desk-more-task,.desk-more-engine),.workbench-tool-editor .desk-receipt details{margin:0;padding:0;min-height:0;border:0;background:transparent;box-shadow:none}
-.workbench-tool-editor details.desk-more-task summary{min-height:40px;margin:0;padding-block:0;line-height:40px}
+.workbench-tool-editor details.desk-more-engine,.workbench-tool-editor .desk-receipt details{margin:0;padding:0;min-height:0;border:0;background:transparent;box-shadow:none}
 .desk-clock span:nth-child(n+6){opacity:.74;font-size:.72em;align-self:baseline}
 .desk-settings svg{transition:rotate .18s ease}
 .desk-settings:is(:hover,:focus-visible) svg{rotate:32deg}
@@ -2725,19 +2720,67 @@ details:not([open])>summary.desk-action span:last-child{display:none}
 .hd-picker-busy{position:absolute;top:6px;right:6px;color:var(--accent,#4f8cff)}
 .hd-picker-count{color:var(--muted);font-size:12px;margin:12px 2px 0}
 
-.desk-task-form[data-file-over]{outline:2px dashed var(--accent,#0868ef);outline-offset:4px}
-.desk-task-form :is(.task-files,.task-dates){display:grid;gap:6px;min-width:0;font-size:14px}
-.desk-task-form :is(.task-files,.task-dates)>div,.task-files>button{display:flex;align-items:center;gap:8px}
-.desk-task-form :is(.task-files,.task-dates) :is(button,a){color:var(--accent,#0868ef);font:inherit;cursor:pointer;min-height:34px;display:flex;align-items:center;gap:6px}
-.task-files input[hidden]{display:none}
-.task-files>button{justify-content:center;border:1px dashed currentColor;border-radius:12px;padding:6px}
-.task-files>div>:first-child,.task-dates>div>button:first-child{flex:1;min-width:0;overflow-wrap:anywhere;text-align:left}
-.task-dates>div>button:first-child{flex-wrap:wrap;justify-content:space-between;padding:6px 10px;border-radius:10px}
-.task-dates button:disabled,.task-files>button span{opacity:.7}
-@media(pointer:coarse){.task-files>button span{display:none}}
-.desk-task-form .task-dates button,.task-files>div>button,.task-office>button{background:transparent;border:0;border-radius:9px;padding:6px}
-.desk-task-form .task-dates button:is(:hover,[aria-pressed=true]),.task-files>button{background:color-mix(in srgb,currentColor 9%,transparent)}
-.task-dates button span{min-width:0;overflow-wrap:anywhere}
-@media(min-width:761px){
-  .page-media-editor.workbench-tool-editor:has(.task-dates,.task-files>div,.task-office):not([data-viewport-fitted]){max-height:min(920px,calc(100dvh - 56px))}
+.task-settings,.task-content,.task-files,.task-dates{display:grid;min-width:0;gap:14px;align-content:start}
+.task-content{grid-template-rows:1fr auto}
+.task-settings{padding-right:22px;border-right:1px solid color-mix(in srgb,var(--ink) 10%,transparent)}
+.desk-task-form .desk-task-edit{gap:12px}
+.desk-task-form .desk-task-edit>div:not([class]){gap:4px}
+.desk-task-form .desk-task-edit>div:not([class]) button{font-size:12px;padding:5px 9px;color:var(--ink)}
+.desk-task-form .desk-task-edit p{font-size:12px;margin-top:-8px}
+.task-dates,.task-files{gap:6px;font-size:14px}
+.task-dates{max-height:280px;overflow:auto;overscroll-behavior:contain}
+.task-dates>strong{font-weight:600;font-size:13px}
+.task-dates>div{display:flex;align-items:center;gap:8px;border-radius:12px;padding:4px 10px;background:transparent}
+.task-dates button{display:flex;align-items:center;gap:9px;font:inherit;color:var(--blue);background:none;border:none;padding:0;min-height:34px;cursor:pointer}
+.task-dates button:first-child{flex:1;min-width:0;text-align:left;overflow-wrap:anywhere;color:var(--ink)}
+.task-dates button:first-child{padding-block:4px}
+.task-dates svg{flex:none;color:var(--muted)}
+.task-dates button span{display:grid;gap:3px;min-width:0}
+.task-dates b{font-size:13px;line-height:1.45;font-weight:500}
+.task-dates small{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.task-dates button+button{font-size:12px;display:inline-flex;align-items:center;gap:3px;white-space:nowrap}
+.desk-task-form .desk-today-switch{background:transparent;border:0;padding-inline:2px;gap:10px}
+.desk-task-form .desk-today-switch>svg{color:var(--blue);flex:none}
+.desk-task-form .desk-today-switch>span{flex:1}
+.desk-task-form .desk-task-edit>div:not([class]) button{background:color-mix(in srgb,var(--blue) 7%,transparent);color:var(--blue);border-radius:9px}
+.desk-task-form .desk-task-edit>div:not([class]) button:nth-child(4){color:var(--muted);background:transparent}
+.task-dates button:disabled{color:var(--muted);opacity:1;cursor:default}
+.task-dates>div:is(:hover,[data-selected]){background:color-mix(in srgb,var(--blue) 9%,transparent)}
+.task-dates [data-selected] :is(svg,small){color:var(--blue)}
+.task-files>small{color:var(--ink)}
+.task-files .desk-upload button{padding-block:14px!important}
+.desk-task-form[data-file-over] .desk-upload{outline:2px dashed var(--blue);outline-offset:2px;border-radius:20px}
+.desk-task-form>.task-files{grid-column:1/-1}
+@media(min-width:741px) and (max-height:780px){
+  .task-settings,.desk-task-form .desk-task-edit{gap:8px}
+  .desk-task-form .desk-task-edit p{margin-top:0}
+  .desk-task-form .desk-today-switch{padding-block:6px}
+  .task-dates{gap:3px}
+  .task-dates>div{padding-block:0}
+  .task-dates button:first-child{padding-block:3px}
+  .task-dates button span{gap:0}
 }
+@media(max-width:740px){
+  .task-settings,.task-content{display:contents}
+  .task-dates{order:1}
+  .task-files{order:2}
+  .desk-task-form .desk-task-description textarea{min-height:136px}
+}
+
+.desk-task-select:has(> :only-child){grid-template-columns:1fr}
+.desk-upload.arc-ui{
+  --foreground:var(--ink);--text-secondary:var(--muted);--text-muted:var(--muted);
+  --surface-raised:var(--card);--surface-muted:var(--field-fill);--accent:var(--blue);
+  --border-strong:color-mix(in srgb,var(--muted) 46%,transparent);
+  --radius-surface:34px;--radius-panel:20px;--space-5:20px;--space-3:12px;
+  --text-sm:14px;--text-xs:12px;--leading-body:1.5;--tracking-body:0;
+  --duration-instant:90ms;--duration-fast:150ms;--duration-standard:220ms;--duration-spring:360ms;
+  --ease-standard:ease;--ease-spring:cubic-bezier(.2,.8,.3,1);--ease-in-out:ease-in-out
+}
+
+.task-files .workbench-message-attachments{margin:0;max-height:210px;overflow:auto}
+.task-file .workbench-file-row>:last-child{display:grid;place-items:center;flex:none;background:none;color:var(--muted);border:0;width:40px;height:44px;cursor:pointer}
+.task-file .workbench-file-row>:last-child:hover{color:var(--blue)}
+.task-file .workbench-file-open-label{font-size:12px;color:var(--muted);flex:none}
+.task-file .workbench-file-open{display:flex;align-items:center;gap:10px;flex:1;min-width:0;padding:8px 14px;border:0;text-align:left;cursor:pointer;background:transparent;color:var(--ink);overflow-wrap:anywhere}
+.task-file .workbench-file-open>span:nth-child(2){flex:1;min-width:0}

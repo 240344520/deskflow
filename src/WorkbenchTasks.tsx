@@ -5,7 +5,7 @@ import {useReflow} from './workbenchMotion';
 import {ChoiceField,DateField} from './WorkbenchFields';
 import {useEffect,useLayoutEffect,useRef,useState} from 'react';
 import {TaskMenu,VoiceCapture,repeatChoices,dayOf,dayKey} from './WorkbenchTaskExtras';
-import {ArrowUpRight,CalendarDays,Send,Repeat2,AlarmClock,ArrowRightLeft,Bell,ListChecks,Columns3,GripVertical,Plus,RefreshCw,Undo2} from 'lucide-react';
+import {CheckCircle2,Clock3,ArrowUpRight,CalendarDays,Send,Repeat2,AlarmClock,ArrowRightLeft,Bell,ListChecks,Columns3,GripVertical,Plus,RefreshCw,Undo2} from 'lucide-react';
 import {useProgressBar} from 'react-aria';
 import {quickReminder} from './workbenchTaskTime';
 import WorkbenchEditor,{showWorkbenchMenu,useWorkbenchLongPress} from './WorkbenchEditor';
@@ -29,15 +29,14 @@ function reminderText(at:number,now:number,filter?:string){
   return day===filter?time:day+' '+time;
 }
 
-type Draft=Pick<DeskTask,'text'|'description'|'remindAt'|'habit'|'priority'|'recurrence'|'date'>&{task?:DeskTask;newId?:string;preferToday?:boolean};
+type Draft=Pick<DeskTask,'memo'|'text'|'description'|'remindAt'|'habit'|'priority'|'recurrence'|'date'>&{task?:DeskTask;newId?:string};
 export function TaskEditor({view,draft,close,save,connected,remember,tasks=[],addReminder}:{tasks?:DeskTask[];addReminder?:(task:DeskTask)=>Promise<boolean>;refresh?:()=>Promise<void>;view:WorkbenchView;remember?:(title:string,description:string)=>void;draft:Draft;close:()=>void;save:(value:Draft)=>Promise<boolean>;connected:boolean}){
   const calendarDay=!draft.task?draft.date:undefined;
   const todayStr=dayKey(new Date());
   const files=useTaskFiles(view,draft.task?.id);
   const [adding,setAdding]=useState(false);
-  const manual=useRef(!!draft.remindAt);
   const [when,fillWhen]=useState(draft.remindAt?localTime(draft.remindAt):'');
-  const [inToday,setInToday]=useState(()=>!draft.remindAt&&(draft.task?!!draft.date&&draft.date<=todayStr:!!draft.preferToday));
+  const [inToday,setInToday]=useState(()=>!draft.remindAt&&(!draft.task||!!draft.memo||!!draft.date&&draft.date<=todayStr));
   const [habit,track]=useState(!!draft.habit);
   const [priority,rank]=useState(draft.priority??4);
   const [recurrence,repeat]=useState(draft.recurrence??'');
@@ -45,13 +44,9 @@ export function TaskEditor({view,draft,close,save,connected,remember,tasks=[],ad
   const [description,describe]=useState(draft.description??'');
   const eligible=!calendarDay&&!draft.task?.done;
   const dates=eligible?taskDates(description):[];
-  const setWhen=(value:string)=>{manual.current=true;fillWhen(value);};
+  const setWhen=fillWhen;
   function changeDetails(body:string){
     update(text,body);
-    if(eligible&&!manual.current){
-      const first=taskDates(body)[0];
-      fillWhen(first?localTime(first.at):'');
-    }
   }
   const update=(title:string,body:string)=>{
     setText(title);describe(body);remember?.(title,body);
@@ -69,12 +64,13 @@ export function TaskEditor({view,draft,close,save,connected,remember,tasks=[],ad
     if(calendarDay&&when&&!when.startsWith(calendarDay))throw Error('请选择 '+calendarDay+' 当天的提醒时间，或取消提醒。');
     if((when||quick)&&remindAt!==draft.remindAt&&(!remindAt||remindAt<=Date.now()))throw Error('请选择未来的提醒时间。');
     if(recurrence&&!remindAt&&!draft.date)throw Error('请选择第一次提醒时间。');
-    const nextDate=remindAt?undefined:calendarDay?calendarDay:inToday?(draft.date&&draft.date<=todayStr?draft.date:todayStr):(draft.date&&draft.date>todayStr?draft.date:undefined);
-    if(!await save({...draft,newId:files.id,text:title,description:description.trim()?description:undefined,remindAt,habit:(!!recurrence&&habit)||undefined,priority:priority===4?undefined:priority,recurrence:recurrence||undefined,date:nextDate}))throw Error('未保存，请核对最新清单后重试。');
+    const nextDate=remindAt?undefined:calendarDay?calendarDay:draft.date&&(inToday===(draft.date<=todayStr))?draft.date:undefined;
+    if(!await save({...draft,newId:files.id,text:title,description:description.trim()?description:undefined,remindAt,habit:(!!recurrence&&habit)||undefined,priority:priority===4?undefined:priority,recurrence:recurrence||undefined,date:nextDate,memo:!remindAt&&!nextDate&&inToday||undefined}))throw Error('未保存，请核对最新清单后重试。');
     await files.upload();
   }}>
-    <div {...files.drop} className="desk-task-form" data-simple={!connected||undefined}>
-    {!files.retry&&<>
+    <div {...files.drop} className="desk-task-form">
+    {files.retry?files.field:<>
+    <div className="task-settings">
     <section className="desk-task-edit">
       <div className="desk-title-field">
         <label>标题<input value={text} autoComplete="off" maxLength={160} onChange={e=>update(e.target.value,description)}
@@ -88,46 +84,48 @@ export function TaskEditor({view,draft,close,save,connected,remember,tasks=[],ad
         <DateField label="提醒时间" fixedDay={calendarDay} value={when} onChange={setWhen}/>
         {(!calendarDay||when)&&<div>{!calendarDay&&([['15 分钟后',Date.now()+15*minute],['1 小时后',Date.now()+60*minute],['明早 9 点',+tomorrow]] as const).map(([name,at])=>
           <button type="button" key={name} onClick={()=>setWhen(localTime(at))}>{name}</button>)}
-          {when&&<button type="button" onClick={()=>{if(when.slice(0,10)<=todayStr)setInToday(true);setWhen('');}}>取消提醒</button>}
+          {when&&<button type="button" onClick={()=>{setInToday(true);setWhen('');}}>取消提醒</button>}
         </div>}
         {!calendarDay&&!when&&<button type="button" role="switch" aria-checked={inToday} className="desk-today-switch" onClick={()=>setInToday(v=>!v)}>
-          <span><strong>加入今天</strong><small>未完成时每天显示</small></span><i aria-hidden="true"/>
+          <CalendarDays size={19}/><span><strong>加入今天</strong><small>备忘每天显示，不设提醒</small></span><i aria-hidden="true"/>
         </button>}
-        {connected&&<details className="desk-more-task" open={!!(recurrence||priority!==4)}>
-          <summary>更多选项</summary>
+      </>}
         <div className="desk-task-select">
           <ChoiceField label="优先级" value={String(priority)} onChange={key=>rank(Number(key))}
             options={['重要置顶','较高','中等','普通'].map((v,i)=>[String(i+1),v])}/>
-          {<ChoiceField label="重复" value={recurrence} onChange={repeat}
+          {connected&&<ChoiceField label="重复" value={recurrence} onChange={repeat}
             options={recurrence&&!repeatChoices.some(([key])=>key===recurrence)?[[recurrence,recurrence],...repeatChoices]:repeatChoices}/>}
         </div>
-        {recurrence&&<label className="desk-check"><input type="checkbox" checked={habit} onChange={e=>track(e.target.checked)}/>习惯追踪</label>}
-        </details>}
+        {connected&&recurrence&&<label className="desk-check"><input type="checkbox" checked={habit} onChange={e=>track(e.target.checked)}/>习惯追踪</label>}
         {(calendarDay||when)&&<p>{calendarDay&&!when?'不设提醒也会保留日期。':'提醒会发到工作台和已开启通知的设备。'}</p>}
-      </>}
     </section>
-    <label className="desk-task-description">详情
-      <textarea rows={2} value={description} maxLength={20000} onChange={e=>changeDetails(e.target.value)} placeholder="补充说明（选填）"/>
-    </label>
-    {!!dates.length&&<div className="task-dates" aria-label="详情中的时间">
+    {!!dates.length&&<section className="task-dates" aria-label="详情中的时间">
+      <strong>识别到的时间</strong>
       {dates.map(({at,label,text:subject})=>{
         const value=localTime(at),selected=value===when;
         const exists=tasks.some(t=>t.id!==draft.task?.id&&t.remindAt===at&&t.text===subject);
-        return <div key={at}>
+        return <div key={at} data-selected={selected||undefined}>
           <button type="button" aria-pressed={selected} onClick={()=>setWhen(value)}>
-            <span>{label} · {subject}</span><small>{selected?'已选 ':'提醒 '}{value.slice(5).replace('T',' ')}</small>
+            {selected?<CheckCircle2 size={17}/>:<Clock3 size={17}/>}
+            <span><b>{label} · {subject}</b><small>{selected?'已选 ':'提醒 '}{value.slice(5).replace('T',' ')}</small></span>
           </button>
-          {!selected&&addReminder&&<button type="button" disabled={adding||exists} onClick={async()=>{
+          {!selected&&addReminder&&<button type="button" aria-live="polite" disabled={adding||exists} onClick={async()=>{
             setAdding(true);
             try{
-              if(await addReminder({id:deskId(),text:subject,remindAt:at,done:false}))showSiteToast({text:'已另建提醒'});
+              await addReminder({id:deskId(),text:subject,remindAt:at,done:false});
             }finally{setAdding(false);}
-          }}>{exists?'已另建':'另建提醒'}</button>}
+          }}>{!exists&&<Plus size={13} aria-hidden="true"/>}{exists?'已另建':'另建提醒'}</button>}
         </div>;
       })}
-    </div>}
-    </>}
+    </section>}
+    </div>
+    <section className="task-content">
+    <label className="desk-task-description">详情
+      <textarea rows={2} value={description} maxLength={20000} onChange={e=>changeDetails(e.target.value)} placeholder="粘贴通知或填写详情，自动识别时间"/>
+    </label>
     {files.field}
+    </section>
+    </>}
     </div>
   </WorkbenchEditor>;
 }
@@ -215,7 +213,7 @@ export default function Tasks({view,id:widgetId,drafts,visible,tasks,save,postpo
   const monthKey=offsetDay(29);
   const inToday=(task:DeskTask)=>{
     const day=dayOf(task);
-    return day?day<=today:!task.paused&&(!!task.doing||task.priority===1);
+    return day?day<=today:!!task.memo||!task.paused&&(!!task.doing||task.priority===1);
   };
   const matchesFilter=(task:DeskTask,key:string)=>{
     if(key==='全部')return true;
@@ -284,17 +282,17 @@ export default function Tasks({view,id:widgetId,drafts,visible,tasks,save,postpo
       void save(rest,task.id);
     }
   }
-  async function submit({task,newId,text,description,remindAt,habit,priority,recurrence,date}:Draft){
+  async function submit({task,newId,text,description,remindAt,habit,priority,recurrence,date,memo}:Draft){
     if(task){
       if(!tasks.includes(task)&&JSON.stringify(task)!==JSON.stringify(tasks.find(t=>t.id===task.id)))return false;
-      return save(tasks.map(t=>t.id===task.id?{...t,text,description,remindAt,habit,priority,recurrence,date}:t),task.id);
+      return save(tasks.map(t=>t.id===task.id?{...t,text,description,remindAt,habit,priority,recurrence,date,memo}:t),task.id);
     }
     if(!text||full)return false;
     if(remindAt&&remindAt<=Date.now())return false;
     const id=newId??deskId();
     const original=input;
     if(board)setInput('');
-    const created:DeskTask={id,text,description,done:false,remindAt,habit,priority,recurrence,date};
+    const created:DeskTask={id,text,description,done:false,remindAt,habit,priority,recurrence,date,memo};
     const ok=await save([created,...tasks],id);
     // Keep the active filter when it already includes the new task.
     if(ok&&!matchesFilter(created,filter))select('全部');
@@ -418,7 +416,7 @@ export default function Tasks({view,id:widgetId,drafts,visible,tasks,save,postpo
     };
   },[board]);
   const quick=connected?quickReminder(input,now):undefined;
-  const entry=quick??{text:input.trim()};
+  const entry=quick??{text:input.trim(),memo:true};
   const capture=()=><div className="desk-capture" onMouseDown={e=>{
     if((e.target as Element).closest('button'))e.preventDefault();
     else if(e.target===e.currentTarget){e.preventDefault();field.current?.focus();}
@@ -469,7 +467,7 @@ export default function Tasks({view,id:widgetId,drafts,visible,tasks,save,postpo
       <button type="button" className="desk-calendar-link" title="打开日历" aria-label="打开日历" onClick={calendar}><CalendarDays size={15}/></button>
       <button type="button" className="desk-open-board" onClick={()=>open(true)}><Columns3 size={14}/>看板</button>
       {native&&<a href={todoRoot} target="_blank" rel="noreferrer" title="打开 OpenTodo 完整版" aria-label="打开 OpenTodo 完整版"><ArrowUpRight size={16}/></a>}
-      <button type="button" className="desk-task-add" aria-label="新增待办" aria-haspopup="dialog" disabled={full} onClick={()=>edit({...JSON.parse(drafts.get(formKey)??'{"text":""}'),preferToday:filter==='今天'})}><Plus size={18}/></button></nav>
+      <button type="button" className="desk-task-add" aria-label="新增待办" aria-haspopup="dialog" disabled={full} onClick={()=>edit({...JSON.parse(drafts.get(formKey)??'{"text":""}')})}><Plus size={18}/></button></nav>
     </div>
     <div className="desk-task-tabs-row">
       <nav className="desk-task-tabs">{['全部','今天','明天','7 天','30 天'].map(key=><button key={key} type="button" aria-pressed={filter===key} onClick={()=>select(key)}>{key}</button>)}
