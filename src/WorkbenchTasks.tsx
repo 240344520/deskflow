@@ -113,7 +113,7 @@ export function TaskEditor({view,draft,close,save,connected,remember,tasks=[],ad
             try{
               await addReminder({id:deskId(),text:subject,remindAt:at,done:false});
             }finally{setAdding(false);}
-          }}>{!exists&&<Plus size={13} aria-hidden="true"/>}{exists?'已另建':'另建提醒'}</button>}
+          }}>{exists?<CheckCircle2 size={14} aria-hidden="true"/>:<Plus size={14} aria-hidden="true"/>}{exists?'已创建':'创建提醒'}</button>}
         </div>;
       })}
     </section>}
