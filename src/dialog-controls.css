@@ -35,30 +35,46 @@ dialog.resource-filter-sheet>footer {border-top:0}
 }
 
 /* Only standalone fields. Search bars, board composer, status pills and toggles own their surfaces. */
-dialog:is(.page-media-editor,.account-dialog,.side-drawer,.resource-filter-sheet) :is(
-  input:where(:not([type]),[type=text],[type=email],[type=password],[type=url],[type=tel],[type=number],[type=date],[type=time],[type=datetime-local]),
-  textarea,select,.desk-choice
-):not(:where(.desk-capture *,.desk-lanes *,.account-nickname *,.hd-picker-search *,.search-field *,[hidden])){
-  box-sizing:border-box;
-  min-width:0;
-  color:var(--ink);
-  background-color:var(--field-fill);
-  border:1px solid var(--field-stroke);
-  font-weight:400;
-  line-height:1.5;
-  transition:border-color .14s,background-color .14s;
-  &::placeholder {color:var(--muted);opacity:.85}
-  &:hover:enabled:not(:focus) {border-color:color-mix(in srgb,var(--ink) 28%,transparent)}
-  &:focus {background-color:var(--dialog-panel,var(--surface));border-color:var(--field-focus)}
-  &:is([aria-invalid=true],:user-invalid){border-color:#d94b4b}
-  &:disabled{cursor:not-allowed;opacity:.6}
-}
-dialog.page-media-editor :is(.account-field,.desk-task-form,label) :is(input:not([type]),input[type=text],input[type=url],input[type=number],input[type=date],input[type=time],input[type=datetime-local],select,textarea,.desk-choice):not(:where(.desk-lanes *,.desk-capture *)){
-  border-radius:12px;
-  font-size:15px;
-  &:not(textarea){min-height:44px}
-  padding-inline-start:13px;
-  @media(max-width:700px){font-size:16px}
+/* Ordinary form surfaces only. Chat, search and board composers own their appearance. */
+dialog:is(.page-media-editor,.account-dialog,.side-drawer,.resource-filter-sheet):not(.chat-memory){
+  --form-bg:#fff;
+  --form-text:#202124;
+  --form-muted:#70747c;
+  --form-border:#d7d9de;
+  --form-hover:#a2a6ae;
+  --form-subtle:#f4f5f6;
+  --form-focus:#2469d8;
+  :root[data-appearance=dark] &{
+    --form-bg:#24262a;
+    --form-text:#f2f3f5;
+    --form-muted:#b2b6bf;
+    --form-border:#494d55;
+    --form-hover:#737985;
+    --form-subtle:#303338;
+    --form-focus:#92baff;
+  }
+  & :is(.account-field,label:has(input:not([type=checkbox],[type=radio],[type=range],[type=file]),select,textarea,.desk-choice),.task-dates>h3):not(:where(.chat-memory *,.site-lock-code *,.desk-capture *,.desk-lanes *,.desk-check,.account-login *)){
+    font-size:13px;font-weight:500;color:var(--form-text)
+  }
+  & :is(input:where(:not([type]),[type=text],[type=email],[type=password],[type=url],[type=tel],[type=number],[type=date],[type=time],[type=datetime-local]),textarea,select,.desk-choice):not(:where(.chat-memory *,.site-lock-code *,.desk-capture *,.desk-lanes *,.account-nickname *,.hd-picker-search *,.search-field *,[data-site-search-input],[hidden])){
+    --field-focus:var(--form-focus);
+    box-sizing:border-box;min-width:0;
+    background-color:var(--form-bg);color:var(--form-text);
+    border:1px solid var(--form-border);border-radius:8px;
+    font-size:14px;font-weight:400;line-height:1.5;padding-inline-start:12px;
+    &:not(textarea){min-height:40px;padding-block:8px}
+    &::placeholder{color:var(--form-muted);opacity:1}
+    & :is(svg,[data-placeholder]){color:var(--form-muted)}
+    @media(hover:hover){&:enabled:hover:not(:focus,[aria-expanded=true]){border-color:var(--form-hover)}}
+    &:is(:focus,[aria-expanded=true]){border-color:var(--field-focus)}
+    &[aria-expanded=true] svg{color:var(--field-focus)}
+    &:is([aria-invalid=true],:user-invalid){border-color:#d94b4b}
+    &:disabled{background-color:var(--form-subtle);cursor:not-allowed;opacity:.6}
+    @media(max-width:700px),(pointer:coarse){
+      font-size:16px;
+      &:not(textarea){min-height:44px}
+    }
+  }
 }
 dialog.page-media-editor select:not(.desk-lanes *){
   cursor:pointer;
@@ -82,7 +98,7 @@ dialog.page-media-editor label .desk-choice,.desk-compact-choice{
   display:flex;align-items:center;justify-content:space-between;gap:8px;cursor:pointer;
 }
 dialog.page-media-editor label .desk-choice{
-  width:100%;padding:9px 12px;text-align:left;font-family:inherit;background:var(--field-fill);color:var(--ink)
+  width:100%;padding:9px 12px;text-align:left;font-family:inherit;background:var(--form-bg);color:var(--form-text)
 }
 .desk-choice span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .desk-choice svg{flex:none;color:var(--muted)}
@@ -90,17 +106,17 @@ dialog.page-media-editor label .desk-choice{
 dialog.page-media-editor .desk-field-popup{
   position:fixed;inset:auto;margin:0;padding:6px;max-width:calc(100vw - 16px);max-height:min(420px,100dvh - 16px);
   box-sizing:border-box;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;
-  color:var(--ink);background:var(--dialog-panel);border:1px solid var(--field-stroke);
-  border-radius:16px;box-shadow:0 10px 34px #07163124,0 2px 6px #0716310a;font-size:14px;line-height:1.5;font-weight:400;
+  color:var(--form-text);background:var(--dialog-panel);border:1px solid var(--form-border);
+  border-radius:12px;box-shadow:0 8px 24px #11182714,0 2px 5px #1118270a;font-size:14px;line-height:1.5;font-weight:400;
 }
 .desk-field-popup [role=option],.desk-field-popup button,.desk-field-popup [role=gridcell]>div{
   display:flex;align-items:center;justify-content:center;min-height:34px;border:0;border-radius:10px;
   background:transparent;color:inherit;cursor:pointer;font:inherit;font-size:14px;font-weight:500;
 }
-.desk-field-popup [role=option]{padding:7px 11px;justify-content:space-between;gap:10px;overflow-wrap:anywhere;box-sizing:border-box}
-.desk-field-popup [role=option] svg{flex:none}
-.desk-field-popup :is([role=option],button,[role=gridcell]>div):hover{background:var(--field-fill)}
-.desk-field-popup [role=option][aria-selected=true]{background:var(--option-fill);color:var(--blue)}
+.desk-field-popup [role=option]{border-radius:6px;font-weight:400;padding:7px 10px;justify-content:space-between;gap:10px;overflow-wrap:anywhere;box-sizing:border-box}
+.desk-field-popup [role=option] svg{flex:none;color:var(--form-focus)}
+.desk-field-popup :is([role=option],button,[role=gridcell]>div):hover{background:var(--form-subtle)}
+.desk-field-popup [role=option][aria-selected=true]{background:color-mix(in srgb,var(--form-focus) 9%,transparent);color:var(--form-text);font-weight:500}
 .desk-field-popup :is([data-focus-visible],:focus-visible){outline:2px solid var(--blue);outline-offset:-2px}
 .desk-field-popup .desk-month-nav,.desk-date-actions{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:4px}
 .desk-month-nav h2{margin:0;font-size:15px}

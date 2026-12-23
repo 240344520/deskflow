@@ -2722,8 +2722,8 @@ details:not([open])>summary.desk-action span:last-child{display:none}
 .task-content:has(.desk-task-description textarea:focus){row-gap:6px;--task-drop-padding:6px}
 .desk-task-form .desk-task-description textarea:focus{min-height:212px}
 .task-settings{padding-right:22px;border-right:1px solid color-mix(in srgb,var(--ink) 10%,transparent)}
-.desk-task-form .desk-task-edit{gap:12px}
-.desk-task-form .desk-task-edit>div:not([class]){gap:4px}
+.desk-task-form .desk-task-edit{gap:16px}
+.desk-task-form .desk-task-edit>div:not([class]){gap:6px}
 .desk-task-form .desk-task-edit>div:not([class]) button{font-size:12px;padding:5px 9px;color:var(--ink)}
 .desk-task-form .desk-task-edit p{font-size:12px;margin-top:-8px}
 .task-dates,.task-files{gap:6px;font-size:14px}
@@ -2746,9 +2746,20 @@ details:not([open])>summary.desk-action span:last-child{display:none}
   .task-dates button+button:enabled:hover{background:color-mix(in srgb,currentColor 16%,transparent)}
 }
 .desk-task-form .desk-today-switch{background:transparent;border:0;padding-inline:2px;gap:10px}
-.desk-task-form .desk-today-switch>svg{color:var(--blue);flex:none}
+.desk-task-form .desk-today-switch>svg{color:var(--form-muted);flex:none}
 .desk-task-form .desk-today-switch>span{flex:1}
-.desk-task-form .desk-task-edit>div:not([class]) button{background:color-mix(in srgb,var(--blue) 7%,transparent);color:var(--blue);border-radius:9px}
+.desk-task-form .desk-task-edit>div:not([class]) button{background:var(--form-subtle);color:var(--form-text);border-radius:6px}
+@media(hover:hover){
+  .desk-task-form .desk-task-edit>div:not([class]) button:hover{background:color-mix(in srgb,var(--form-text) 9%,transparent)}
+}
+.desk-task-form .desk-title-field:has(button) input{padding-right:40px}
+.desk-task-form .desk-title-field button{color:var(--form-muted)}
+@media(min-width:701px) and (pointer:fine){
+  .desk-task-form .desk-title-field button{bottom:3px}
+}
+.task-files .desk-upload{--radius-surface:12px;--radius-panel:10px;--ink:var(--form-text);--muted:var(--form-muted)}
+.desk-task-form .desk-today-switch{--ink:var(--form-text);--muted:var(--form-muted)}
+.workbench-tool-editor:has(.desk-task-form) .page-media-editor-footer .btn-white{background:transparent;border-color:transparent;color:var(--form-muted)}
 .desk-task-form .desk-task-edit>div:not([class]) button:nth-child(4){color:var(--muted);background:transparent}
 .desk-task-form .task-dates button:disabled{color:var(--muted);opacity:1;cursor:default}
 .task-dates>div:is(:hover,[data-selected]){background:color-mix(in srgb,var(--blue) 9%,transparent)}
