@@ -230,9 +230,9 @@ export default function Calendar({studio,active}:{studio:ReturnType<typeof useSt
       </div>
     </WorkbenchEditor>}
     {date&&adding&&<TaskEditor view={view} draft={{text:'',date}} connected={studio.connected} close={()=>add(false)}
-      save={async({task:_,...value})=>{
+      save={async({task:_,newId,...value})=>{
         if(tasks.length>=300)throw Error('待办已达 300 条，请先清理已完成的任务。');
-        const id=deskId();
+        const id=newId??deskId();
         return studio.saveTasks([{...value,id,done:false},...tasks],id);
       }}/>}
     {date&&draft&&<WorkbenchEditor title={draft.id?'编辑日程':draft.editable?'新建日程':'复制为新日程'} titleAction={<span className="desk-task-meta">日历 · {draft.source||'默认日历'}</span>} close={()=>edit(undefined)} save={save} pending={!draft.title.trim()||draft.end<=draft.start} done="日程已保存">

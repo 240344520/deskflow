@@ -1,3 +1,4 @@
+import {taskFiles} from './task-files.mjs';
 import { createHash, randomBytes } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { lookup } from 'node:dns/promises';
@@ -346,6 +347,7 @@ export function startTaskReminders(directory) {
 export async function handlePreferences(req, res, { directory, identity, path, url, reply, authorized }) {
   const { dir, file, read } = profileFor(directory, identity);
   const fail = (status = 400, message = '设置格式无效，请检查后再试。') => reply(res, status, { error: message });
+ if(path.startsWith('/preferences/task-files/'))return taskFiles(req,res,{dir,read,path,url,authorized,body,commit,reply,streamPrivateMedia});
 
   if (path === '/preferences/calendar') {
     if (req.method !== 'GET' && !(authorized && req.method === 'PUT')) return fail(403, '请刷新后重试。');

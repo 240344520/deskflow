@@ -34,9 +34,10 @@ async function writeToken(view:WorkbenchView){
 }
 export async function settingsSender(view:WorkbenchView){
   const token=await writeToken(view);
-  async function send(path:string,body:BodyInit){
+  async function send(path:string,body:BodyInit,fileName?:string){
     const response=await fetch(settingsPath+path,{method:'PUT',body,keepalive:typeof body==='string'&&new Blob([body]).size<48000,headers:{
-      'content-type':path.startsWith('/upload')?'application/octet-stream':'application/json','x-resource-token':token,
+      ...(fileName?{'x-file-name':encodeURIComponent(fileName)}:{}),
+      'content-type':fileName||path.startsWith('/upload')?'application/octet-stream':'application/json','x-resource-token':token,
     }});
     const result=await response.json().catch(()=>({}));
     if(!response.ok)throw Error(result.error||'设置保存失败，请稍后重试。');

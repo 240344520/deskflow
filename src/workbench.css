@@ -2724,3 +2724,20 @@ details:not([open])>summary.desk-action span:last-child{display:none}
 .hd-picker-item span{font-size:11px;color:var(--muted);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .hd-picker-busy{position:absolute;top:6px;right:6px;color:var(--accent,#4f8cff)}
 .hd-picker-count{color:var(--muted);font-size:12px;margin:12px 2px 0}
+
+.desk-task-form[data-file-over]{outline:2px dashed var(--accent,#0868ef);outline-offset:4px}
+.desk-task-form :is(.task-files,.task-dates){display:grid;gap:6px;min-width:0;font-size:14px}
+.desk-task-form :is(.task-files,.task-dates)>div,.task-files>button{display:flex;align-items:center;gap:8px}
+.desk-task-form :is(.task-files,.task-dates) :is(button,a){color:var(--accent,#0868ef);font:inherit;cursor:pointer;min-height:34px;display:flex;align-items:center;gap:6px}
+.task-files input[hidden]{display:none}
+.task-files>button{justify-content:center;border:1px dashed currentColor;border-radius:12px;padding:6px}
+.task-files>div>:first-child,.task-dates>div>button:first-child{flex:1;min-width:0;overflow-wrap:anywhere;text-align:left}
+.task-dates>div>button:first-child{flex-wrap:wrap;justify-content:space-between;padding:6px 10px;border-radius:10px}
+.task-dates button:disabled,.task-files>button span{opacity:.7}
+@media(pointer:coarse){.task-files>button span{display:none}}
+.desk-task-form .task-dates button,.task-files>div>button,.task-office>button{background:transparent;border:0;border-radius:9px;padding:6px}
+.desk-task-form .task-dates button:is(:hover,[aria-pressed=true]),.task-files>button{background:color-mix(in srgb,currentColor 9%,transparent)}
+.task-dates button span{min-width:0;overflow-wrap:anywhere}
+@media(min-width:761px){
+  .page-media-editor.workbench-tool-editor:has(.task-dates,.task-files>div,.task-office):not([data-viewport-fitted]){max-height:min(920px,calc(100dvh - 56px))}
+}
