@@ -70,7 +70,6 @@ export function TaskEditor({view,draft,close,save,connected,remember,tasks=[],fi
   const [cycle,setCycle]=useState<NonNullable<DeskTask['cycle']>>(draft.cycle??{});
   const [when,fillWhen]=useState(draft.remindAt?localTime(draft.remindAt):'');
   const [inToday,setInToday]=useState(()=>!draft.remindAt&&(!draft.task||!!draft.memo||!!draft.date&&draft.date<=todayStr));
-  const [habit,track]=useState(!!draft.habit);
   const [priority,rank]=useState(draft.priority??4);
   const [recurrence,repeat]=useState(draft.recurrence??'');
   const [text,setText]=useState(draft.text);
@@ -122,7 +121,7 @@ export function TaskEditor({view,draft,close,save,connected,remember,tasks=[],fi
     if((when||quick)&&remindAt!==draft.remindAt&&(!remindAt||remindAt<=Date.now()))throw Error('请选择未来的事项时间。');
     if(recurrence&&!remindAt&&!day)throw Error('请选择首次事项时间。');
     const nextDate=remindAt?undefined:day||undefined;
-    if(!await save({...draft,reminderOffsets,snoozeAt,...plan,newId:files.id,text:title,description:description.trim()?description:undefined,remindAt,habit:(!!recurrence&&habit)||undefined,priority:priority===4?undefined:priority,recurrence:recurrence||undefined,date:nextDate,memo:!remindAt&&!nextDate&&inToday||undefined}))throw Error('未保存，请核对最新清单后重试。');
+    if(!await save({...draft,reminderOffsets,snoozeAt,...plan,newId:files.id,text:title,description:description.trim()?description:undefined,remindAt,habit:recurrence?draft.habit:undefined,priority:priority===4?undefined:priority,recurrence:recurrence||undefined,date:nextDate,memo:!remindAt&&!nextDate&&inToday||undefined}))throw Error('未保存，请核对最新清单后重试。');
     await files.upload();
   }}>
     <div {...files.drop} ref={editor} className="desk-task-form">
@@ -140,7 +139,7 @@ export function TaskEditor({view,draft,close,save,connected,remember,tasks=[],fi
       }}><Bell size={15}/>{reminderText(quick.remindAt,Date.now())}<span>{quick.text}</span>调整</button>}
       {!quick&&<>
         <div className="planner-row"><CalendarCheck size={16} aria-hidden="true"/>
-          <DateField label="事项时间" fixedDay={calendarDay} value={when||day} dayOnly={allDay&&!when}
+          <DateField label="事项时间" lunar={!!cycle.lunar} onCalendar={lunar=>setCycle(c=>({...c,lunar,anchor:undefined}))} fixedDay={calendarDay} value={when||day} dayOnly={allDay&&!when}
             shortcuts={calendarDay?undefined:[['15 分钟后',localTime(Date.now()+15*minute)],['1 小时后',localTime(Date.now()+60*minute)],['今晚',todayStr+'T20:00'],['明早 9 点',localTime(+tomorrow)]]}
             onDay={(date,full)=>{setWhen('');setDay(date);setAllDay(full);}}
             onEnd={end?undefined:start=>{setWhen(start);setEnd(localTime(+new Date(start)+60*minute));}}
@@ -191,7 +190,6 @@ export function TaskEditor({view,draft,close,save,connected,remember,tasks=[],fi
           <CalendarDays size={19}/><span><strong>加入今天</strong><small>备忘每天显示，不设提醒</small></span><i aria-hidden="true"/>
         </button>}
       </>}
-        {connected&&recurrence&&<label className="desk-check"><input type="checkbox" checked={habit} onChange={e=>track(e.target.checked)}/>习惯追踪</label>}
         {(calendarDay||when)&&<p>{calendarDay&&!when?'不设提醒也会保留日期。':!offsets.length?'仅记录事项时间，不发送通知。':'提醒会发到工作台和已开启通知的设备。'}</p>}
     </section>
     </div>

@@ -1,6 +1,7 @@
 import {lazy,Suspense,useLayoutEffect,useRef,useState,type ReactNode} from 'react';
 import {createPortal} from 'react-dom';
 import {CalendarDays,ChevronDown} from 'lucide-react';
+import {lunarLabel} from '../server/task-cycle.mjs';
 import {useFieldMenu} from './useFieldMenu';
 
 const loadPanels=()=>import('./WorkbenchFieldPanels');
@@ -15,20 +16,20 @@ export function ColorChoice({label,value,onChange,mini=false}:{label:string;valu
   </Field>;
 }
 
-function Field({label,text,date,compact,color,disabled,labelIcon,labelHint,labelClass,children}:{
-  label:string;text:string;disabled?:boolean;labelIcon?:ReactNode;labelHint?:string;labelClass?:string;color?:boolean;date?:boolean;compact?:boolean;children:(close:()=>void)=>ReactNode
+export function Field({label,text,date,panelWidth,compact,color,disabled,labelIcon,labelHint,labelClass,children}:{
+  label:string;text:string;disabled?:boolean;labelIcon?:ReactNode;labelHint?:string;labelClass?:string;color?:boolean;date?:boolean;panelWidth?:number;compact?:boolean;children:(close:()=>void)=>ReactNode
 }){
   const {trigger,panel,menu}=useFieldMenu();
   const anchor=useRef<HTMLButtonElement>(null);
   const [parent,setParent]=useState<Element|null>(null);
   const open=trigger['aria-expanded'];
-  useLayoutEffect(()=>setParent(anchor.current!.closest('dialog')),[]);
+  useLayoutEffect(()=>setParent(anchor.current!.closest('.desk-field-popup,dialog')),[]);
   useLayoutEffect(()=>{
     if(!open)return;
     const button=anchor.current!,popup=menu.current!;
     function place(){
       const rect=button.getBoundingClientRect();
-      popup.style.width=(color?276:date?Math.max(310,rect.width):Math.max(144,rect.width))+'px';
+      popup.style.width=(panelWidth??(color?276:date?Math.max(310,rect.width):Math.max(144,rect.width)))+'px';
       const {offsetWidth:w,offsetHeight:h}=popup;
       const below=innerHeight-rect.bottom-14;
       const top=h<=below||below>=rect.top-14?rect.bottom+6:rect.top-h-6;
@@ -43,6 +44,7 @@ function Field({label,text,date,compact,color,disabled,labelIcon,labelHint,label
     const scroll=(event:Event)=>{
       if(popup.contains(event.target as Node))return;
       const rect=button.getBoundingClientRect();
+      if(date&&rect.top>=0&&rect.bottom<=innerHeight){place();return;}
       if(Math.abs(rect.top-start.top)>1||Math.abs(rect.left-start.left)>1)popup.hidePopover();
     };
     window.addEventListener('resize',place);
@@ -52,7 +54,7 @@ function Field({label,text,date,compact,color,disabled,labelIcon,labelHint,label
       window.removeEventListener('resize',place);
       parent?.removeEventListener('scroll',scroll,true);
     };
-  },[open,parent,date,color,menu]);
+  },[open,parent,date,color,menu,panelWidth]);
   function close(){
     menu.current?.hidePopover();
     anchor.current?.focus({preventScroll:true});
@@ -61,14 +63,14 @@ function Field({label,text,date,compact,color,disabled,labelIcon,labelHint,label
     onPointerEnter={e=>{if(!color&&!disabled&&e.pointerType==='mouse')void loadPanels().catch(()=>{});}}
     popoverTarget={panel.id}
     className={color?'desk-color-button':compact?'desk-compact-choice':'desk-choice'} aria-label={label}
-    aria-haspopup={date||color?'dialog':'listbox'}>
+    aria-haspopup={date||color||panelWidth?'dialog':'listbox'}>
     {color?<><span className="desk-spectrum"><span style={{background:text}}/></span>
       {!compact&&<>{text.toUpperCase()}<ChevronDown size={14}/></>}</>:<><span data-placeholder={!text||undefined}>{text||(label==='事项时间'?'设置事项时间':'选择日期和时间')}</span>{date?<CalendarDays size={17}/>:<ChevronDown size={15}/>}</>}
   </button>;
   return <>
     {color&&!compact?<div className="desk-check">{label}{button}</div>:compact?button:<label className={labelClass}>{labelIcon||labelHint?<span className="desk-choice-heading">{labelIcon}{label}{labelHint&&<small>{labelHint}</small>}</span>:label}{button}</label>}
-    {parent&&createPortal(<div {...panel} popover="auto" className="desk-field-popup" role={date||color?'dialog':undefined}
-      aria-label={date||color?label:undefined} onKeyDown={e=>{
+    {parent&&createPortal(<div {...panel} popover="auto" className="desk-field-popup" role={date||color||panelWidth?'dialog':undefined}
+      aria-label={date||color||panelWidth?label:undefined} onKeyDown={e=>{
         if(e.key==='Escape'){e.preventDefault();e.stopPropagation();close();}
       }}>{open&&<Suspense fallback={<span className="pending-status" role="status">加载中…</span>}>{children(close)}</Suspense>}</div>,parent)}
   </>;
@@ -90,9 +92,10 @@ export function ChoiceField({label,name,value,options,compact,onChange,disabled,
   </>;
 }
 
-export type DateProps={onClear?:()=>void;onDay?:(date:string,allDay:boolean)=>void;onEnd?:(start:string)=>void;dayOnly?:boolean;shortcuts?:[string,string][];label:string;value:string;allDay?:boolean;fixedDay?:string;zone?:string;onChange:(value:string)=>void};
+export type DateProps={lunar?:boolean;onCalendar?:(lunar:boolean)=>void;onClear?:()=>void;onDay?:(date:string,allDay:boolean)=>void;onEnd?:(start:string)=>void;dayOnly?:boolean;shortcuts?:[string,string][];label:string;value:string;allDay?:boolean;fixedDay?:string;zone?:string;onChange:(value:string)=>void};
 export function DateField(props:DateProps){
-  return <Field label={props.label} text={props.fixedDay?(props.value.slice(11)|| (props.dayOnly?'全天':'选择事项时间')):props.value.replace('T',' ')+(props.dayOnly?' 全天':'')} date>{close=>
+  const date=props.value.slice(0,10)||props.fixedDay;
+  return <Field label={props.label} text={props.lunar&&date?'农历'+lunarLabel(date)+(props.value.slice(11)?' '+props.value.slice(11):props.dayOnly?' 全天':''):props.fixedDay?(props.value.slice(11)|| (props.dayOnly?'全天':'选择事项时间')):props.value.replace('T',' ')+(props.dayOnly?' 全天':'')} date>{close=>
     <DatePanel {...props} close={close}/>}
   </Field>;
 }

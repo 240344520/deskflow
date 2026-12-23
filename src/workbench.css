@@ -2823,19 +2823,15 @@ details:not([open])>summary.desk-action span:last-child{display:none}
 .desk-widget .planner-star,.desk-task-form button.planner-star{border:0;background:transparent;color:var(--muted);cursor:pointer;display:grid;place-items:center;min-width:30px;height:32px;padding:0;border-radius:8px}
 .planner-star[aria-pressed=true] svg,.planner-mark{fill:#f6b934;color:#c77b08}
 .desk-task-form .desk-task-edit{gap:6px}
-.desk-task-form .desk-task-edit .planner-row,.desk-task-form .desk-task-edit .planner-cycle label:not(.desk-check){display:flex;gap:9px;align-items:center;min-height:42px}
+.desk-task-form .desk-task-edit .planner-row{display:flex;gap:9px;align-items:center;min-height:42px}
 .desk-task-form .planner-row{border-bottom:1px solid color-mix(in srgb,currentColor 9%,transparent)}
 .desk-task-form .planner-row>svg{color:var(--form-muted);flex:none}
 .desk-task-form .planner-row>label:not(.desk-check){flex:1;min-width:0;display:flex;align-items:center;justify-content:space-between;white-space:nowrap;font-size:14px;font-weight:500;gap:4px}
-.desk-task-form :is(.planner-row,.planner-cycle) button.desk-choice{flex:1;justify-content:flex-end;gap:8px;width:auto;min-width:0;height:36px;min-height:36px;background:transparent;border-color:transparent;color:var(--form-text);font-size:14px;padding-inline:4px}
-.desk-task-form :is(.planner-row,.planner-cycle) .desk-choice span{flex:none}
+.desk-task-form .planner-row button.desk-choice{flex:1;justify-content:flex-end;gap:8px;width:auto;min-width:0;height:36px;min-height:36px;background:transparent;border-color:transparent;color:var(--form-text);font-size:14px;padding-inline:4px}
+.desk-task-form .planner-row .desk-choice span{flex:none}
 .desk-task-form :is(.planner-star):hover{background:var(--form-subtle)}
-.desk-task-form .planner-cycle{display:grid;min-width:0;background:var(--form-subtle);border-radius:10px;padding:6px 10px;gap:3px}
-.desk-task-form .planner-cycle input{max-width:90px;margin-left:auto}
-.desk-task-form .planner-cycle small{color:var(--blue);padding-block:4px}
-.desk-task-form .planner-week,.planner-shortcuts{display:flex;gap:4px;flex-wrap:wrap}
-.planner-week button,.planner-shortcuts button{flex:auto;padding:6px;border:0;border-radius:6px;font:inherit;font-size:12px;background:var(--form-subtle);color:inherit;cursor:pointer}
-.planner-week button[aria-pressed=true]{color:white;background:var(--blue)}
+.planner-shortcuts{display:flex;gap:4px;flex-wrap:wrap}
+.planner-shortcuts button{flex:auto;padding:6px;border:0;border-radius:6px;font:inherit;font-size:12px;background:var(--form-subtle);color:inherit;cursor:pointer}
 .desk-task-form .desk-task-edit .task-alert{margin-top:8px;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:8px}
 .desk-task-form .task-alert label:nth-of-type(2){grid-column:1/-1}
 .desk-task-form .desk-task-edit>div:not([class]) button.planner-add{display:inline-flex;align-items:center;gap:6px;background:none;color:var(--blue);margin-block:2px}
@@ -2855,13 +2851,13 @@ details:not([open])>summary.desk-action span:last-child{display:none}
 }
 
 /* Inline task properties share a row, with keyboard focus kept distinct. */
-.desk-task-form :is(.planner-row,.planner-cycle) button.desk-choice{
+.desk-task-form .planner-row button.desk-choice{
   border-color:transparent!important;background:transparent;box-shadow:none;transition:none;
 }
-.desk-task-form :is(.planner-row,.planner-cycle) button.desk-choice:is(:hover,[aria-expanded=true]){
+.desk-task-form .planner-row button.desk-choice:is(:hover,[aria-expanded=true]){
   color:var(--form-focus);background:transparent;
 }
-.desk-task-form :is(.planner-row,.planner-cycle) button.desk-choice span{flex:0 1 auto}
+.desk-task-form .planner-row button.desk-choice span{flex:0 1 auto}
 .desk-field-popup:has(.planner-shortcuts){min-width:min(340px,100vw - 16px)}
 dialog.page-media-editor .desk-field-popup:has(.planner-shortcuts){max-height:min(550px,100dvh - 16px)}
 .desk-field-popup .planner-shortcuts{flex-wrap:nowrap;padding:4px}
@@ -2874,3 +2870,39 @@ dialog.page-media-editor .desk-field-popup:has(.planner-shortcuts){max-height:mi
   background:color-mix(in srgb,var(--form-focus) 16%,var(--dialog-panel));color:var(--form-text);
 }
 .desk-field-popup .planner-shortcuts button:disabled{opacity:.5;cursor:default}
+
+/* Repeat settings live in the field popover, outside the task form. */
+dialog.page-media-editor .desk-field-popup:has(>.repeat-panel){
+  max-height:min(620px,100dvh - 16px);padding:0;border-radius:16px;
+}
+:is(.repeat-panel,.calendar-mode){--selected-ink:#164eaa;--selected-fill:#e6efff;color:var(--form-text)}
+:root[data-appearance=dark] :is(.repeat-panel,.calendar-mode){--selected-ink:#c6dcff;--selected-fill:#234269}
+.repeat-panel .cycle-body{display:grid;align-content:start;gap:14px;padding:16px;overflow:clip;box-sizing:border-box}
+.repeat-panel .cycle-group{display:grid;gap:7px}
+.repeat-panel strong{font-size:13px;font-weight:600}
+.repeat-panel .cycle-buttons,.calendar-mode{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:5px}
+.repeat-panel .cycle-group:first-child .cycle-buttons{grid-template-columns:repeat(5,minmax(0,1fr));grid-auto-flow:row}
+.desk-field-popup .cycle-buttons button{
+  color:var(--form-text);background:var(--form-subtle);font-size:13px;padding:0 2px;min-width:0;border-radius:8px;
+}
+.desk-field-popup .cycle-buttons button:hover{background:color-mix(in srgb,var(--form-text) 10%,transparent)}
+.desk-field-popup .cycle-buttons button[aria-pressed=true]{color:var(--selected-ink);background:var(--selected-fill);font-weight:600}
+dialog.page-media-editor .cycle-body label{display:flex;align-items:center;justify-content:space-between;min-width:0;gap:6px;font-size:13px}
+dialog.page-media-editor .cycle-body label :is(input,.desk-choice){width:auto;max-width:70%;min-height:34px;height:34px;padding:0 9px;gap:6px;font-size:13px}
+dialog.page-media-editor .cycle-body label input{width:86px;font-variant-numeric:tabular-nums}
+.repeat-panel small{color:var(--form-muted);font-size:12px}
+.repeat-panel .cycle-actions{display:flex;justify-content:flex-end;gap:8px;padding:10px 16px;border-top:1px solid var(--form-border);position:sticky;bottom:0;background:var(--dialog-panel)}
+.desk-field-popup .cycle-actions button{font-size:13px;color:var(--form-text);padding-inline:16px;border-radius:8px}
+.desk-field-popup .cycle-actions button:last-child{background:#165dc6;color:white}
+.desk-field-popup .cycle-actions button:last-child:enabled:hover{background:#104da8}
+.desk-field-popup .cycle-actions button:disabled{opacity:.5;cursor:default}
+@media(max-width:380px){
+  .repeat-panel .cycle-body{padding:12px}
+  .desk-field-popup .cycle-buttons button{font-size:12px}
+}
+
+.desk-field-popup .lunar-days{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center}
+.lunar-days span,.calendar-match{color:var(--muted);font-size:12px;text-align:center;padding:4px 0}
+.desk-field-popup .lunar-days button{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:2px;min-width:0;height:39px;padding:0;color:var(--form-text);font-size:12px;line-height:1.1}
+.desk-field-popup .lunar-days small{font-size:10px;opacity:.8}
+.desk-field-popup .lunar-days button[aria-pressed=true]{background:#165dc6;color:white}
