@@ -7,7 +7,7 @@ function working(date:Date){
 }
 
 // A date in a notice is a suggestion. Only an explicit deadline or event gets a default.
-export function taskDates(body:string,now=Date.now()){
+export function taskDates(body:string,now=Date.now(),title=""){
   const dates:{label:string;text:string;at:number;deadline:boolean}[]=[];
   const today=new Date(now+8*3600000);
   body=body.replace(/(\d)\s+(?=[年月日号点])/g,'$1').replace(/([年月])\s+(?=\d)/g,'$1');
@@ -40,6 +40,18 @@ export function taskDates(body:string,now=Date.now()){
       const text=context.replace(/于\s+/,'').replace(/^[一二三四五六七八九十]+、/,'').replace(/[：:于在从\s]+$/,'').trim().slice(0,40)||'日程';
       if(dates.length>=30)break;
       dates.push({at,deadline,text,label:(date.getUTCMonth()+1)+'月'+date.getUTCDate()+'日'+(before?'前':'')});
+    }
+  }
+  // Prefer a shared section heading. A generated split title already has its topic.
+  const headings=new Set(Array.from(body.matchAll(/(?:^|[。；;\n])\s*(?:[一二三四五六七八九十\d]+[、.．]\s*)?([^\n。；，：:]{2,26}(?:会议|培训|评审|答辩|活动|面试|联欢会|总结会))[：:]/g),m=>m[1].trim()));
+  const topic=headings.size===1?[...headings][0]:title.split(' · ')[0].trim();
+  if(topic){
+    for(const item of dates){
+      let subject=item.text;
+      if(subject.startsWith(topic))subject=subject.slice(topic.length).replace(/^[：:\s]+/,'');
+      if(!subject||topic.endsWith(subject)){item.text=topic.slice(0,160);continue;}
+      const prefix=topic.length>40?Array.from(topic).slice(0,36).join('')+'…':topic;
+      item.text=prefix+' · '+subject;
     }
   }
   return dates.sort((a,b)=>Number(b.deadline)-Number(a.deadline)||a.at-b.at);

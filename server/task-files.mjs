@@ -1,4 +1,4 @@
-import {appendFile,lstat,mkdir,readdir,rename,unlink,writeFile} from 'node:fs/promises';
+import {appendFile,link,lstat,mkdir,readdir,rename,unlink,writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
 
 // Only committed files are visible. Task identifiers are stable across reminder syncs.
@@ -25,6 +25,25 @@ export async function taskFiles(req,res,{dir,read,path,url,authorized,body,commi
    'content-security-policy':"default-src 'none'; sandbox; frame-ancestors 'none'",
    'cache-control':'private, no-store','x-content-type-options':'nosniff','cross-origin-resource-policy':'same-origin'
   },reply);
+ }
+ if(authorized&&req.method==='PUT'&&!key&&url.searchParams.has('from')){
+  const source=url.searchParams.get('from');
+  if(!/^[a-z0-9-]{1,80}$/.test(source)||source===task)return fail(400,'来源待办无效');
+  return commit(dir,async()=>{
+   const tasks=(await read()).desk?.tasks??[];
+   if(![source,task].every(id=>tasks.some(t=>t.id===id)))return fail(404,'待办不存在');
+   const origin=join(dir,'task-files',source);
+   const files=(await readdir(origin).catch(e=>{if(e.code==='ENOENT')return [];throw e;})).filter(n=>/^[a-f0-9]{24}-/.test(n));
+   const current=await names(),missing=files.filter(n=>!current.includes(n));
+   if(current.length+missing.length>20)return fail(400,'每条待办最多 20 个附件');
+   for(const name of missing){
+    if(current.some(n=>n.slice(0,24)===name.slice(0,24))||!(await lstat(join(origin,name))).isFile())return fail(409,'附件不可用或标识冲突');
+   }
+   // Committed originals are immutable. Each reminder owns its own directory entry.
+   if(missing.length)await mkdir(folder,{recursive:true,mode:0o700});
+   for(const name of missing)await link(join(origin,name),join(folder,name));
+   return reply(res,200,{saved:true,count:files.length});
+  });
  }
  if(!authorized||req.method!=='PUT'||!key)return fail(403,'请刷新后重试');
  const offset=Number(url.searchParams.get('offset')),size=Number(url.searchParams.get('size'));

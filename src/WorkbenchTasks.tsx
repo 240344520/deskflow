@@ -34,6 +34,7 @@ export function TaskEditor({view,draft,close,save,connected,remember,tasks=[],ad
   const todayStr=dayKey(new Date());
   const files=useTaskFiles(view,draft.task?.id);
   const [adding,setAdding]=useState(false);
+  const [incomplete,setIncomplete]=useState<Set<string>>(()=>new Set());
   const [when,fillWhen]=useState(draft.remindAt?localTime(draft.remindAt):'');
   const [inToday,setInToday]=useState(()=>!draft.remindAt&&(!draft.task||!!draft.memo||!!draft.date&&draft.date<=todayStr));
   const [habit,track]=useState(!!draft.habit);
@@ -42,7 +43,7 @@ export function TaskEditor({view,draft,close,save,connected,remember,tasks=[],ad
   const [text,setText]=useState(draft.text);
   const [description,describe]=useState(draft.description??'');
   const eligible=!calendarDay&&!draft.task?.done;
-  const dates=eligible?taskDates(description):[];
+  const dates=eligible?taskDates(description,Date.now(),text):[];
   const setWhen=fillWhen;
   function changeDetails(body:string){
     update(text,body);
@@ -102,7 +103,8 @@ export function TaskEditor({view,draft,close,save,connected,remember,tasks=[],ad
       <h3 id="task-dates-heading">从详情识别到 {dates.length} 条提醒</h3>
       {dates.map(({at,label,text:subject})=>{
         const value=localTime(at),selected=value===when;
-        const exists=tasks.some(t=>t.id!==draft.task?.id&&t.remindAt===at&&t.text===subject);
+        const existing=tasks.find(t=>t.id!==draft.task?.id&&t.remindAt===at&&t.text===subject);
+        const exists=existing&&!incomplete.has(existing.id);
         return <div key={at} data-selected={selected||undefined}>
           <button type="button" aria-pressed={selected} onClick={()=>setWhen(value)}>
             {selected?<CheckCircle2 size={17}/>:<Clock3 size={17}/>}
@@ -111,9 +113,17 @@ export function TaskEditor({view,draft,close,save,connected,remember,tasks=[],ad
           {!selected&&addReminder&&<button type="button" aria-live="polite" disabled={adding||exists} onClick={async()=>{
             setAdding(true);
             try{
-              await addReminder({id:deskId(),text:subject,remindAt:at,done:false});
+              const item=existing??{id:deskId(),text:subject,description,remindAt:at,done:false};
+              if(!existing&&!await addReminder(item))return;
+              try{
+                await files.upload(item.id);
+                setIncomplete(old=>{const next=new Set(old);next.delete(item.id);return next;});
+              }catch{
+                setIncomplete(old=>new Set(old).add(item.id));
+                showSiteToast({type:'error',text:'提醒已创建，附件未同步完成，请点击重试附件。'});
+              }
             }finally{setAdding(false);}
-          }}>{exists?<CheckCircle2 size={14} aria-hidden="true"/>:<Plus size={14} aria-hidden="true"/>}{exists?'已创建':'创建提醒'}</button>}
+          }}>{exists?<CheckCircle2 size={14} aria-hidden="true"/>:<Plus size={14} aria-hidden="true"/>}{exists?'已创建':existing?'重试附件':'创建提醒'}</button>}
         </div>;
       })}
     </section>}

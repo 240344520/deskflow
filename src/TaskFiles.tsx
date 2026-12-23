@@ -53,7 +53,13 @@ export function useTaskFiles(view:WorkbenchView,taskId?:string){
     warn('');
     queue(old=>[...old,...next.map(file=>({key:deskId(),file}))]);
   }
-  async function upload(){
+  async function upload(target=id){
+    const split=target!==id;
+    const destination='/task-files/'+target;
+    if(split&&taskId){
+      const send=await settingsSender(view);
+      await send(destination+'?from='+encodeURIComponent(taskId),'{}');
+    }
     if(!pending.length)return;
     try{
       const send=await settingsSender(view);
@@ -61,18 +67,20 @@ export function useTaskFiles(view:WorkbenchView,taskId?:string){
         paint(key);
         const chunk=512*1024;
         for(let offset=0;offset<file.size;offset+=chunk){
-          const result=await send(path+'/'+key+'?size='+file.size+'&offset='+offset,file.slice(offset,offset+chunk),file.name);
+          const result=await send(destination+'/'+key+'?size='+file.size+'&offset='+offset,file.slice(offset,offset+chunk),file.name);
           if(result.saved){paint(key,100);break;}
           paint(key,Math.min(99,Math.floor((offset+chunk)*100/file.size)));
           if(offset+chunk>=file.size)throw Error('上传未确认');
         }
         setTimeout(()=>clear(key),240);
+        if(split)continue;
         queue(old=>old.filter(x=>x.key!==key));
         list(old=>[...old,{key,name:file.name}]);
       }
       await new Promise(resolve=>setTimeout(resolve,240));
     }catch(e){
       pending.forEach(x=>clear(x.key));
+      if(split)throw e;
       setRetry(true);
       throw Error('待办已保存，附件未全部上传。可重试附件或移除未上传文件。'+(e as Error).message);
     }
