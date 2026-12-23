@@ -21,8 +21,8 @@ export function Options({label,options,value,change,close}:{
   </ListBox>;
 }
 
-export function DatePanel({initial,shortcuts,value,fixedDay,allDay,onChange,close,label,zone=getLocalTimeZone()}:DateProps&{close:()=>void}){
-  const [day,clock]=(value||initial||fixedDay||'').split('T');
+export function DatePanel({onDay,onEnd,shortcuts,value,fixedDay,allDay,onChange,close,label,zone=getLocalTimeZone()}:DateProps&{close:()=>void}){
+  const [day,clock]=(value||fixedDay||'').split('T');
   const [date,pick]=useState(()=>day?parseDate(day):today(zone));
   const [time,setTime]=useState<Time|null>(()=>parseTime(clock||'09:00'));
   return <I18nProvider locale="zh-CN">
@@ -35,6 +35,11 @@ export function DatePanel({initial,shortcuts,value,fixedDay,allDay,onChange,clos
       <CalendarGrid>{day=><CalendarCell date={day}/>}</CalendarGrid>
     </Calendar>}
     {shortcuts&&<div className="planner-shortcuts">{shortcuts.map(([name,v])=><button type="button" key={name} onClick={()=>{onChange(v);close();}}>{name}</button>)}</div>}
+    {onDay&&<div className="planner-shortcuts">
+      <button type="button" onClick={()=>{onDay(date.toString(),false);close();}}>仅日期</button>
+      <button type="button" onClick={()=>{onDay(date.toString(),true);close();}}>全天</button>
+      {onEnd&&<button type="button" disabled={!time} onClick={()=>{onEnd(date.toString()+'T'+time!.toString().slice(0,5));close();}}>＋ 结束时间</button>}
+    </div>}
     <div className="desk-date-actions">
       {!fixedDay&&<button type="button" onClick={()=>pick(today(zone))}>今天</button>}
       {!allDay&&<TimeField aria-label="时间" hourCycle={24} value={time} onChange={setTime}>

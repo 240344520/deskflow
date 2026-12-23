@@ -1,5 +1,5 @@
 import {TaskRepeat} from './TaskRepeat';
-import {Star,CalendarCheck,Timer,AlarmClockPlus} from 'lucide-react';
+import {Star,Timer,AlarmClockPlus} from 'lucide-react';
 import {taskDates} from './taskDates';
 import {useTaskFiles} from './TaskFiles';
 import {useReflow} from './workbenchMotion';
@@ -132,17 +132,16 @@ export function TaskEditor({view,draft,close,save,connected,remember,tasks=[],fi
         update(quick.text,description);setWhen(localTime(quick.remindAt));setOffsets(quick.reminderOffsets??[0]);
       }}><Bell size={15}/>{reminderText(quick.remindAt,Date.now())}<span>{quick.text}</span>调整</button>}
       {!quick&&<>
-        {!calendarDay&&<div className="planner-row"><CalendarCheck size={16}/>
-          <DateField label="事项日期" allDay value={when.slice(0,10)||day} onChange={v=>{setDay(v);if(when)setWhen(v+when.slice(10));}}/>
-          {!calendarDay&&!!day&&<button type="button" className="planner-clear" aria-label="清除日期" onClick={()=>{setDay('');setWhen('');setAllDay(false);setInToday(true);repeat('');}}>×</button>}
-        </div>}
         <div className="planner-row"><Clock3 size={16}/>
-          <DateField label="事项时间" initial={day} fixedDay={calendarDay} value={when} shortcuts={calendarDay?undefined:[['15 分钟后',localTime(Date.now()+15*minute)],['1 小时后',localTime(Date.now()+60*minute)],['今晚',todayStr+'T20:00'],['明早 9 点',localTime(+tomorrow)]]}
+          <DateField label="事项时间" fixedDay={calendarDay} value={when||day} dayOnly={allDay&&!when}
+            shortcuts={calendarDay?undefined:[['15 分钟后',localTime(Date.now()+15*minute)],['1 小时后',localTime(Date.now()+60*minute)],['今晚',todayStr+'T20:00'],['明早 9 点',localTime(+tomorrow)]]}
+            onDay={(date,full)=>{setWhen('');setDay(date);setAllDay(full);}}
+            onEnd={end?undefined:start=>{setWhen(start);setEnd(localTime(+new Date(start)+60*minute));}}
             onChange={setWhen}/>
-          {when&&<button type="button" className="planner-clear" aria-label="清除时间" onClick={()=>{setWhen('');setDay(day||calendarDay||'');setInToday(true);}}>×</button>}
+          {(when||day&&!calendarDay||allDay)&&<button type="button" className="planner-clear" aria-label="清除时间"
+            onClick={()=>{setWhen('');setDay(calendarDay||'');setAllDay(false);setInToday(true);if(!calendarDay)repeat('');}}>×</button>}
         </div>
-        {day&&!when&&<label className="desk-check"><input type="checkbox" checked={allDay} onChange={e=>setAllDay(e.target.checked)}/>全天</label>}
-        {when&&<div className="planner-row"><Timer size={16}/><DateField label="结束时间" initial={end?undefined:localTime(+new Date(when)+60*minute)} value={end} onChange={setEnd}/>
+        {when&&end&&<div className="planner-row"><Timer size={16}/><DateField label="结束时间" value={end} onChange={setEnd}/>
           {end&&<button type="button" className="planner-clear" aria-label="清除结束时间" onClick={()=>setEnd('')}>×</button>}</div>}
         <TaskRepeat onDate={calendarDay?undefined:v=>{setDay(v);if(when)setWhen(v+when.slice(10));}} date={when.slice(0,10)||day} rule={recurrence} change={repeat} cycle={cycle} setCycle={setCycle}/>
         {when&&<>

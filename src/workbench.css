@@ -2848,3 +2848,14 @@ details:not([open])>summary.desk-action span:last-child{display:none}
  .desk-task-form .task-content .desk-task-description textarea{min-height:120px}
  .desk-task-form .task-content .desk-task-description textarea:focus{min-height:136px}
 }
+
+/* Inline task properties share a row, with keyboard focus kept distinct. */
+.desk-task-form :is(.planner-row,.planner-cycle) button.desk-choice{
+  border-color:transparent!important;background:transparent;box-shadow:none;transition:none;
+}
+.desk-task-form :is(.planner-row,.planner-cycle) button.desk-choice:is(:hover,[aria-expanded=true]){
+  color:var(--form-focus);background:transparent;
+}
+.desk-task-form :is(.planner-row,.planner-cycle) button.desk-choice[aria-haspopup=dialog] svg{display:none}
+.desk-task-form :is(.planner-row,.planner-cycle) button.desk-choice span{flex:0 1 auto}
+.planner-shortcuts+.planner-shortcuts{margin-top:4px}
