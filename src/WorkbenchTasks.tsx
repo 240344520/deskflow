@@ -1,6 +1,5 @@
 import {taskDates} from './taskDates';
 import {useTaskFiles} from './TaskFiles';
-import {rowSweep} from './rowSweep';
 import {useReflow} from './workbenchMotion';
 import {ChoiceField,DateField} from './WorkbenchFields';
 import {useEffect,useLayoutEffect,useRef,useState} from 'react';
@@ -473,7 +472,7 @@ export default function Tasks({view,id:widgetId,drafts,visible,tasks,save,postpo
       <nav className="desk-task-tabs">{['全部','今天','明天','7 天','30 天'].map(key=><button key={key} type="button" aria-pressed={filter===key} onClick={()=>select(key)}>{key}</button>)}
       </nav>
     </div>
-    <section ref={listRef} aria-label="任务清单" className="desk-task-list" {...rowSweep('.desk-task-list>div[data-motion-key]')} aria-busy={sync==='saving'}
+    <section ref={listRef} aria-label="任务清单" className="desk-task-list" aria-busy={sync==='saving'}
       {...hold.pointerEvents} onClickCapture={e=>{
         if(hold.suppressClick.current&&!(e.target as Element).closest('[popover]')){
           e.preventDefault();e.stopPropagation();hold.suppressClick.current=false;

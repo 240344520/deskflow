@@ -1,7 +1,6 @@
 import {TransferFill,saveOriginal} from './TransferFill';
 import {useEffect,useState,useRef} from 'react';
 import {FileDropzone} from './components/arc/file-dropzone/file-dropzone';
-import {rowSweep} from './rowSweep';
 import {Download,X} from 'lucide-react';
 import {deskId,settingsPath,settingsSender} from './workbenchPreferences';
 import type {WorkbenchView} from './workbenchView';
@@ -117,7 +116,7 @@ export function useTaskFiles(view:WorkbenchView,taskId?:string){
         note="最多 20 个文件 · 单个不超过 80 MB" compactAt={files.length||pending.length?0:undefined} onSelectFiles={add}/>
     </div>
     {error&&<small role="alert">{error}</small>}
-    {!!(files.length||pending.length)&&<div className="workbench-message-attachments" {...rowSweep('.workbench-file-card')}>
+    {!!(files.length||pending.length)&&<div className="workbench-message-attachments">
       {files.map(item=>attachment(item))}
       {pending.map(({key,file})=>attachment({key,name:file.name},file))}
     </div>}

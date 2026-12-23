@@ -10,6 +10,10 @@ import './media/page-media.css';
 import { AppearanceProvider } from './Appearance';
 import { WorkspaceProvider } from './WorkspaceProvider';
 import App from './App';
+import {installFocusFeedback} from './focusFeedback';
+
+const cleanupFocus = installFocusFeedback(window);
+if (import.meta.hot) import.meta.hot.dispose(cleanupFocus);
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

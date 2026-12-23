@@ -207,10 +207,8 @@
 }
 
 @media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
- .workbench-message-row,.workbench-message-file{transition:background-color .18s ease-out,transform .12s ease-out}
- .workbench-message-row[data-swept],.workbench-message-file[data-swept]{background-color:var(--action-hover-bg);transition-duration:60ms}
- .workbench-message-source-icon,.workbench-message-row-end>svg,.workbench-message-file>svg{transition:translate .18s ease-out,scale .18s ease-out}
- .workbench-message-row:is(:hover,[data-swept]) .workbench-message-source-icon,
- .workbench-message-file:is(:hover,[data-swept])>svg{translate:0 -2px;scale:1.07;transition-duration:90ms}
- .workbench-message-row:is(:hover,[data-swept]) .workbench-message-row-end>svg{translate:3px 0;transition-duration:90ms}
+ .workbench-message-row,.workbench-message-file{transition:transform .12s ease-out}
+ .workbench-message-row:hover .workbench-message-source-icon,
+ .workbench-message-file:hover>svg{translate:0 -2px;scale:1.07;transition:translate 90ms ease-out,scale 90ms ease-out}
+ .workbench-message-row:hover .workbench-message-row-end>svg{translate:3px 0;transition:translate 90ms ease-out}
 }

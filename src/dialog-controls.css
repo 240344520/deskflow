@@ -9,7 +9,7 @@
 dialog {
   --field-fill:color-mix(in srgb,var(--ink) 4%,transparent);
   --field-stroke:color-mix(in srgb,var(--ink) 13%,transparent);
-  --focus-halo:color-mix(in srgb,var(--blue) 15%,transparent);
+  --option-fill:color-mix(in srgb,var(--blue) 15%,transparent);
 }
 dialog:is(.account-dialog,.side-drawer,.resource-filter-sheet)>header,
 dialog.resource-detail-dialog .resource-dialog-toolbar {border-bottom:0}
@@ -38,7 +38,7 @@ dialog.resource-filter-sheet>footer {border-top:0}
 dialog:is(.page-media-editor,.account-dialog,.side-drawer,.resource-filter-sheet) :is(
   input:where(:not([type]),[type=text],[type=email],[type=password],[type=url],[type=tel],[type=number],[type=date],[type=time],[type=datetime-local]),
   textarea,select,.desk-choice
-):not(:where(.desk-capture *,.desk-lanes *,.account-nickname *,.search-field *,[hidden])){
+):not(:where(.desk-capture *,.desk-lanes *,.account-nickname *,.hd-picker-search *,.search-field *,[hidden])){
   box-sizing:border-box;
   min-width:0;
   color:var(--ink);
@@ -46,10 +46,10 @@ dialog:is(.page-media-editor,.account-dialog,.side-drawer,.resource-filter-sheet
   border:1px solid var(--field-stroke);
   font-weight:400;
   line-height:1.5;
-  transition:box-shadow .16s;
+  transition:border-color .14s,background-color .14s;
   &::placeholder {color:var(--muted);opacity:.85}
-  &:hover:enabled {border-color:color-mix(in srgb,var(--ink) 28%,transparent)}
-  &:focus {background-color:var(--dialog-panel,var(--surface));border-color:var(--blue);box-shadow:0 0 0 3px var(--focus-halo)}
+  &:hover:enabled:not(:focus) {border-color:color-mix(in srgb,var(--ink) 28%,transparent)}
+  &:focus {background-color:var(--dialog-panel,var(--surface));border-color:var(--field-focus)}
   &:is([aria-invalid=true],:user-invalid){border-color:#d94b4b}
   &:disabled{cursor:not-allowed;opacity:.6}
 }
@@ -100,7 +100,7 @@ dialog.page-media-editor .desk-field-popup{
 .desk-field-popup [role=option]{padding:7px 11px;justify-content:space-between;gap:10px;overflow-wrap:anywhere;box-sizing:border-box}
 .desk-field-popup [role=option] svg{flex:none}
 .desk-field-popup :is([role=option],button,[role=gridcell]>div):hover{background:var(--field-fill)}
-.desk-field-popup [role=option][aria-selected=true]{background:var(--focus-halo);color:var(--blue)}
+.desk-field-popup [role=option][aria-selected=true]{background:var(--option-fill);color:var(--blue)}
 .desk-field-popup :is([data-focus-visible],:focus-visible){outline:2px solid var(--blue);outline-offset:-2px}
 .desk-field-popup .desk-month-nav,.desk-date-actions{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:4px}
 .desk-month-nav h2{margin:0;font-size:15px}
@@ -116,3 +116,28 @@ dialog.page-media-editor .desk-field-popup{
 .desk-date-actions [role=spinbutton]{padding:2px 6px;border-radius:6px;cursor:text;font-size:16px}
 .desk-date-actions [role=spinbutton]:focus{background:var(--blue);color:white;outline:none}
 @media(pointer:coarse){.desk-field-popup [role=option],.desk-field-popup button,.desk-field-popup [role=gridcell]>div{min-height:40px}}
+
+/* Paint one stroke inside the existing bounds. Compound fields own their focus. */
+:root{--field-focus:#476c9c}
+:root[data-appearance=dark]{--field-focus:#96bced}
+:root{--field-focus-size:1px}
+:root body :is(input:where(:not([type]),[type=text],[type=search],[type=email],[type=password],[type=url],[type=tel],[type=number],[type=date],[type=time],[type=datetime-local]),textarea,select,.desk-choice):focus:not(:where(.desk-capture *,.account-nickname *,.hd-picker-search *,.site-lock-code *,[data-site-search-input])){
+  --field-line:var(--field-focus);
+  border-color:var(--field-line);
+  caret-color:var(--field-line);
+  box-shadow:none;
+  outline:none;
+  &:is(:focus-visible, .desk-widget textarea){outline:var(--field-focus-size,1px) solid var(--field-line)}
+  outline-offset:calc(-1 * var(--field-focus-size,1px));
+  &:is([aria-invalid=true],:user-invalid){--field-line:#d94b4b}
+  @media(forced-colors:active){outline:2px solid Highlight}
+}
+:root :is(.account-nickname,.hd-picker-search,.desk-capture):has(:is(input,textarea):focus){
+  border-color:var(--field-focus);
+  outline:none;
+  &:is(:focus-visible, .desk-capture){outline:var(--field-focus-size,1px) solid var(--field-focus)}
+  outline-offset:calc(-1 * var(--field-focus-size,1px));
+  box-shadow:none;
+}
+:root :is(.account-nickname,.hd-picker-search,.desk-capture) :is(input,textarea):focus{outline:none;box-shadow:none}
+@media(forced-colors:active){:root{--field-focus:Highlight;--field-focus-size:2px}}
