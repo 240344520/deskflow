@@ -423,7 +423,8 @@ export function FileDropzone({ onSelectFiles, disabled = false, accept, multiple
       <motion.button ref={dropRef} disabled={disabled} type="button" className={styles.trigger} onClick={() => inputRef.current?.click()} aria-describedby={compact ? descriptionId : `${descriptionId} ${noteId}`}
         initial={false} animate={{ paddingTop: compact ? 16 : 26, paddingBottom: compact ? (rowsInside ? 8 : 16) : rowsInside ? 26 : 34 }} transition={reduce ? instant : motionTokens.spring.smooth}>
         {/* Three sheets fan open on hover and spread wider under a file; a folded prompt opens them again to receive it. */}
-        <AnimatePresence initial={false}>{(!compact || dragging) && <motion.span key="icon" className={styles.iconSlot} {...slot}>
+        {/* An external compactAt change swaps the prompt and sibling rows in one layout pass. */}
+        <AnimatePresence key={`icon-${compactAt}`} initial={false}>{(!compact || dragging) && <motion.span key="icon" className={styles.iconSlot} {...slot}>
           <span className={styles.sheets} aria-hidden="true">
             <span className={styles.sheet} data-sheet="back" />
             <span className={styles.sheet} data-sheet="side" />
@@ -432,7 +433,7 @@ export function FileDropzone({ onSelectFiles, disabled = false, accept, multiple
         </motion.span>}</AnimatePresence>
         <strong className={styles.label}><TextSwap text={dragging ? dropCopy : label} className={styles.labelText} reduce={reduce} /></strong>
         <span id={descriptionId} className={styles.hint}>{description}</span>
-        <AnimatePresence initial={false}>{!compact && <motion.span key="note" className={styles.noteSlot} {...slot}><small id={noteId} className={styles.note}>{noteCopy}</small></motion.span>}</AnimatePresence>
+        <AnimatePresence key={`note-${compactAt}`} initial={false}>{!compact && <motion.span key="note" className={styles.noteSlot} {...slot}><small id={noteId} className={styles.note}>{noteCopy}</small></motion.span>}</AnimatePresence>
       </motion.button>
       {inside && list}
     </div>

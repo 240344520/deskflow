@@ -1,5 +1,5 @@
 import {TaskRepeat} from './TaskRepeat';
-import {Star,Timer,AlarmClockPlus} from 'lucide-react';
+import {Star,Timer,AlarmClockPlus,CalendarCheck} from 'lucide-react';
 import {taskDates} from './taskDates';
 import {useTaskFiles} from './TaskFiles';
 import {useReflow,useTaskLayout} from './workbenchMotion';
@@ -134,7 +134,7 @@ export function TaskEditor({view,draft,close,save,connected,remember,tasks=[],fi
         update(quick.text,description);setWhen(localTime(quick.remindAt));setOffsets(quick.reminderOffsets??[0]);
       }}><Bell size={15}/>{reminderText(quick.remindAt,Date.now())}<span>{quick.text}</span>调整</button>}
       {!quick&&<>
-        <div className="planner-row"><Clock3 size={16}/>
+        <div className="planner-row"><CalendarCheck size={16} aria-hidden="true"/>
           <DateField label="事项时间" fixedDay={calendarDay} value={when||day} dayOnly={allDay&&!when}
             shortcuts={calendarDay?undefined:[['15 分钟后',localTime(Date.now()+15*minute)],['1 小时后',localTime(Date.now()+60*minute)],['今晚',todayStr+'T20:00'],['明早 9 点',localTime(+tomorrow)]]}
             onDay={(date,full)=>{setWhen('');setDay(date);setAllDay(full);}}
@@ -149,7 +149,7 @@ export function TaskEditor({view,draft,close,save,connected,remember,tasks=[],fi
             const preset=!custom.includes(i)&&reminderChoices.some(([key])=>key===String(minutes));
             const change=(n:number)=>setOffsets(offsets.map((v,index)=>i===index?n:v));
             return <section className="task-alert" key={i}>
-              <ChoiceField label={i?'提醒时间 '+(i+1):'提醒时间'} value={preset?String(minutes):'custom'}
+              <ChoiceField labelIcon={<AlarmClock size={16} aria-hidden="true"/>} label={i?'提醒时间 '+(i+1):'提醒时间'} value={preset?String(minutes):'custom'}
                 labelHint={Number.isInteger(minutes)&&minutes>=0&&minutes<=525600?localTime(+new Date(when)-minutes*minute).replace('T',' '):undefined}
                 options={[...reminderChoices,['custom','自定义'],['off',offsets.length===1?'不提醒':'移除此提醒']]}
                 onChange={key=>{
@@ -161,7 +161,7 @@ export function TaskEditor({view,draft,close,save,connected,remember,tasks=[],fi
                 onChange={e=>change(e.target.valueAsNumber)}/></label>}
             </section>;
           })}
-          {!offsets.length&&<ChoiceField label="提醒时间" value="off" options={[['off','不提醒'],...reminderChoices,['custom','自定义']]}
+          {!offsets.length&&<ChoiceField labelIcon={<AlarmClock size={16} aria-hidden="true"/>} label="提醒时间" value="off" options={[['off','不提醒'],...reminderChoices,['custom','自定义']]}
             onChange={key=>{if(key!=='off')setOffsets([key==='custom'?10:Number(key)]);}}/>}
           {offsets.length>0&&offsets.length<10&&<div><button type="button" onClick={()=>{
             const next=[15,0,5,30,60,120,720,1440,10,20].find(n=>!offsets.includes(n))!;
@@ -189,9 +189,10 @@ export function TaskEditor({view,draft,close,save,connected,remember,tasks=[],fi
         const exists=existing&&!incomplete.has(existing.id);
         return <div key={at} data-selected={selected||undefined}>
           <button type="button" aria-pressed={selected} onClick={()=>{setWhen(value);setCustom([]);setOffsets([lead]);}}>
-            {selected?<CheckCircle2 size={17}/>:<Clock3 size={17}/>}
-            <span><b>{label} · {subject}</b><small>{selected?'已选 ':'事项 '}{value.slice(5).replace('T',' ')}{!selected&&(' · '+(lead?'提前 '+lead+' 分钟':'到点提醒'))}</small></span>
+            <Clock3 size={17} aria-hidden="true"/>
+            <span><b>{label} · {subject}</b><small>事项 {value.slice(5).replace('T',' ')}{!selected&&(' · '+(lead?'提前 '+lead+' 分钟':'到点提醒'))}</small></span>
           </button>
+          {selected&&<span className="task-date-selected"><CheckCircle2 size={14} aria-hidden="true"/>已选</span>}
           {!selected&&addReminder&&<button type="button" aria-live="polite" disabled={adding} title={exists?"打开已创建的提醒":undefined} onClick={async()=>{
             if(exists){setRelated(existing);return;}
             setAdding(true);

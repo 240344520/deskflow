@@ -1435,6 +1435,7 @@ a.workbench-card>.desk-status{position:absolute;right:10px;top:10px;margin:0}
   }
   .desk-task-form .task-content{transition:row-gap var(--task-expand)}
   .task-content .task-files .desk-upload button{transition:padding-block var(--task-expand)}
+  .task-content .task-files{transition:min-height var(--task-expand)}
 }
 .workbench-tool-editor .desk-board .desk-capture textarea:focus{
   height:var(--draft-height,auto);min-height:3lh;max-height:min(68dvh,620px);overflow-y:auto
@@ -2739,10 +2740,11 @@ details:not([open])>summary.desk-action span:last-child{display:none}
 .task-dates button span{display:grid;gap:3px;min-width:0}
 .task-dates b{font-size:13px;line-height:1.45;font-weight:500}
 .task-dates small{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
-.task-dates button+button{
-  flex:none;min-width:88px;justify-content:center;gap:4px;padding:0 11px;border-radius:999px;white-space:nowrap;
+.task-dates button+button,.task-date-selected{
+  display:flex;align-items:center;box-sizing:border-box;min-height:34px;flex:none;min-width:88px;justify-content:center;gap:4px;padding:0 11px;border-radius:999px;white-space:nowrap;
   font-size:12px;font-weight:500;background:color-mix(in srgb,currentColor 9%,transparent)
 }
+.task-date-selected{color:var(--blue);background:transparent}
 .task-dates button+button svg{color:currentColor}
 @media(hover:hover) and (pointer:fine){
   .task-dates button+button:enabled:hover{background:color-mix(in srgb,currentColor 16%,transparent)}
@@ -2767,6 +2769,8 @@ details:not([open])>summary.desk-action span:last-child{display:none}
 .task-dates>div:is(:hover,[data-selected]){background:color-mix(in srgb,var(--blue) 9%,transparent)}
 .task-dates [data-selected] :is(svg,small){color:var(--blue)}
 .task-files>small{color:var(--ink)}
+/* Keep the empty prompt's footprint for the compact prompt plus the first attachment. */
+.task-files{min-height:calc(137px + 2 * var(--task-drop-padding,14px))}
 .task-files .desk-upload button{padding-block:var(--task-drop-padding,14px)!important}
 .desk-task-form[data-file-over] .desk-upload{outline:2px dashed var(--blue);outline-offset:2px;border-radius:20px}
 .desk-task-form>.task-files{grid-column:1/-1}
@@ -2806,8 +2810,9 @@ details:not([open])>summary.desk-action span:last-child{display:none}
 .task-file .workbench-file-open>span:nth-child(2){flex:1;min-width:0}
 
 .desk-task-edit .task-alert{display:grid;gap:6px;min-width:0}
-.desk-choice-heading{display:flex;align-items:baseline;justify-content:space-between;gap:4px}
-.desk-choice-heading small{font-weight:400;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.desk-choice-heading{display:flex;align-items:center;gap:9px}
+.desk-choice-heading>svg{flex:none;color:var(--form-muted)}
+.desk-choice-heading small{margin-inline-start:auto;font-weight:400;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
 
 /* Task properties stay local to this editor, including focus and dark mode. */
 .desk-task-form{row-gap:16px}
@@ -2856,7 +2861,6 @@ details:not([open])>summary.desk-action span:last-child{display:none}
 .desk-task-form :is(.planner-row,.planner-cycle) button.desk-choice:is(:hover,[aria-expanded=true]){
   color:var(--form-focus);background:transparent;
 }
-.desk-task-form :is(.planner-row,.planner-cycle) button.desk-choice[aria-haspopup=dialog] svg{display:none}
 .desk-task-form :is(.planner-row,.planner-cycle) button.desk-choice span{flex:0 1 auto}
 .desk-field-popup:has(.planner-shortcuts){min-width:min(340px,100vw - 16px)}
 dialog.page-media-editor .desk-field-popup:has(.planner-shortcuts){max-height:min(550px,100dvh - 16px)}

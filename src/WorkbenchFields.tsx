@@ -15,8 +15,8 @@ export function ColorChoice({label,value,onChange,mini=false}:{label:string;valu
   </Field>;
 }
 
-function Field({label,text,date,compact,color,disabled,labelHint,labelClass,children}:{
-  label:string;text:string;disabled?:boolean;labelHint?:string;labelClass?:string;color?:boolean;date?:boolean;compact?:boolean;children:(close:()=>void)=>ReactNode
+function Field({label,text,date,compact,color,disabled,labelIcon,labelHint,labelClass,children}:{
+  label:string;text:string;disabled?:boolean;labelIcon?:ReactNode;labelHint?:string;labelClass?:string;color?:boolean;date?:boolean;compact?:boolean;children:(close:()=>void)=>ReactNode
 }){
   const {trigger,panel,menu}=useFieldMenu();
   const anchor=useRef<HTMLButtonElement>(null);
@@ -66,7 +66,7 @@ function Field({label,text,date,compact,color,disabled,labelHint,labelClass,chil
       {!compact&&<>{text.toUpperCase()}<ChevronDown size={14}/></>}</>:<><span data-placeholder={!text||undefined}>{text||(label==='事项时间'?'设置事项时间':'选择日期和时间')}</span>{date?<CalendarDays size={17}/>:<ChevronDown size={15}/>}</>}
   </button>;
   return <>
-    {color&&!compact?<div className="desk-check">{label}{button}</div>:compact?button:<label className={labelClass}>{labelHint?<span className="desk-choice-heading">{label}<small>{labelHint}</small></span>:label}{button}</label>}
+    {color&&!compact?<div className="desk-check">{label}{button}</div>:compact?button:<label className={labelClass}>{labelIcon||labelHint?<span className="desk-choice-heading">{labelIcon}{label}{labelHint&&<small>{labelHint}</small>}</span>:label}{button}</label>}
     {parent&&createPortal(<div {...panel} popover="auto" className="desk-field-popup" role={date||color?'dialog':undefined}
       aria-label={date||color?label:undefined} onKeyDown={e=>{
         if(e.key==='Escape'){e.preventDefault();e.stopPropagation();close();}
@@ -75,8 +75,8 @@ function Field({label,text,date,compact,color,disabled,labelHint,labelClass,chil
 }
 
 export type Choice=readonly [string,string];
-export function ChoiceField({label,name,value,options,compact,onChange,disabled,labelHint,labelClass}:{
-  label:string;disabled?:boolean;labelHint?:string;labelClass?:string;name?:string;value:string;options:readonly Choice[];compact?:boolean;onChange?:(key:string)=>void
+export function ChoiceField({label,name,value,options,compact,onChange,disabled,labelIcon,labelHint,labelClass}:{
+  label:string;disabled?:boolean;labelIcon?:ReactNode;labelHint?:string;labelClass?:string;name?:string;value:string;options:readonly Choice[];compact?:boolean;onChange?:(key:string)=>void
 }){
   const [local,setLocal]=useState(value);
   const selected=onChange?value:local;
@@ -84,7 +84,7 @@ export function ChoiceField({label,name,value,options,compact,onChange,disabled,
   if(!current)return null;
   return <>
     {name&&<input type="hidden" name={name} value={current[0]}/>}
-    <Field label={label} text={current[1]} compact={compact} disabled={disabled} labelHint={labelHint} labelClass={labelClass}>{close=>
+    <Field label={label} text={current[1]} compact={compact} disabled={disabled} labelIcon={labelIcon} labelHint={labelHint} labelClass={labelClass}>{close=>
       <Options label={label} options={options} value={current[0]} change={onChange??setLocal} close={close}/>}
     </Field>
   </>;
