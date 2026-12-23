@@ -2,7 +2,7 @@ import {TaskRepeat} from './TaskRepeat';
 import {Star,Timer,AlarmClockPlus} from 'lucide-react';
 import {taskDates} from './taskDates';
 import {useTaskFiles} from './TaskFiles';
-import {useReflow} from './workbenchMotion';
+import {useReflow,useTaskLayout} from './workbenchMotion';
 import {ChoiceField,DateField} from './WorkbenchFields';
 import {useEffect,useLayoutEffect,useRef,useState} from 'react';
 import {TaskMenu,VoiceCapture,dayOf,dayKey} from './WorkbenchTaskExtras';
@@ -56,6 +56,8 @@ function suggestedOffset(at:number,deadline:boolean,text:string){
 
 type Draft=Pick<DeskTask,'cycle'|'duration'|'allDay'|'memo'|'text'|'description'|'remindAt'|'reminderOffsets'|'snoozeAt'|'habit'|'priority'|'recurrence'|'date'>&{task?:DeskTask;newId?:string};
 export function TaskEditor({view,draft,close,save,connected,remember,tasks=[],finishSplit,addReminder}:{tasks?:DeskTask[];finishSplit?:()=>void;addReminder?:(task:DeskTask)=>Promise<boolean>;refresh?:()=>Promise<void>;view:WorkbenchView;remember?:(title:string,description:string)=>void;draft:Draft;close:()=>void;save:(value:Draft)=>Promise<boolean>;connected:boolean}){
+  const editor=useRef<HTMLDivElement>(null);
+  useTaskLayout(editor);
   const calendarDay=!draft.task?draft.date:undefined;
   const todayStr=dayKey(new Date());
   const files=useTaskFiles(view,draft.task?.id);
@@ -118,7 +120,7 @@ export function TaskEditor({view,draft,close,save,connected,remember,tasks=[],fi
     if(!await save({...draft,reminderOffsets,snoozeAt,...plan,newId:files.id,text:title,description:description.trim()?description:undefined,remindAt,habit:(!!recurrence&&habit)||undefined,priority:priority===4?undefined:priority,recurrence:recurrence||undefined,date:nextDate,memo:!remindAt&&!nextDate&&inToday||undefined}))throw Error('未保存，请核对最新清单后重试。');
     await files.upload();
   }}>
-    <div {...files.drop} className="desk-task-form">
+    <div {...files.drop} ref={editor} className="desk-task-form">
     {files.retry?files.field:<>
       <div className="desk-title-field">
         <label><input aria-label="标题" value={text} autoComplete="off" maxLength={160} onChange={e=>update(e.target.value,description)}
@@ -137,12 +139,10 @@ export function TaskEditor({view,draft,close,save,connected,remember,tasks=[],fi
             shortcuts={calendarDay?undefined:[['15 分钟后',localTime(Date.now()+15*minute)],['1 小时后',localTime(Date.now()+60*minute)],['今晚',todayStr+'T20:00'],['明早 9 点',localTime(+tomorrow)]]}
             onDay={(date,full)=>{setWhen('');setDay(date);setAllDay(full);}}
             onEnd={end?undefined:start=>{setWhen(start);setEnd(localTime(+new Date(start)+60*minute));}}
+            onClear={when||day&&!calendarDay||allDay?()=>{setWhen('');setDay(calendarDay||'');setAllDay(false);setInToday(true);if(!calendarDay)repeat('');}:undefined}
             onChange={setWhen}/>
-          {(when||day&&!calendarDay||allDay)&&<button type="button" className="planner-clear" aria-label="清除时间"
-            onClick={()=>{setWhen('');setDay(calendarDay||'');setAllDay(false);setInToday(true);if(!calendarDay)repeat('');}}>×</button>}
         </div>
-        {when&&end&&<div className="planner-row"><Timer size={16}/><DateField label="结束时间" value={end} onChange={setEnd}/>
-          {end&&<button type="button" className="planner-clear" aria-label="清除结束时间" onClick={()=>setEnd('')}>×</button>}</div>}
+        {when&&end&&<div className="planner-row"><Timer size={16}/><DateField label="结束时间" value={end} onChange={setEnd} onClear={()=>setEnd('')}/></div>}
         <TaskRepeat onDate={calendarDay?undefined:v=>{setDay(v);if(when)setWhen(v+when.slice(10));}} date={when.slice(0,10)||day} rule={recurrence} change={repeat} cycle={cycle} setCycle={setCycle}/>
         {when&&<>
           {offsets.map((minutes,i)=>{

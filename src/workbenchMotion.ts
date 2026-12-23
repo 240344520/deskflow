@@ -62,3 +62,51 @@ export function folderOrigin(dialog:HTMLDialogElement,id:string){
   const x=a.left-b.left+(a.width-b.width)/2,y=a.top-b.top+(a.height-b.height)/2;
   return {translate:x+'px '+y+'px',scale:String(Math.min(.76,Math.max(.22,a.width/b.width))),opacity:0};
 }
+
+// Only structural changes move fields. Scrolling and typing leave focus in place.
+export function useTaskLayout(root:RefObject<HTMLElement|null>){
+  useLayoutEffect(()=>{
+    const form=root.current,dialog=form?.closest('dialog');
+    if(!form||!dialog)return;
+    const timing={duration:220,easing:'cubic-bezier(.2,.7,.2,1)'};
+    const positions=()=>new Map(Array.from(form.querySelectorAll<HTMLElement>(
+      '.desk-task-edit > *, .task-content > *'
+    ),node=>[node,node.offsetTop] as const));
+    let rows=positions(),height=dialog.offsetHeight;
+    let resize:Animation|undefined;
+    function reset(){
+      resize?.cancel();
+      height=dialog!.offsetHeight;
+      rows=positions();
+    }
+    const frame=requestAnimationFrame(reset);
+    const changes=new MutationObserver(records=>{
+      if(!records.some(r=>[...r.addedNodes,...r.removedNodes].some(n=>n.nodeType===1)))return;
+      if(!dialog.open||!height||!motionAllowed()){reset();return;}
+      const from=resize?.playState==='running'?dialog.offsetHeight:height;
+      resize?.cancel();
+      height=dialog.offsetHeight;
+      const next=positions();
+      if(from!==height)resize=dialog.animate({height:[from+'px',height+'px']},{...timing,id:'task-resize'});
+      for(const [node,top] of next){
+        const old=rows.get(node);
+        if(old===top)continue;
+        const move=node.getAnimations().find(a=>a.id==='task-shift');
+        const remaining=move?parseFloat(getComputedStyle(node).translate.split(' ')[1])||0:0;
+        move?.cancel();
+        const y=old===undefined?5:old-top+remaining;
+        node.animate({translate:['0 '+y+'px','0 0'],...(old===undefined?{opacity:[0,1]}:{})},
+          {...timing,id:'task-shift'});
+      }
+      rows=next;
+    });
+    changes.observe(form,{childList:true,subtree:true});
+    window.addEventListener('resize',reset);
+    return ()=>{
+      cancelAnimationFrame(frame);
+      changes.disconnect();
+      window.removeEventListener('resize',reset);
+      resize?.cancel();
+    };
+  },[root]);
+}
