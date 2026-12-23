@@ -29,7 +29,7 @@ function reminderText(at:number,now:number,filter?:string){
 }
 
 type Draft=Pick<DeskTask,'memo'|'text'|'description'|'remindAt'|'habit'|'priority'|'recurrence'|'date'>&{task?:DeskTask;newId?:string};
-export function TaskEditor({view,draft,close,save,connected,remember,tasks=[],addReminder}:{tasks?:DeskTask[];addReminder?:(task:DeskTask)=>Promise<boolean>;refresh?:()=>Promise<void>;view:WorkbenchView;remember?:(title:string,description:string)=>void;draft:Draft;close:()=>void;save:(value:Draft)=>Promise<boolean>;connected:boolean}){
+export function TaskEditor({view,draft,close,save,connected,remember,tasks=[],finishSplit,addReminder}:{tasks?:DeskTask[];finishSplit?:()=>void;addReminder?:(task:DeskTask)=>Promise<boolean>;refresh?:()=>Promise<void>;view:WorkbenchView;remember?:(title:string,description:string)=>void;draft:Draft;close:()=>void;save:(value:Draft)=>Promise<boolean>;connected:boolean}){
   const calendarDay=!draft.task?draft.date:undefined;
   const todayStr=dayKey(new Date());
   const files=useTaskFiles(view,draft.task?.id);
@@ -51,12 +51,17 @@ export function TaskEditor({view,draft,close,save,connected,remember,tasks=[],ad
   const update=(title:string,body:string)=>{
     setText(title);describe(body);remember?.(title,body);
   };
+  // Keep the source available for further attachment copies until the editor closes.
+  const [split,setSplit]=useState<{id:string;title:string;body:string;pending:typeof files.pending}>();
+  const replaced=!!split&&!!finishSplit&&!adding&&!incomplete.size&&!when&&!draft.remindAt&&!draft.date&&!recurrence&&
+    split.title===text&&split.body===description&&split.pending===files.pending&&tasks.some(t=>t.id===split.id&&!t.done&&t.description===description&&t.remindAt);
   const quick=connected&&!calendarDay&&!draft.task&&!when?quickReminder(text,Date.now()):undefined;
   const tomorrow=new Date();
   tomorrow.setDate(tomorrow.getDate()+1);tomorrow.setHours(9,0,0,0);
   return <WorkbenchEditor pending={adding} title={draft.task?'编辑待办':'新增待办'}
     titleAction={calendarDay?<span className="desk-task-meta">{calendarDay} · 保存到工作台待办</span>:draft.task&&<span className="desk-task-meta">{laneOf(draft.task)}{dayOf(draft.task)&&' · '+dayOf(draft.task)}</span>}
-    close={close} confirmLabel={files.retry?'重试附件':undefined} done="待办已保存" save={async()=>{
+    close={()=>{if(replaced)finishSplit();close();}} confirmLabel={replaced?'完成拆分':files.retry?'重试附件':undefined} done="待办已保存" save={async()=>{
+    if(replaced)return '已保留拆出的提醒';
     if(files.retry)return files.upload();
     const remindAt=when?new Date(when).getTime():quick?.remindAt;
     const title=quick?.text??text.trim();
@@ -117,6 +122,7 @@ export function TaskEditor({view,draft,close,save,connected,remember,tasks=[],ad
               if(!existing&&!await addReminder(item))return;
               try{
                 await files.upload(item.id);
+                setSplit({id:item.id,title:text,body:description,pending:files.pending});
                 setIncomplete(old=>{const next=new Set(old);next.delete(item.id);return next;});
               }catch{
                 setIncomplete(old=>new Set(old).add(item.id));
@@ -248,7 +254,8 @@ export default function Tasks({view,id:widgetId,drafts,visible,tasks,save,postpo
     }finally{setPostponing(false);}
   }
   const shown=pending.filter(t=>matchesFilter(t,filter))
-    .sort((a,b)=>(a.priority??4)-(b.priority??4)||(filter==='全部'?0:(dayOf(a)??'9999-99-99').localeCompare(dayOf(b)??'9999-99-99')||(a.remindAt??Number.MAX_SAFE_INTEGER)-(b.remindAt??Number.MAX_SAFE_INTEGER)));
+    .sort((a,b)=>(dayOf(a)??'9999-99-99').localeCompare(dayOf(b)??'9999-99-99')||
+      (a.remindAt??Infinity)-(b.remindAt??Infinity)||(a.priority??4)-(b.priority??4));
   if(filter==='全部'||filter==='今天'){
     shown.push(...done.filter(t=>t.completedAt&&dayKey(new Date(t.completedAt))===today));
   }
@@ -574,7 +581,11 @@ export default function Tasks({view,id:widgetId,drafts,visible,tasks,save,postpo
         </div>
       </section>
     </WorkbenchEditor>}
-    {draft&&<TaskEditor view={view} tasks={tasks} addReminder={async item=>{
+    {draft&&<TaskEditor view={view} tasks={tasks} finishSplit={()=>{
+      const source=draft.task;
+      if(!source){if(!board)drafts.delete(formKey);return;}
+      if(JSON.stringify(source)===JSON.stringify(tasks.find(t=>t.id===source.id)))remove(source);
+    }} addReminder={async item=>{
       if(full){showSiteToast({type:'error',text:'待办数量已达上限'});return false;}
       return save([item,...tasks],item.id);
     }} refresh={refresh} remember={!draft.task&&!board?(text,description)=>drafts.set(formKey,JSON.stringify({text,description})):undefined} draft={draft} connected={connected} close={()=>edit(undefined)} save={submit}/>}

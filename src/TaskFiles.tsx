@@ -130,7 +130,7 @@ export function useTaskFiles(view:WorkbenchView,taskId?:string){
     </div>}
     {preview&&<TaskPreview {...preview} close={()=>open(undefined)}/>}
   </div>;
-  return {id,field,drop,upload,retry};
+  return {id,field,drop,upload,retry,pending};
 }
 
 function TaskPreview({url,file,name,close}:{url:string;file?:File;name:string;close:()=>void}){
@@ -155,7 +155,7 @@ function TaskPreview({url,file,name,close}:{url:string;file?:File;name:string;cl
   return <SideDrawer title={name} width={900} onClose={close} onBack={close} backLabel="返回待办">
     {()=>failed?<p>暂不支持在线查看。{!file&&<a href={url+'?download'} download={name}>下载原件</a>}</p>
       :text!==undefined?<pre style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere'}}>{text}{text.length>=500000?'…':''}</pre>
-      :!src?'正在读取…':/\.pdf$/i.test(name)?<iframe src={src} title={name} style={{width:'100%',height:'100%',border:0}}/>
+      :!src?'正在读取…':/\.pdf$/i.test(name)?<iframe src={src+'#pagemode=thumbs'} title={name} style={{width:'100%',height:'100%',border:0}}/>
       :/\.(mp4|webm)$/i.test(name)?<video src={src} controls style={{maxWidth:'100%'}}/>
       :/\.(mp3|wav)$/i.test(name)?<audio src={src} controls/>:<img src={src} alt={name} style={{maxWidth:'100%'}}/>}
   </SideDrawer>;
