@@ -1,3 +1,4 @@
+import {validCycle} from './task-cycle.mjs';
 import {taskFiles} from './task-files.mjs';
 import { createHash, randomBytes } from 'node:crypto';
 import { existsSync } from 'node:fs';
@@ -89,7 +90,7 @@ const validTask = named({
   priority: range(1, 4),
   recurrence: v => typeof v === 'string' && v.length <= 200,
   date: v => typeof v === 'string' && /^\d{4}-\d\d-\d\d$/.test(v),
-  reminderOffsets: validOffsets, snoozedFrom: n => Number.isSafeInteger(n) && n>0, snoozeAt: n => Number.isSafeInteger(n) && n>0 && n%60000===0,
+  cycle: validCycle, duration: n=>Number.isInteger(n)&&n>0&&n<=525600, allDay: boolean, reminderOffsets: validOffsets, snoozedFrom: n => Number.isSafeInteger(n) && n>0, snoozeAt: n => Number.isSafeInteger(n) && n>0 && n%60000===0,
   remindAt: n => range(1000000000000, 9999999999999)(n) && n % 60000 === 0,
 }, ['id', 'text', 'done']);
 const validTasks = tasks => list(t => validTask(t) && !(t.paused && (t.done || t.doing)), 2000)(tasks) && new Set(tasks.map(t => t.id)).size === tasks.length;

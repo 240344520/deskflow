@@ -2808,3 +2808,43 @@ details:not([open])>summary.desk-action span:last-child{display:none}
 .desk-task-edit .task-alert{display:grid;gap:6px;min-width:0}
 .desk-choice-heading{display:flex;align-items:baseline;justify-content:space-between;gap:4px}
 .desk-choice-heading small{font-weight:400;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+
+/* Task properties stay local to this editor, including focus and dark mode. */
+.desk-task-form{row-gap:16px}
+.desk-task-form>.desk-title-field{grid-column:1/-1;display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--form-line,var(--border));padding-bottom:10px}
+.desk-task-form>.desk-title-field label input{background:transparent;border-color:transparent;font-size:20px;font-weight:600;padding-left:0;color:var(--form-text)}
+.desk-task-form>.desk-title-field button{position:static;flex:none;background:none;color:var(--form-muted);height:34px}
+.desk-task-form>.desk-title-field:has(button) input{padding-right:4px}
+.desk-widget .planner-star,.desk-task-form button.planner-star,.desk-task-form button.planner-clear{border:0;background:transparent;color:var(--muted);cursor:pointer;display:grid;place-items:center;min-width:30px;height:32px;padding:0;border-radius:8px}
+.planner-star[aria-pressed=true] svg,.planner-mark{fill:#f6b934;color:#c77b08}
+.desk-task-form .desk-task-edit{gap:6px}
+.desk-task-form .desk-task-edit .planner-row,.desk-task-form .desk-task-edit .planner-cycle label:not(.desk-check){display:flex;gap:9px;align-items:center;min-height:42px}
+.desk-task-form .planner-row{border-bottom:1px solid color-mix(in srgb,currentColor 9%,transparent)}
+.desk-task-form .planner-row>svg{color:var(--form-muted);flex:none}
+.desk-task-form .planner-row>label:not(.desk-check){flex:1;min-width:0;display:flex;align-items:center;justify-content:space-between;white-space:nowrap;font-size:14px;font-weight:500;gap:4px}
+.desk-task-form :is(.planner-row,.planner-cycle) button.desk-choice{flex:1;justify-content:flex-end;gap:8px;width:auto;min-width:0;height:36px;min-height:36px;background:transparent;border-color:transparent;color:var(--form-text);font-size:14px;padding-inline:4px}
+.desk-task-form :is(.planner-row,.planner-cycle) .desk-choice span{flex:none}
+.desk-task-form :is(.planner-star,.planner-clear,.desk-choice):hover{background:var(--form-subtle)}
+.desk-task-form .planner-cycle{display:grid;min-width:0;background:var(--form-subtle);border-radius:10px;padding:6px 10px;gap:3px}
+.desk-task-form .planner-cycle input{max-width:90px;margin-left:auto}
+.desk-task-form .planner-cycle small{color:var(--blue);padding-block:4px}
+.desk-task-form .planner-week,.planner-shortcuts{display:flex;gap:4px;flex-wrap:wrap}
+.planner-week button,.planner-shortcuts button{flex:auto;padding:6px;border:0;border-radius:6px;font:inherit;font-size:12px;background:var(--form-subtle);color:inherit;cursor:pointer}
+.planner-week button[aria-pressed=true],.planner-shortcuts button:hover{color:white;background:var(--blue)}
+.desk-task-form .desk-task-edit .task-alert{margin-top:8px;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:8px}
+.desk-task-form .task-alert label:nth-of-type(2){grid-column:1/-1}
+.desk-task-form .desk-task-edit>div:not([class]) button.planner-add{display:inline-flex;align-items:center;gap:6px;background:none;color:var(--blue);margin-block:2px}
+.desk-task-form .desk-task-edit p{margin:4px 0;color:var(--form-muted)}
+.desk-task-form .task-content{grid-template-rows:minmax(0,auto) auto auto;align-content:start}
+.desk-task-form .task-content .desk-task-description textarea{min-height:166px;max-height:260px}
+.desk-task-form .task-content .desk-task-description textarea:focus{min-height:190px}
+.desk-task-form .task-content:not(:has(.task-dates)){grid-template-rows:1fr auto}
+.desk-task-form .task-content .desk-task-description textarea{height:auto}
+.desk-task-form .task-content:has(.task-dates){row-gap:12px}
+.desk-task-form .task-content:has(.task-dates):has(textarea:focus){row-gap:8px}
+@media(max-width:740px){
+ .desk-task-form>.desk-title-field label input{font-size:18px}
+ .desk-task-form .planner-row .desk-choice{font-size:13px}
+ .desk-task-form .task-content .desk-task-description textarea{min-height:120px}
+ .desk-task-form .task-content .desk-task-description textarea:focus{min-height:136px}
+}

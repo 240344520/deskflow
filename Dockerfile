@@ -16,6 +16,7 @@ COPY package.json package-lock.json* ./
 RUN npm install --omit=dev
 COPY --from=builder /app/dist ./dist
 COPY server ./server
+COPY src/workbench-china-holidays.json ./src/workbench-china-holidays.json
 COPY scripts ./scripts
 COPY config ./config
 RUN mkdir -p /app/data

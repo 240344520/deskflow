@@ -16,7 +16,7 @@ export function savedBookmarkIconUrl(icon?:string){
   return icon&&bookmarkIconPattern.test(icon)?settingsPath+'/bookmark-icons/'+icon:undefined;
 }
 export type Layout={removedGroups?:string[];positions?:Record<string,WidgetPosition>;bookmarks?:Bookmark[];widgets?:{id:string;kind:Widget;group:string;position?:WidgetPosition}[];pins?:string[];aliases?:Record<string,string>;groups:string[];tools:string[];assignments:Record<string,string>;sizes:Record<string,string>;folders:Folder[]};
-export type DeskTask={memo?:boolean;id:string;text:string;description?:string;done:boolean;completedAt?:number;doing?:boolean;paused?:boolean;remindAt?:number;reminderOffsets?:number[];snoozeAt?:number;habit?:boolean;priority?:number;recurrence?:string;date?:string};
+export type DeskTask={cycle?:import("../server/task-cycle.mjs").Cycle;duration?:number;allDay?:boolean;memo?:boolean;id:string;text:string;description?:string;done:boolean;completedAt?:number;doing?:boolean;paused?:boolean;remindAt?:number;reminderOffsets?:number[];snoozeAt?:number;habit?:boolean;priority?:number;recurrence?:string;date?:string};
 export const taskLanes=['待办','进行中','暂停中','已完成'] as const;
 export const laneOf=(task:DeskTask)=>task.done?'已完成':task.paused?'暂停中':task.doing?'进行中':'待办';
 export type DeskData={note?:string;digest?:boolean;alerts?:boolean;tasks?:DeskTask[];city?:string;used?:Record<string,number>};

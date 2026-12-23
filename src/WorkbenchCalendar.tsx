@@ -128,9 +128,13 @@ export default function Calendar({studio,active}:{studio:ReturnType<typeof useSt
     const task=tasks.find(t=>t.id===id&&!t.done);
     if(!task)return;
     const at=new Date(date+'T09:00');
+    if(!task.remindAt&&task.date){
+      await studio.saveTasks(tasks.map(t=>t.id===id?{...t,date:dayKey(at),cycle:t.cycle?{...t.cycle,anchor:dayKey(at)}:undefined}:t),id);
+      return;
+    }
     if(task.remindAt){const was=new Date(task.remindAt);at.setHours(was.getHours(),was.getMinutes());}
     if(+at<=Date.now())return showSiteToast({type:'info',text:'请选择未来的日期，原任务未变动。'});
-    await studio.saveTasks(tasks.map(t=>t.id===id?{...t,date:undefined,remindAt:+at}:t),id);
+    await studio.saveTasks(tasks.map(t=>t.id===id?{...t,date:undefined,cycle:t.cycle?{...t.cycle,anchor:date}:undefined,remindAt:+at}:t),id);
   }
   async function save(){
     if(!draft)return;
@@ -168,7 +172,7 @@ export default function Calendar({studio,active}:{studio:ReturnType<typeof useSt
       const hTasks=tasks.filter(t=>!t.done&&dayOf(t)===hoverDay.date);
       const previewItems=[
         ...hEvents.map(e=>({key:'e:'+e.id,kind:'event' as const,tag:time(e,hoverDay.date),text:e.title})),
-        ...hTasks.map(t=>({key:'t:'+t.id,kind:'task' as const,tag:t.remindAt?new Date(t.remindAt).toTimeString().slice(0,5):'待办',text:t.text})),
+        ...hTasks.map(t=>({key:'t:'+t.id,kind:'task' as const,tag:t.remindAt?new Date(t.remindAt).toTimeString().slice(0,5):t.allDay?'全天':'待办',text:t.text})),
       ];
       if(!previewItems.length)return null;
       const showBelow=hoverDay.top<180;
@@ -217,8 +221,8 @@ export default function Calendar({studio,active}:{studio:ReturnType<typeof useSt
           </div>
           {!scheduled.length&&<p>暂无待办</p>}
           {scheduled.map(t=><button className="desk-day-row" style={{order:t.remindAt?Math.max(1,1+Math.floor((t.remindAt-midnight(date))/60000)):1500}} key={t.id} type="button" data-done={t.done} onClick={()=>studio.inspect(t.id)}>
-            <span><b>{t.text}</b><small>{laneOf(t)}{(!t.remindAt||t.reminderOffsets?.length===0)&&' · 无提醒'}</small></span>
-            {t.remindAt&&<time>{new Date(t.remindAt).toTimeString().slice(0,5)}</time>}<ChevronRight size={16}/>
+            <span><b>{t.text}</b><small>{laneOf(t)}{t.allDay&&' · 全天'}{(!t.remindAt||t.reminderOffsets?.length===0)&&' · 无提醒'}</small></span>
+            {t.remindAt&&<time>{new Date(t.remindAt).toTimeString().slice(0,5)}{t.duration&&' – '+new Date(t.remindAt+t.duration*60000).toTimeString().slice(0,5)}</time>}<ChevronRight size={16}/>
           </button>)}
         </section>
         {manager&&<aside>

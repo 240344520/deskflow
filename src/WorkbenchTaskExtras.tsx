@@ -1,5 +1,5 @@
 import {useEffect,useRef,useState} from 'react';
-import {ArrowUpRight,CalendarClock,Check,Clock3,Copy,Ellipsis,Flag,Mic,Pause,Play,PenLine,Trash2,Undo2,X} from 'lucide-react';
+import {ArrowUpRight,CalendarClock,Check,Clock3,Copy,Ellipsis,Star,Mic,Pause,Play,PenLine,Trash2,Undo2,X} from 'lucide-react';
 import WorkbenchEditor,{showWorkbenchMenu,useWorkbenchMenu} from './WorkbenchEditor';
 import {settingsPath,todoRoot,type DeskTask} from './workbenchPreferences';
 import {showSiteToast} from './SiteToast';
@@ -9,7 +9,7 @@ export const tomorrowAtNine=()=>{
   date.setDate(date.getDate()+1);date.setHours(9,0,0,0);
   return +date;
 };
-export const repeatChoices:[string,string][]=[['','不重复'],['every day','每天'],['every weekday','工作日'],['every week','每周'],['every month','每月']];
+export const repeatChoices:[string,string][]=[['','不重复'],['every day','每天'],['every weekday','工作日'],['every week','每周'],['every 2 weeks','每两周'],['every month','每月'],['every quarter','每季度'],['every 6 months','每半年'],['every year','每年'],['custom','自定义']];
 export const dayOf=(task:DeskTask)=>task.remindAt?dayKey(new Date(task.remindAt)):task.date;
 export const dayKey=(d:Date)=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
 export function TaskHistory({close,native}:{close:()=>void;native?:boolean}){
@@ -140,7 +140,7 @@ export function TaskMenu({task,actions,showButton=true}:{showButton?:boolean;tas
       }}><Ellipsis size={16}/></button>}
     <div className="workbench-tool-menu" data-task-menu="" {...panel} popover="manual" onClick={()=>menu.current?.hidePopover()}>
       <button type="button" onClick={actions.edit}><PenLine size={16}/>编辑待办</button>
-      <button type="button" onClick={()=>actions.change({priority:task.priority===1?undefined:1})}><Flag size={16}/>{task.priority===1?'取消置顶':'置顶为重要'}</button>
+      <button type="button" onClick={()=>actions.change({priority:task.priority===1?undefined:1})}><Star size={16}/>{task.priority===1?'取消星标':'添加星标'}</button>
       <button type="button" onClick={()=>actions.change({done:!task.done,doing:undefined,paused:undefined})}><Check size={16}/>{task.done?'重新打开':'完成'}</button>
       {!task.done&&<><button type="button" onClick={()=>actions.change({doing:!task.doing||undefined,paused:undefined})}>
         {task.paused?<Play size={16}/>:<Clock3 size={16}/>}{task.paused?'恢复进行':task.doing?'放回待办':'开始进行'}</button>

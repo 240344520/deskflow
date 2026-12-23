@@ -1,3 +1,4 @@
+import {advance} from '../server/task-cycle.mjs';
 import {mobilePageQuery} from './bodyScrollLock';
 import {useCallback,useEffect,useRef,useState,type ReactNode} from 'react';
 import Calendar from './WorkbenchCalendar';
@@ -57,6 +58,7 @@ export function useStudio(view:WorkbenchView,manager:boolean){
   },[view]);
   async function saveTasks(tasks:DeskTask[],changed:string){
     const previous=live.current.tasks??[];
+    if(previous.some(t=>t.id===changed&&!t.done))tasks=tasks.map(t=>t.id===changed?advance(t):t);
     const sequence=++revision.current;
     saving.current++;
     live.current={...live.current,tasks};setDesk(live.current);

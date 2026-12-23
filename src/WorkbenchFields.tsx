@@ -90,9 +90,9 @@ export function ChoiceField({label,name,value,options,compact,onChange,disabled,
   </>;
 }
 
-export type DateProps={label:string;value:string;allDay?:boolean;fixedDay?:string;zone?:string;onChange:(value:string)=>void};
+export type DateProps={initial?:string;shortcuts?:[string,string][];label:string;value:string;allDay?:boolean;fixedDay?:string;zone?:string;onChange:(value:string)=>void};
 export function DateField(props:DateProps){
-  return <Field label={props.label} text={props.fixedDay?(props.value.slice(11)||'选择事项时间'):props.value.replace('T','  ')} date>{close=>
+  return <Field label={props.label} text={props.fixedDay?(props.value.slice(11)||'选择事项时间'):props.initial!==undefined?(props.value.slice(11)||'未设置'):props.value.replace('T','  ')} date>{close=>
     <DatePanel {...props} close={close}/>}
   </Field>;
 }

@@ -21,8 +21,8 @@ export function Options({label,options,value,change,close}:{
   </ListBox>;
 }
 
-export function DatePanel({value,fixedDay,allDay,onChange,close,label,zone=getLocalTimeZone()}:DateProps&{close:()=>void}){
-  const [day,clock]=(value||fixedDay||'').split('T');
+export function DatePanel({initial,shortcuts,value,fixedDay,allDay,onChange,close,label,zone=getLocalTimeZone()}:DateProps&{close:()=>void}){
+  const [day,clock]=(value||initial||fixedDay||'').split('T');
   const [date,pick]=useState(()=>day?parseDate(day):today(zone));
   const [time,setTime]=useState<Time|null>(()=>parseTime(clock||'09:00'));
   return <I18nProvider locale="zh-CN">
@@ -34,6 +34,7 @@ export function DatePanel({value,fixedDay,allDay,onChange,close,label,zone=getLo
       </div>
       <CalendarGrid>{day=><CalendarCell date={day}/>}</CalendarGrid>
     </Calendar>}
+    {shortcuts&&<div className="planner-shortcuts">{shortcuts.map(([name,v])=><button type="button" key={name} onClick={()=>{onChange(v);close();}}>{name}</button>)}</div>}
     <div className="desk-date-actions">
       {!fixedDay&&<button type="button" onClick={()=>pick(today(zone))}>今天</button>}
       {!allDay&&<TimeField aria-label="时间" hourCycle={24} value={time} onChange={setTime}>
