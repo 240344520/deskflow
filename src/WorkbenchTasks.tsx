@@ -20,12 +20,27 @@ function localTime(at:number){
   const date=new Date(at);
   return new Date(at-date.getTimezoneOffset()*minute).toISOString().slice(0,16);
 }
-function reminderText(at:number,now:number,filter?:string){
+function reminderParts(at:number,now:number,filter?:string){
   const [date,time]=localTime(at).split('T');
   const tomorrow=new Date(now);
   tomorrow.setDate(tomorrow.getDate()+1);
   const day=date===localTime(now).slice(0,10)?'今天':date===localTime(+tomorrow).slice(0,10)?'明天':date.slice(5).replace('-','/');
-  return day===filter?time:day+' '+time;
+  return [day===filter?'':day,time] as const;
+}
+
+function reminderText(at:number,now:number,filter?:string){
+  return reminderParts(at,now,filter).filter(Boolean).join(' ');
+}
+
+function TaskTime({task,now,filter}:{task:DeskTask;now:number;filter?:string}){
+  const at=task.remindAt;
+  if(!at||task.done)return null;
+  const [day,time]=reminderParts(at,now,filter);
+  const Icon=task.reminderOffsets?.length===0?Clock3:AlarmClock;
+  return <time className="desk-task-time" aria-label={'事项 '+reminderText(at,now)} data-late={at<=now} dateTime={new Date(at).toISOString()}>
+    <Icon size={13} aria-hidden/>
+    {day&&<bdi>{day} </bdi>}<bdi>{time}</bdi>
+  </time>;
 }
 
 const reminderChoices:[string,string][]=[
@@ -551,9 +566,7 @@ export default function Tasks({view,id:widgetId,drafts,visible,tasks,save,postpo
           {task.date&&!task.remindAt&&!task.done&&<time dateTime={task.date} data-late={task.date<today||undefined} aria-label={'计划日期 '+task.date}>
             <CalendarDays size={13}/>{task.date.slice(5)}
           </time>}
-          {!!task.remindAt&&!task.done&&<time aria-label={'事项 '+reminderText(task.remindAt,now)} data-late={task.remindAt<=now} dateTime={new Date(task.remindAt).toISOString()}>
-            {task.reminderOffsets?.length===0?<Clock3 size={13}/>:<AlarmClock size={13}/>}{reminderText(task.remindAt,now,filter)}
-          </time>}
+          <TaskTime task={task} now={now} filter={filter}/>
         </button>
         {actions(task)}
       </div>)}
@@ -605,9 +618,7 @@ export default function Tasks({view,id:widgetId,drafts,visible,tasks,save,postpo
                 if(target){field.current?.blur();move(task,target.lane,target.before,true);}
               }}>
                 <div><GripVertical size={15}/>{task.done?<s>{task.text}</s>:task.text}</div>
-                {task.remindAt&&!task.done&&<time data-late={task.remindAt<=now} dateTime={new Date(task.remindAt).toISOString()}>
-                  {task.reminderOffsets?.length===0?<Clock3 size={12}/>:<AlarmClock size={12}/>}{reminderText(task.remindAt,now)}
-                </time>}
+                <TaskTime task={task} now={now}/>
                 <footer>
                   <span className="desk-task-status">
                     <ArrowRightLeft size={14}/>

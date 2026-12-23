@@ -1411,8 +1411,8 @@ a.workbench-card>.desk-status{position:absolute;right:10px;top:10px;margin:0}
 
 /* Quick capture stays visible while the list scrolls. */
 /* Shared account tasks: fit the two-row tile, keep full titles in the board. */
-.desk-widget[data-widget=待办],.desk-board{--task-ok:#5ee8be;--task-highlight:#ffffff1c;--task-late:#ffcfad}
-[data-card-light=true] .desk-widget[data-widget=待办],:root:not([data-appearance=dark]) .desk-board{--task-ok:#007361;--task-highlight:#103e641a;--task-late:#9f300d}
+.desk-widget[data-widget=待办],.desk-board{--task-ok:#5ee8be;--task-highlight:#ffffff1c;--task-overdue:#ffaaa8;--task-late:#ffcfad}
+[data-card-light=true] .desk-widget[data-widget=待办],:root:not([data-appearance=dark]) .desk-board{--task-ok:#007361;--task-highlight:#103e641a;--task-overdue:#b42330;--task-late:#9f300d}
 .desk-widget[data-widget=待办] .desk-widget-body{overflow:hidden;gap:5px}
 .desk-widget[data-widget=待办] strong svg{color:var(--task-ok)}
 .desk-widget-body .desk-task-bar,.desk-task-bar button,.desk-task-list button,.desk-task-progress,.desk-task-summary,.desk-capture,.desk-board-tools,.desk-board button,.desk-task-status{
@@ -1460,8 +1460,11 @@ a.workbench-card>.desk-status{position:absolute;right:10px;top:10px;margin:0}
 }
 .desk-task-list>div .desk-task-detail:hover{background:transparent}
 .desk-task-detail time:not([data-late]){opacity:.8}
-.desk-task-detail time{display:flex;flex-shrink:0;white-space:nowrap;align-items:center;gap:3px;margin-left:auto;font-size:11px;font-variant-numeric:tabular-nums}
-.desk-task-detail time[data-late=true]{color:var(--task-late);font-weight:650}
+.desk-task-detail time{display:flex;align-items:center;gap:6px;flex:none;margin-left:auto;padding-left:11px;font-size:11px;white-space:nowrap}
+.desk-task-time{display:flex;align-items:center;gap:6px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.desk-task-time bdi{width:3.05em;text-align:center;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.desk-task-time>svg:first-child{color:color-mix(in srgb,currentColor 66%,gray)}
+.desk-task-detail time[data-late=true],.desk-lanes article>time[data-late=true]{color:var(--task-overdue);font-weight:600}
 @container (min-width:315px){.desk-task-detail time{font-size:12px}.desk-task-list .desk-task-detail{font-size:13.5px}}
 .desk-task-bar nav .desk-task-add{padding:4px;justify-content:center;border-radius:50%}
 .desk-task-add[aria-expanded=true] svg{transform:rotate(45deg)}
@@ -1522,8 +1525,7 @@ button.desk-task-alarm[data-late=true]{color:var(--task-late)}
 .desk-lanes article>div{display:flex;align-items:flex-start;gap:6px;line-height:1.55;overflow-wrap:anywhere;font-weight:550}
 .desk-lanes article>div svg{flex:none;margin-top:3px;color:var(--muted);touch-action:none}
 .desk-lanes article s{color:var(--muted);font-weight:400}
-.desk-lanes article>time{display:flex;align-items:center;gap:4px;color:var(--muted);font-size:12px;line-height:1.5;margin:6px 0 0 21px}
-.desk-lanes article>time[data-late=true]{color:var(--task-late)}
+.desk-lanes article>time{color:var(--ink);font-size:12px;line-height:1.5;margin:6px 0 0 21px}
 .desk-board article footer{display:flex;align-items:center;gap:2px;flex-wrap:wrap;margin-top:12px;color:var(--muted)}
 .desk-board article footer>button{padding:6px}
 .desk-task-status{position:relative;gap:0;background:color-mix(in srgb,var(--accent) 10%,transparent);border-radius:8px;margin-right:auto;color:var(--ink)}
@@ -1547,7 +1549,7 @@ button.desk-task-alarm[data-late=true]{color:var(--task-late)}
   .desk-lanes article>div svg{display:none}
   .desk-lanes article{padding:10px 6px 5px}
   .desk-lanes article>div{min-height:44px}
-  .desk-lanes article>time{margin:3px 0 0;font-size:12px;flex-wrap:wrap;gap:2px}
+  .desk-lanes article>time{margin:3px 0 0}
   .desk-board article footer{margin:7px -3px 0;gap:0;flex-wrap:nowrap;justify-content:space-between}
   .desk-board article footer>button,.desk-task-status{display:grid;place-items:center;width:31%;height:30px;padding:0;margin:0;background:transparent}
   .desk-task-status svg:first-child{display:block;position:static}
