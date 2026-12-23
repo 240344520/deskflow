@@ -89,7 +89,7 @@ const validTask = named({
   priority: range(1, 4),
   recurrence: v => typeof v === 'string' && v.length <= 200,
   date: v => typeof v === 'string' && /^\d{4}-\d\d-\d\d$/.test(v),
-  reminderOffsets: validOffsets, snoozeAt: n => Number.isSafeInteger(n) && n>0 && n%60000===0,
+  reminderOffsets: validOffsets, snoozedFrom: n => Number.isSafeInteger(n) && n>0, snoozeAt: n => Number.isSafeInteger(n) && n>0 && n%60000===0,
   remindAt: n => range(1000000000000, 9999999999999)(n) && n % 60000 === 0,
 }, ['id', 'text', 'done']);
 const validTasks = tasks => list(t => validTask(t) && !(t.paused && (t.done || t.doing)), 2000)(tasks) && new Set(tasks.map(t => t.id)).size === tasks.length;
@@ -427,7 +427,7 @@ export async function handlePreferences(req, res, { directory, identity, path, u
       const now = Date.now(), tomorrow = (Math.floor((now + 8 * 3600_000) / 86400_000) + 1) * 86400_000 + 3600_000;
       const change = input.action === 'complete'
         ? { done: true, completedAt: now, doing: undefined, paused: undefined }
-        : { snoozeAt: input.action === 'tomorrow' ? tomorrow : (Math.floor(now / 60000) + (input.action === 'later' ? 10 : 60)) * 60000 };
+        : { snoozedFrom: item.at, snoozeAt: input.action === 'tomorrow' ? tomorrow : (Math.floor(now / 60000) + (input.action === 'later' ? 10 : 60)) * 60000 };
       data.desk = { ...data.desk, tasks: tasks.map(t => t === task ? { ...t, ...change } : t) };
       await writeFile(file + '.tmp', JSON.stringify(data), { mode: 0o600 });
       await rename(file + '.tmp', file);
@@ -516,6 +516,7 @@ export function validOffsets(values){
 export function reminderTimes(t){
  if(!t.remindAt)return [];
  const times=(t.reminderOffsets??[0]).map(minutes=>t.remindAt-minutes*60000);
- if(t.snoozeAt)times.push(t.snoozeAt);
- return times;
+ if(!t.snoozeAt)return times;
+ // A snoozed message is consumed. Later scheduled alerts stay actionable.
+ return [...times.filter(at=>at>(t.snoozedFrom??0)),t.snoozeAt];
 }
