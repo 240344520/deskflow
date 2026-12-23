@@ -98,8 +98,8 @@ export function TaskEditor({view,draft,close,save,connected,remember,tasks=[],ad
         {connected&&recurrence&&<label className="desk-check"><input type="checkbox" checked={habit} onChange={e=>track(e.target.checked)}/>习惯追踪</label>}
         {(calendarDay||when)&&<p>{calendarDay&&!when?'不设提醒也会保留日期。':'提醒会发到工作台和已开启通知的设备。'}</p>}
     </section>
-    {!!dates.length&&<section className="task-dates" aria-label="详情中的时间">
-      <strong>识别到的时间</strong>
+    {!!dates.length&&<section className="task-dates" aria-labelledby="task-dates-heading">
+      <h3 id="task-dates-heading">从详情识别到 {dates.length} 条提醒</h3>
       {dates.map(({at,label,text:subject})=>{
         const value=localTime(at),selected=value===when;
         const exists=tasks.some(t=>t.id!==draft.task?.id&&t.remindAt===at&&t.text===subject);

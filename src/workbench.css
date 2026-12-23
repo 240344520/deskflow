@@ -138,7 +138,8 @@
 .workbench-tool-editor .page-media-editor-footer{justify-content:flex-end}
 .workbench-tool-editor .page-media-editor-footer .btn-white{min-width:88px}
 .workbench-tool-editor fieldset{display:grid;gap:16px;min-width:0;margin:0;padding:0;border:0}
-.workbench-tool-editor label{display:grid;gap:6px;font-size:14px;font-weight:600}
+.workbench-tool-editor :is(label,.task-dates>h3){font-size:14px;font-weight:600}
+.workbench-tool-editor label{display:grid;gap:6px}
 .workbench-editor-icon>span{font-size:14px;font-weight:600}
 .workbench-editor-icon{grid-column:1/-1;container-type:inline-size}
 .workbench-editor-icon-controls{display:flex;align-items:center;gap:10px;margin-top:6px;white-space:nowrap}
@@ -1427,7 +1428,13 @@ a.workbench-card>.desk-status{position:absolute;right:10px;top:10px;margin:0}
   align-self:flex-start;margin:7px 0;line-height:20px;height:1lh;min-height:1lh;overflow:hidden;caret-color:var(--blue);cursor:text
 }
 @media(prefers-reduced-motion:no-preference){
-  .workbench-tool-editor .desk-board .desk-capture textarea{transition:min-height .22s cubic-bezier(.2,.7,.2,1)}
+  .workbench-tool-editor{--task-expand:.22s cubic-bezier(.2,.7,.2,1)}
+  .workbench-tool-editor .desk-board .desk-capture textarea{transition:min-height var(--task-expand)}
+  dialog.workbench-tool-editor .desk-task-form .desk-task-description textarea{
+    transition:min-height var(--task-expand),border-color .14s,background-color .14s
+  }
+  .desk-task-form .task-content{transition:row-gap var(--task-expand)}
+  .task-content .task-files .desk-upload button{transition:padding-block var(--task-expand)}
 }
 .workbench-tool-editor .desk-board .desk-capture textarea:focus{
   height:var(--draft-height,auto);min-height:3lh;max-height:min(68dvh,620px);overflow-y:auto
@@ -2714,6 +2721,9 @@ details:not([open])>summary.desk-action span:last-child{display:none}
 
 .task-settings,.task-content,.task-files,.task-dates{display:grid;min-width:0;gap:14px;align-content:start}
 .task-content{grid-template-rows:1fr auto}
+/* Borrow space from the drop zone so the dialog and attachment rows stay put. */
+.task-content:has(.desk-task-description textarea:focus){row-gap:6px;--task-drop-padding:6px}
+.desk-task-form .desk-task-description textarea:focus{min-height:212px}
 .task-settings{padding-right:22px;border-right:1px solid color-mix(in srgb,var(--ink) 10%,transparent)}
 .desk-task-form .desk-task-edit{gap:12px}
 .desk-task-form .desk-task-edit>div:not([class]){gap:4px}
@@ -2721,8 +2731,8 @@ details:not([open])>summary.desk-action span:last-child{display:none}
 .desk-task-form .desk-task-edit p{font-size:12px;margin-top:-8px}
 .task-dates,.task-files{gap:6px;font-size:14px}
 .task-dates{max-height:280px;overflow:auto;overscroll-behavior:contain}
-.task-dates>strong{font-weight:600;font-size:13px}
-.task-dates>div{display:flex;align-items:center;gap:8px;border-radius:12px;padding:4px 10px;background:transparent}
+.task-dates>h3{margin:0;line-height:inherit}
+.task-dates>div{display:flex;align-items:center;gap:8px;border-radius:12px;padding:4px 0;background:transparent}
 .task-dates button{display:flex;align-items:center;gap:9px;font:inherit;color:var(--blue);background:none;border:none;padding:0;min-height:34px;cursor:pointer}
 .task-dates button:first-child{flex:1;min-width:0;text-align:left;overflow-wrap:anywhere;color:var(--ink)}
 .task-dates button:first-child{padding-block:4px}
@@ -2747,7 +2757,7 @@ details:not([open])>summary.desk-action span:last-child{display:none}
 .task-dates>div:is(:hover,[data-selected]){background:color-mix(in srgb,var(--blue) 9%,transparent)}
 .task-dates [data-selected] :is(svg,small){color:var(--blue)}
 .task-files>small{color:var(--ink)}
-.task-files .desk-upload button{padding-block:14px!important}
+.task-files .desk-upload button{padding-block:var(--task-drop-padding,14px)!important}
 .desk-task-form[data-file-over] .desk-upload{outline:2px dashed var(--blue);outline-offset:2px;border-radius:20px}
 .desk-task-form>.task-files{grid-column:1/-1}
 @media(min-width:741px) and (max-height:780px){
@@ -2764,6 +2774,7 @@ details:not([open])>summary.desk-action span:last-child{display:none}
   .task-dates{order:1}
   .task-files{order:2}
   .desk-task-form .desk-task-description textarea{min-height:136px}
+  .desk-task-form .desk-task-description textarea:focus{min-height:152px}
 }
 
 .desk-task-select:has(> :only-child){grid-template-columns:1fr}
