@@ -78,6 +78,11 @@ export function TaskEditor({view,draft,close,save,connected,remember,tasks=[],fi
   const eligible=!calendarDay&&!draft.task?.done;
   const dates=eligible&&addReminder?taskDates(description,Date.now(),text):[];
   const [custom,setCustom]=useState<number[]>([]);
+  const focusMinutes=useRef<number|null>(null);
+  function chooseCustom(index:number){
+    focusMinutes.current=index;
+    setCustom([...custom,index]);
+  }
   const [offsets,setOffsets]=useState(draft.reminderOffsets??[0]);
   const setWhen=(value:string)=>{if(value&&when&&end)setEnd(localTime(+new Date(value)+(+new Date(end)- +new Date(when))));fillWhen(value);if(value){setDay(value.slice(0,10));setAllDay(false);}else{setEnd('');setOffsets([0]);setCustom([]);}};
   function changeDetails(body:string){
@@ -153,16 +158,30 @@ export function TaskEditor({view,draft,close,save,connected,remember,tasks=[],fi
                 labelHint={Number.isInteger(minutes)&&minutes>=0&&minutes<=525600?localTime(+new Date(when)-minutes*minute).replace('T',' '):undefined}
                 options={[...reminderChoices,['custom','自定义'],['off',offsets.length===1?'不提醒':'移除此提醒']]}
                 onChange={key=>{
-                  setCustom(key==='off'?[]:key==='custom'?[...custom,i]:custom.filter(n=>n!==i));
+                  if(key==='custom')chooseCustom(i);
+                  else setCustom(custom.filter(n=>n!==i).map(n=>key==='off'&&n>i?n-1:n));
                   if(key==='off')setOffsets(offsets.filter((_,j)=>i!==j));
                   else change(key==='custom'?10:Number(key));
                 }}/>
-              {!preset&&<label>提前分钟数<input type="number" min={0} max={525600} value={Number.isNaN(minutes)?'':minutes}
+              {!preset&&<label>提前分钟数<input type="number" inputMode="numeric" min={0} max={525600}
+                ref={node=>{
+                  if(!node||focusMinutes.current!==i)return;
+                  focusMinutes.current=null;
+                  // Let the closing popover finish restoring its trigger first.
+                  requestAnimationFrame(()=>{
+                    if(!node.isConnected)return;
+                    node.focus();
+                    node.select();
+                  });
+                }} value={Number.isNaN(minutes)?'':minutes}
                 onChange={e=>change(e.target.valueAsNumber)}/></label>}
             </section>;
           })}
           {!offsets.length&&<ChoiceField labelIcon={<AlarmClock size={16} aria-hidden="true"/>} label="提醒时间" value="off" options={[['off','不提醒'],...reminderChoices,['custom','自定义']]}
-            onChange={key=>{if(key!=='off')setOffsets([key==='custom'?10:Number(key)]);}}/>}
+            onChange={key=>{
+              if(key==='custom')chooseCustom(0);
+              if(key!=='off')setOffsets([key==='custom'?10:Number(key)]);
+            }}/>}
           {offsets.length>0&&offsets.length<10&&<div><button type="button" onClick={()=>{
             const next=[15,0,5,30,60,120,720,1440,10,20].find(n=>!offsets.includes(n))!;
             setOffsets([...offsets,next]);
