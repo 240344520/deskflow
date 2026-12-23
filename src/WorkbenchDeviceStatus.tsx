@@ -110,29 +110,26 @@ export default function DeviceStatus({active,tools=[],details,setDetails}:{activ
             </span>
           </span></th>
           {columns.map(([key,label])=>{
-            const value=device[key];
-            if(value===undefined)return <td key={key} className="desk-device-empty">
-              <span className="desk-device-metric-label" aria-hidden="true">{label}</span>
-              <span className="desk-device-value desk-device-empty-val" role="img" aria-label="暂无数据"/>
-            </td>;
+            const value=device.cpu===undefined?undefined:device[key];
             const bytes=key==='memory'?device.memoryBytes:key==='disk'?device.diskBytes:undefined;
             const capacity=bytes?capacityLabel(bytes):undefined;
-            const tone=value>=95?'danger':value>=(key==='disk'?85:80)?'warning':'normal';
+            const tone=value===undefined?'offline':value>=95?'danger':value>=(key==='disk'?85:80)?'warning':'normal';
             const status=tone==='danger'?'告警':tone==='warning'?'偏高':'正常';
             const series=history.map(s=>s.devices.find(d=>d.id===device.id)?.[key]);
             const recent=series.slice(series.lastIndexOf(undefined)+1) as number[];
-            const trend=recent.length>1?'最近 '+recent.length+' 次采样，'+recent[0]+'% → '+value+'%':'';
+            const trend=value!==undefined&&recent.length>1?'最近 '+recent.length+' 次采样，'+recent[0]+'% → '+value+'%':'';
             return <td key={key} data-tone={tone} title={trend||undefined}>
               <span className="desk-device-metric-label" aria-hidden="true">{label}</span>
-              <span className="desk-device-value" aria-hidden="true"><span>{value}%</span>
-                {capacity&&<small className="desk-device-capacity" title={'已用 / 总容量 '+capacity}>{capacity.replace(' / ','/')}</small>}
+              <span className="desk-device-value" aria-hidden={value!==undefined}>
+                {value===undefined?<span role="img" aria-label="暂无数据">—</span>:<span>{value}%</span>}
+                {capacity&&<small className="desk-device-capacity" title={(value===undefined?'上次在线 · ':'')+'已用 / 总容量 '+capacity}>{capacity.replace(' / ','/')}</small>}
               </span>
               <span className="desk-device-gauge">
-                <span className="desk-device-track" style={{'--usage':value+'%'} as CSSProperties}>
-                  <meter aria-label={device.name+' '+label} aria-valuetext={[value+'%',status,capacity,trend].filter(Boolean).join('，')}
-                    min={0} max={100} value={value}/>
+                <span className="desk-device-track" style={{'--usage':(value??0)+'%'} as CSSProperties}>
+                  {value!==undefined&&<meter aria-label={device.name+' '+label} aria-valuetext={[value+'%',status,capacity,trend].filter(Boolean).join('，')}
+                    min={0} max={100} value={value}/>}
                 </span>
-                {tone!=='normal'&&<span className="desk-device-alert" aria-hidden="true">{status}</span>}
+                {value!==undefined&&tone!=='normal'&&<span className="desk-device-alert" aria-hidden="true">{status}</span>}
               </span>
             </td>;
           })}
