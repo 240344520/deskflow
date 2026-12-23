@@ -1443,7 +1443,7 @@ a.workbench-card>.desk-status{position:absolute;right:10px;top:10px;margin:0}
 .workbench-directory:not([data-card-light=true]) .desk-widget .desk-capture{--field-focus:#a9cbfa}
 .desk-capture button,.desk-task-list button{flex:none;justify-content:center;padding:0;width:26px;height:26px}
 .desk-capture button.desk-quick-alarm:has(time){width:auto;display:flex;align-items:center;gap:4px;font-size:11px;font-weight:600;color:var(--task-ok);padding-inline:4px}
-.desk-task-list{overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;flex:1;min-height:0}
+.desk-task-list{overflow:auto;overscroll-behavior:contain;scrollbar-width:none;flex:1;min-height:0}
 .desk-task-empty{display:flex;align-items:center;justify-content:center;gap:7px;height:100%;opacity:.72}
 .desk-task-list>div{min-height:36px;padding-inline:5px;line-height:1.45}
 .desk-task-list>div+div{border-top:1px solid color-mix(in srgb,currentColor 11%,transparent)}
