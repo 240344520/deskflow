@@ -1,4 +1,3 @@
-import {useHoverChoice} from './useHoverChoice';
 import {createContext,useContext,useEffect,useId,useRef,useState,type ReactNode} from 'react';
 import {flushSync} from 'react-dom';
 import {Sun,Moon,Monitor,Check} from 'lucide-react';
@@ -34,7 +33,6 @@ export function AppearanceControl(){
  const id=useId();
  const {mode,choose}=useAppearance(),[open,setOpen]=useState(false),root=useRef<HTMLDivElement>(null),button=useRef<HTMLButtonElement>(null);
  useEffect(()=>{if(!open)return;const outside=(event:PointerEvent)=>{if(!root.current?.contains(event.target as Node))setOpen(false);};const escape=(event:KeyboardEvent)=>{if(event.key==='Escape'){event.preventDefault();event.stopPropagation();setOpen(false);button.current?.focus({preventScroll:true});}};const resized=()=>{if(!root.current?.getClientRects().length)setOpen(false);};document.addEventListener('pointerdown',outside);document.addEventListener('keydown',escape);window.addEventListener('resize',resized);return()=>{document.removeEventListener('pointerdown',outside);document.removeEventListener('keydown',escape);window.removeEventListener('resize',resized);};},[open]);
- const hover=useHoverChoice(open,()=>setOpen(true),()=>setOpen(false),matchMedia('(min-width:1051px)').matches);
  const navigate=(event:React.KeyboardEvent<HTMLDivElement>)=>{
   if(event.altKey||event.ctrlKey||event.metaKey||event.shiftKey||event.nativeEvent.isComposing)return;
   const key=event.key;
@@ -51,5 +49,5 @@ export function AppearanceControl(){
    (current+step+options.length)%options.length;
   options[index].focus({preventScroll:true});
  };
- return <div className="appearance-control" ref={root} onKeyDown={navigate} onBlur={event=>{if(!event.currentTarget.contains(event.relatedTarget as Node|null))setOpen(false);}}><button ref={button} {...hover.trigger} className="appearance-toggle" aria-label="切换外观" title={`外观：${mode==='system'?'跟随系统':mode==='light'?'浅色':'深色'}`} aria-expanded={open} aria-controls={id} onClick={()=>{if(!hover.pin())setOpen(!open);}}>{mode==='system'?<Monitor size={22}/>:mode==='dark'?<Moon size={22}/>:<Sun size={22}/>}</button>{open&&<HeaderDropdownBackdrop close={()=>{setOpen(false);button.current?.focus({preventScroll:true});}}/>}<HeaderDropdown {...hover.panel} open={open} id={id} className="appearance-options" role="group" aria-label="外观模式"><AppearanceOptions onChoose={option=>{flushSync(()=>setOpen(false));choose(option);requestAnimationFrame(()=>button.current?.focus({preventScroll:true}));}}/></HeaderDropdown></div>;
+ return <div className="appearance-control" ref={root} onKeyDown={navigate} onBlur={event=>{if(!event.currentTarget.contains(event.relatedTarget as Node|null))setOpen(false);}}><button ref={button} className="appearance-toggle" aria-label="切换外观" title={`外观：${mode==='system'?'跟随系统':mode==='light'?'浅色':'深色'}`} aria-expanded={open} aria-controls={id} onClick={()=>{setOpen(!open);}}>{mode==='system'?<Monitor size={22}/>:mode==='dark'?<Moon size={22}/>:<Sun size={22}/>}</button>{open&&<HeaderDropdownBackdrop close={()=>{setOpen(false);button.current?.focus({preventScroll:true});}}/>}<HeaderDropdown open={open} id={id} className="appearance-options" role="group" aria-label="外观模式"><AppearanceOptions onChoose={option=>{flushSync(()=>setOpen(false));choose(option);requestAnimationFrame(()=>button.current?.focus({preventScroll:true}));}}/></HeaderDropdown></div>;
 }

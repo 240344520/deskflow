@@ -4,11 +4,10 @@ import {Check,ChevronLeft,ChevronRight} from 'lucide-react';
 import {Button,Calendar,CalendarCell,CalendarGrid,DateInput,DateSegment,Heading,I18nProvider,ListBox,ListBoxItem,TimeField} from 'react-aria-components';
 import {getLocalTimeZone,parseDate,parseTime,today,type Time} from '@internationalized/date';
 
-export function Options({label,options,value,change,close,preview}:{
-  preview:boolean;
+export function Options({label,options,value,change,close}:{
   label:string;options:readonly Choice[];value:string;change:(key:string)=>void;close:()=>void
 }){
-  return <ListBox aria-label={label} autoFocus={!preview} selectionMode="single" disallowEmptySelection
+  return <ListBox aria-label={label} autoFocus selectionMode="single" disallowEmptySelection
     selectedKeys={['v:'+value]} onSelectionChange={keys=>{
       if(keys==='all'||!keys.size)return;
       const id=[...keys][0];

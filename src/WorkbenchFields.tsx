@@ -1,4 +1,3 @@
-import {useHoverChoice} from './useHoverChoice';
 import {lazy,Suspense,useLayoutEffect,useRef,useState,type ReactNode} from 'react';
 import {createPortal} from 'react-dom';
 import {CalendarDays,ChevronDown} from 'lucide-react';
@@ -17,15 +16,12 @@ export function ColorChoice({label,value,onChange,mini=false}:{label:string;valu
 }
 
 function Field({label,text,date,compact,color,disabled,labelHint,labelClass,children}:{
-  label:string;text:string;disabled?:boolean;labelHint?:string;labelClass?:string;color?:boolean;date?:boolean;compact?:boolean;children:(close:()=>void,preview:boolean)=>ReactNode
+  label:string;text:string;disabled?:boolean;labelHint?:string;labelClass?:string;color?:boolean;date?:boolean;compact?:boolean;children:(close:()=>void)=>ReactNode
 }){
   const {trigger,panel,menu}=useFieldMenu();
   const anchor=useRef<HTMLButtonElement>(null);
   const [parent,setParent]=useState<Element|null>(null);
   const open=trigger['aria-expanded'];
-  const hover=useHoverChoice(open,()=>{
-    if(menu.current?.isConnected&&!anchor.current?.disabled)menu.current.showPopover();
-  },()=>menu.current?.hidePopover(),!date&&!color&&!disabled);
   useLayoutEffect(()=>setParent(anchor.current!.closest('dialog')),[]);
   useLayoutEffect(()=>{
     if(!open)return;
@@ -61,9 +57,9 @@ function Field({label,text,date,compact,color,disabled,labelHint,labelClass,chil
     menu.current?.hidePopover();
     anchor.current?.focus({preventScroll:true});
   }
-  const button=<button type="button" ref={anchor} disabled={disabled} {...trigger} {...hover.trigger}
-    onPointerEnter={e=>{if(!color&&!disabled&&e.pointerType==='mouse')void loadPanels().catch(()=>{});hover.trigger.onPointerEnter(e);}}
-    onClick={e=>{if(hover.pin()&&open){e.preventDefault();menu.current?.querySelector<HTMLElement>('[role="option"][aria-selected="true"]')?.focus();}}} popoverTarget={panel.id}
+  const button=<button type="button" ref={anchor} disabled={disabled} {...trigger}
+    onPointerEnter={e=>{if(!color&&!disabled&&e.pointerType==='mouse')void loadPanels().catch(()=>{});}}
+    popoverTarget={panel.id}
     className={color?'desk-color-button':compact?'desk-compact-choice':'desk-choice'} aria-label={label}
     aria-haspopup={date||color?'dialog':'listbox'}>
     {color?<><span className="desk-spectrum"><span style={{background:text}}/></span>
@@ -71,10 +67,10 @@ function Field({label,text,date,compact,color,disabled,labelHint,labelClass,chil
   </button>;
   return <>
     {color&&!compact?<div className="desk-check">{label}{button}</div>:compact?button:<label className={labelClass}>{labelHint?<span className="desk-choice-heading">{label}<small>{labelHint}</small></span>:label}{button}</label>}
-    {parent&&createPortal(<div {...panel} {...hover.panel} popover="auto" className="desk-field-popup" role={date||color?'dialog':undefined}
+    {parent&&createPortal(<div {...panel} popover="auto" className="desk-field-popup" role={date||color?'dialog':undefined}
       aria-label={date||color?label:undefined} onKeyDown={e=>{
         if(e.key==='Escape'){e.preventDefault();e.stopPropagation();close();}
-      }}>{open&&<Suspense fallback={<span className="pending-status" role="status">加载中…</span>}>{children(close,hover.preview.current)}</Suspense>}</div>,parent)}
+      }}>{open&&<Suspense fallback={<span className="pending-status" role="status">加载中…</span>}>{children(close)}</Suspense>}</div>,parent)}
   </>;
 }
 
@@ -88,8 +84,8 @@ export function ChoiceField({label,name,value,options,compact,onChange,disabled,
   if(!current)return null;
   return <>
     {name&&<input type="hidden" name={name} value={current[0]}/>}
-    <Field label={label} text={current[1]} compact={compact} disabled={disabled} labelHint={labelHint} labelClass={labelClass}>{(close,preview)=>
-      <Options preview={preview} label={label} options={options} value={current[0]} change={onChange??setLocal} close={close}/>}
+    <Field label={label} text={current[1]} compact={compact} disabled={disabled} labelHint={labelHint} labelClass={labelClass}>{close=>
+      <Options label={label} options={options} value={current[0]} change={onChange??setLocal} close={close}/>}
     </Field>
   </>;
 }
