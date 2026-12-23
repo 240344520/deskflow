@@ -6,7 +6,7 @@ import type {WorkbenchTool as Tool} from './WorkbenchToolActions';
 
 export type DevicePanel='logs'|'metrics'|null;
 type Capacity=[used:number,total:number];
-type Device={id:string;name:string;cpu?:number;memory?:number;disk?:number;memoryBytes?:Capacity;diskBytes?:Capacity};
+type Device={id:string;name:string;cpu?:number;memory?:number;disk?:number;memoryBytes?:Capacity;diskBytes?:Capacity;memoryTotal?:number;diskTotal?:number};
 type Incident={name:string;reason:string;detail?:string;at:number;end?:number};
 type Sample={devices:Device[];events?:Incident[]};
 const stamp=(at:number)=>new Date(at).toLocaleString('zh-CN',{hour12:false});
@@ -25,9 +25,11 @@ function deviceIcon(id:string,name:string){
   return Monitor;
 }
 const capacityNumber=new Intl.NumberFormat('zh-CN',{maximumFractionDigits:1,useGrouping:false});
-function capacityLabel([used,total]:Capacity){
+function capacityLabel(total:number,used?:number){
   const divisor=total>=1e12?1e12:1e9;
-  return capacityNumber.format(used/divisor)+' / '+capacityNumber.format(total/divisor)+(divisor===1e12?' TB':' GB');
+  const amount=capacityNumber.format(total/divisor);
+  const unit=divisor===1e12?'TB':'GB';
+  return used===undefined?'-/'+amount+unit:capacityNumber.format(used/divisor)+' / '+amount+' '+unit;
 }
 
 
@@ -112,7 +114,8 @@ export default function DeviceStatus({active,tools=[],details,setDetails}:{activ
           {columns.map(([key,label])=>{
             const value=device.cpu===undefined?undefined:device[key];
             const bytes=key==='memory'?device.memoryBytes:key==='disk'?device.diskBytes:undefined;
-            const capacity=bytes?capacityLabel(bytes):undefined;
+            const total=bytes?.[1]??(key==='memory'?device.memoryTotal:key==='disk'?device.diskTotal:undefined);
+            const capacity=total?capacityLabel(total,value===undefined?undefined:bytes?.[0]):undefined;
             const tone=value===undefined?'offline':value>=95?'danger':value>=(key==='disk'?85:80)?'warning':'normal';
             const status=tone==='danger'?'告警':tone==='warning'?'偏高':'正常';
             const series=history.map(s=>s.devices.find(d=>d.id===device.id)?.[key]);
@@ -121,8 +124,8 @@ export default function DeviceStatus({active,tools=[],details,setDetails}:{activ
             return <td key={key} data-tone={tone} title={trend||undefined}>
               <span className="desk-device-metric-label" aria-hidden="true">{label}</span>
               <span className="desk-device-value" aria-hidden={value!==undefined}>
-                {value===undefined?<span role="img" aria-label="暂无数据">—</span>:<span>{value}%</span>}
-                {capacity&&<small className="desk-device-capacity" title={(value===undefined?'上次在线 · ':'')+'已用 / 总容量 '+capacity}>{capacity.replace(' / ','/')}</small>}
+                {value===undefined?<span role="img" aria-label="暂无数据">-%</span>:<span>{value}%</span>}
+                {capacity&&<small className="desk-device-capacity" title={(value===undefined?'总容量 ':'已用 / 总容量 ')+capacity}>{capacity.replace(' / ','/')}</small>}
               </span>
               <span className="desk-device-gauge">
                 <span className="desk-device-track" style={{'--usage':(value??0)+'%'} as CSSProperties}>

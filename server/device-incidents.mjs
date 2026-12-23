@@ -16,15 +16,11 @@ export async function recordIncidents(directory,{devices,at}){
   throw error;
  });
  const events=last.events;
- const samples={},capacities=Object.create(null);
+ const samples={},totals=Object.create(null);
  for(const d of devices){
-  // Only capacity labels survive a failed probe. Never reuse live percentages.
-  if(d.cpu===undefined){
-   const saved=last.capacities?.[d.id];
-   if(saved?.memoryBytes)d.memoryBytes=saved.memoryBytes;
-   if(saved?.diskBytes)d.diskBytes=saved.diskBytes;
-  }
-  capacities[d.id]={memoryBytes:d.memoryBytes,diskBytes:d.diskBytes};
+  // Keep only capacities across outages, never stale usage or percentages.
+  if(d.cpu===undefined)Object.assign(d,last.totals?.[d.id]);
+  totals[d.id]={memoryTotal:d.memoryBytes?.[1]??d.memoryTotal,diskTotal:d.diskBytes?.[1]??d.diskTotal};
   const before=last.samples[d.id];
   if(last.at && at-last.at>150000 && before){
    events.unshift({name:d.name,at:last.at,end:at,reason:'采样中断 · 中断前读数',detail:before});
@@ -40,7 +36,7 @@ export async function recordIncidents(directory,{devices,at}){
  }
  const recent=events.filter(e=>!e.end||at-e.end<30*86400000)
   .sort((a,b)=>Number(!!a.end)-Number(!!b.end)||b.at-a.at).slice(0,100);
- await writeFile(path+'.new',JSON.stringify({at,samples,capacities,events:recent}),{mode:0o600});
+ await writeFile(path+'.new',JSON.stringify({at,samples,totals,events:recent}),{mode:0o600});
  await rename(path+'.new',path);
  return recent;
 }
