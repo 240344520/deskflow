@@ -147,7 +147,7 @@ export function TaskEditor({view,draft,close,save,connected,remember,tasks=[],fi
             onChange={setWhen}/>
         </div>
         {when&&end&&<div className="planner-row"><Timer size={16}/><DateField label="结束时间" value={end} onChange={setEnd} onClear={()=>setEnd('')}/></div>}
-        <TaskRepeat onDate={calendarDay?undefined:v=>{setDay(v);if(when)setWhen(v+when.slice(10));}} date={when.slice(0,10)||day} rule={recurrence} change={repeat} cycle={cycle} setCycle={setCycle}/>
+        <TaskRepeat rule={recurrence} change={repeat} cycle={cycle} setCycle={setCycle}/>
         {when&&<>
           {offsets.map((minutes,i)=>{
             const preset=!custom.includes(i)&&reminderChoices.some(([key])=>key===String(minutes));

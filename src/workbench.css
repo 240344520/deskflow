@@ -2901,8 +2901,16 @@ dialog.page-media-editor .cycle-body label input{width:86px;font-variant-numeric
   .desk-field-popup .cycle-buttons button{font-size:12px}
 }
 
-.desk-field-popup .lunar-days{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center}
-.lunar-days span,.calendar-match{color:var(--muted);font-size:12px;text-align:center;padding:4px 0}
-.desk-field-popup .lunar-days button{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:2px;min-width:0;height:39px;padding:0;color:var(--form-text);font-size:12px;line-height:1.1}
-.desk-field-popup .lunar-days small{font-size:10px;opacity:.8}
-.desk-field-popup .lunar-days button[aria-pressed=true]{background:#165dc6;color:white}
+dialog.page-media-editor .desk-field-popup:has(.calendar-mode){max-height:min(620px,100dvh - 16px);padding:10px;border-radius:16px}
+.desk-field-popup .calendar-mode button{gap:6px;min-height:36px}
+.desk-field-popup .desk-calendar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;text-align:center}
+.desk-field-popup .desk-calendar b,.calendar-match{color:var(--muted);font-size:12px;text-align:center;padding:5px 0}
+.calendar-match [data-primary=true]{color:var(--form-text);font-weight:550}
+.desk-field-popup .desk-calendar button{position:relative;flex-direction:column;gap:3px;height:44px;padding:0;color:var(--form-text);font-size:15px;line-height:1.1;font-variant-numeric:tabular-nums}
+.desk-field-popup .desk-calendar button[aria-current=date]{box-shadow:inset 0 0 0 1px var(--blue)}
+.desk-field-popup .desk-calendar button small[data-fest=major]{color:light-dark(#a01138,#fda4af)}
+.desk-field-popup .desk-calendar button small[data-fest=term]{color:light-dark(#005e50,#a7f3d0)}
+.desk-field-popup .desk-calendar button[aria-pressed=true]{background:#165dc6;color:white}
+.desk-field-popup .desk-calendar button[aria-pressed=true] small{color:inherit;opacity:1}
+.desk-field-popup .desk-calendar .desk-calendar-badge{position:absolute;right:0;top:0;--calendar-badge-size:10px;--calendar-marker-edge:0px}
+.desk-field-popup .desk-calendar .desk-calendar-badge>span{color:inherit}

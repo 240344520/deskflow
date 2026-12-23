@@ -1,7 +1,8 @@
-import {Solar,Lunar,LunarMonth} from 'lunar-typescript';
-import {useState} from 'react';
+import {Solar} from 'lunar-typescript';
+import {MonthGrid,useMonthDays} from './WorkbenchMonth';
+import {useState,useRef,useLayoutEffect} from 'react';
 import type {Choice,DateProps} from './WorkbenchFields';
-import {Check,ChevronLeft,ChevronRight} from 'lucide-react';
+import {Check,ChevronLeft,ChevronRight,Sun,Moon} from 'lucide-react';
 import {Button,Calendar,CalendarCell,CalendarGrid,DateInput,DateSegment,Heading,I18nProvider,ListBox,ListBoxItem,TimeField} from 'react-aria-components';
 import {getLocalTimeZone,parseDate,parseTime,today,type Time} from '@internationalized/date';
 
@@ -27,45 +28,49 @@ function lunarOf(day:string){
   return Solar.fromYmd(y,m,d).getLunar();
 }
 
-function LunarGrid({value,select}:{value:string;select:(day:string)=>void}){
-  const [month,move]=useState(()=>{
-    const l=lunarOf(value);
-    return LunarMonth.fromYm(l.getYear(),l.getMonth())!;
-  });
-  const first=Lunar.fromYmd(month.getYear(),month.getMonth(),1);
-  const start=first.getSolar();
-  return <>
+function TaskMonth({value,select}:{value:string;select:(day:string)=>void}){
+  const [cursor,move]=useState(()=>parseDate(value));
+  const days=useMonthDays(cursor.year,cursor.month-1);
+  const root=useRef<HTMLDivElement>(null);
+  const focus=useRef(false);
+  useLayoutEffect(()=>{
+    if(focus.current)root.current?.querySelector<HTMLButtonElement>('button[tabindex="0"]')?.focus({preventScroll:true});
+    focus.current=false;
+  },[cursor]);
+  return <div ref={root}>
     <div className="desk-month-nav">
-      <button type="button" aria-label="上个月" onClick={()=>move(month.next(-1)??month)}><ChevronLeft size={17}/></button>
-      <h2 aria-live="polite">{month.getYear()}年 {first.getMonthInChinese()}月</h2>
-      <button type="button" aria-label="下个月" onClick={()=>move(month.next(1)??month)}><ChevronRight size={17}/></button>
+      <button type="button" aria-label="上个月" onClick={()=>move(cursor.subtract({months:1}))}><ChevronLeft size={17}/></button>
+      <h2 aria-live="polite">{cursor.year} 年 {cursor.month} 月</h2>
+      <button type="button" aria-label="下个月" onClick={()=>move(cursor.add({months:1}))}><ChevronRight size={17}/></button>
     </div>
-    <div className="lunar-days" role="group" aria-label="农历日期">
-      {[...'日一二三四五六'].map(w=><span key={w}>{w}</span>)}
-      {Array.from({length:month.getDayCount()},(_,i)=>{
-        const day=start.next(i),iso=day.toYmd();
-        return <button type="button" key={iso} style={i?undefined:{gridColumnStart:start.getWeek()+1}}
-          aria-pressed={iso===value} onClick={()=>select(iso)}>
-          {day.getLunar().getDayInChinese()}<small>{day.getMonth()}/{day.getDay()}</small>
-        </button>;
-      })}
-    </div>
-  </>;
+    <MonthGrid days={days} cell={date=>({
+      'aria-pressed':date===value,tabIndex:date===cursor.toString()?0:-1,
+      onClick:()=>{move(parseDate(date));select(date);},
+      onKeyDown:e=>{
+        const delta:Record<string,number>={ArrowLeft:-1,ArrowRight:1,ArrowUp:-7,ArrowDown:7};
+        if(!delta[e.key]&&e.key!=='PageDown'&&e.key!=='PageUp')return;
+        e.preventDefault();
+        focus.current=true;
+        move(cursor.add(delta[e.key]?{days:delta[e.key]}:{months:e.key==='PageUp'?-1:1}));
+      }
+    })}/>
+  </div>;
 }
 
 export function DatePanel({lunar=false,onCalendar,onClear,onDay,onEnd,shortcuts,value,fixedDay,allDay,onChange,close,label,zone=getLocalTimeZone()}:DateProps&{close:()=>void}){
   const [day,clock]=(value||fixedDay||'').split('T');
   const [date,pick]=useState(()=>day?parseDate(day):today(zone));
   const [time,setTime]=useState<Time|null>(()=>parseTime(clock||'09:00'));
+  const [revision,reset]=useState(0);
   const [useLunar,switchTo]=useState(lunar);
   const selected=onCalendar?lunarOf(date.toString()):null;
   function commit(){if(useLunar!==lunar)onCalendar?.(useLunar);close();}
   return <I18nProvider locale="zh-CN">
     {selected&&<div className="calendar-mode cycle-buttons" role="group" aria-label="历法">
-      <button type="button" aria-pressed={!useLunar} onClick={()=>switchTo(false)}>公历</button>
-      <button type="button" aria-pressed={useLunar} onClick={()=>switchTo(true)}>农历</button>
+      <button type="button" aria-pressed={!useLunar} onClick={()=>switchTo(false)}><Sun aria-hidden="true" size={16}/>公历</button>
+      <button type="button" aria-pressed={useLunar} onClick={()=>switchTo(true)}><Moon aria-hidden="true" size={16}/>农历</button>
     </div>}
-    {fixedDay?(!selected&&<strong>{fixedDay}</strong>):useLunar?<LunarGrid key={date.toString()} value={date.toString()} select={v=>pick(parseDate(v))}/>:<Calendar aria-label={label} autoFocus value={date} onChange={pick}>
+    {fixedDay?(!selected&&<strong>{fixedDay}</strong>):selected?<TaskMonth key={revision} value={date.toString()} select={v=>pick(parseDate(v))}/>:<Calendar aria-label={label} autoFocus value={date} onChange={pick}>
       <div className="desk-month-nav">
         <Button slot="previous" aria-label="上个月"><ChevronLeft size={17}/></Button>
         <Heading/>
@@ -73,7 +78,7 @@ export function DatePanel({lunar=false,onCalendar,onClear,onDay,onEnd,shortcuts,
       </div>
       <CalendarGrid>{day=><CalendarCell date={day}/>}</CalendarGrid>
     </Calendar>}
-    {selected&&<div className="calendar-match">{date.toString()} · 农历{selected.getYear()}年{selected.getMonthInChinese()}月{selected.getDayInChinese()}</div>}
+    {selected&&<div className="calendar-match"><span data-primary={!useLunar}>公历 {date.toString()}</span> · <span data-primary={useLunar}>农历 {selected.getYear()}年{selected.getMonthInChinese()}月{selected.getDayInChinese()}</span></div>}
     {shortcuts&&<div className="planner-shortcuts">{shortcuts.map(([name,v])=><button type="button" key={name} onClick={()=>{onChange(v);commit();}}>{name}</button>)}</div>}
     {(onDay||onClear)&&<div className="planner-shortcuts planner-actions">
       {onDay&&<>
@@ -84,7 +89,7 @@ export function DatePanel({lunar=false,onCalendar,onClear,onDay,onEnd,shortcuts,
       {onClear&&<button type="button" onClick={()=>{onClear();close();}}>{onDay?'清除时间':'清除结束时间'}</button>}
     </div>}
     <div className="desk-date-actions">
-      {!fixedDay&&<button type="button" onClick={()=>pick(today(zone))}>今天</button>}
+      {!fixedDay&&<button type="button" onClick={()=>{pick(today(zone));reset(n=>n+1)}}>今天</button>}
       {!allDay&&<TimeField aria-label="时间" hourCycle={24} value={time} onChange={setTime}>
         <DateInput>{segment=><DateSegment segment={segment}/>}</DateInput>
       </TimeField>}
