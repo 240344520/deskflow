@@ -38,7 +38,7 @@ function ReminderActions({message,tasks}:{message:Message;tasks?:DeskTask[]}){
   const [retry,setRetry]=useState('');
   const [expanded,expand]=useState(false);
   const at=Number(id.split('-')[0]);
-  const match=tasks?.find(task=>task.remindAt===at&&task.text===text&&at<=Date.now()&&
+  const match=tasks?.find(task=>task.remindAt&&(task.snoozeAt===at||(task.reminderOffsets??[0]).some(n=>task.remindAt!-n*60000===at))&&task.text===text&&at<=Date.now()&&
     task.id===message.reminderTaskId);
   async function apply(action:string){
     if(status&&!retry)return;

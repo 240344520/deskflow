@@ -127,7 +127,10 @@ export function VoiceCapture({receive}:{receive:(text:string)=>void}){
 type Actions={change:(patch:Partial<DeskTask>)=>void;edit:()=>void;duplicate:()=>void;remove:()=>void};
 export function TaskMenu({task,actions,showButton=true}:{showButton?:boolean;task:DeskTask;actions:Actions}){
   const {menu,trigger,panel}=useWorkbenchMenu();
-  const later=(minutes?:number)=>actions.change({done:false,date:undefined,remindAt:minutes?(Math.floor(Date.now()/60000)+minutes)*60000:tomorrowAtNine()});
+  const later=(minutes?:number)=>{
+    const at=minutes?(Math.floor(Date.now()/60000)+minutes)*60000:tomorrowAtNine();
+    actions.change(task.remindAt?{snoozeAt:at}:{done:false,date:undefined,memo:undefined,remindAt:at});
+  };
   return <>
     {showButton&&<button type="button" className="desk-task-more" {...trigger} aria-label={'更多操作 · '+task.text}
       onClick={e=>{

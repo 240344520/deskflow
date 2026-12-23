@@ -89,6 +89,7 @@ const validTask = named({
   priority: range(1, 4),
   recurrence: v => typeof v === 'string' && v.length <= 200,
   date: v => typeof v === 'string' && /^\d{4}-\d\d-\d\d$/.test(v),
+  reminderOffsets: validOffsets, snoozeAt: n => Number.isSafeInteger(n) && n>0 && n%60000===0,
   remindAt: n => range(1000000000000, 9999999999999)(n) && n % 60000 === 0,
 }, ['id', 'text', 'done']);
 const validTasks = tasks => list(t => validTask(t) && !(t.paused && (t.done || t.doing)), 2000)(tasks) && new Set(tasks.map(t => t.id)).size === tasks.length;
@@ -327,8 +328,9 @@ export function startTaskReminders(directory) {
       const tasks = data.desk?.tasks ?? [];
       const now = Date.now();
       for (const t of tasks) {
-        if (t.done || !t.remindAt || t.remindAt > now || now - t.remindAt > 24 * 3600_000) continue;
-        const deliveryId = t.remindAt + '-' + createHash('sha256').update(t.id + ':' + t.remindAt).digest('hex').slice(0, 24);
+        const at=Math.max(...reminderTimes(t).filter(time=>time<=now));
+        if (t.done || !Number.isFinite(at) || now-at>24*3600_000) continue;
+        const deliveryId = at + '-' + createHash('sha256').update(t.id + ':' + at).digest('hex').slice(0, 24);
         await publishWorkbenchMessage(directory, {
           recipient: 'owner',
           source: '工作台待办',
@@ -421,11 +423,11 @@ export async function handlePreferences(req, res, { directory, identity, path, u
       const data = await read();
       const tasks = data.desk?.tasks ?? [];
       const task = tasks.find(t => t.id === item.key);
-      if (!task || task.done || task.remindAt !== item.at || task.text !== item.text || item.at > Date.now()) return fail(409, '待办已更新。');
+      if (!task || task.done || !reminderTimes(task).includes(item.at) || task.text !== item.text || item.at > Date.now()) return fail(409, '待办已更新。');
       const now = Date.now(), tomorrow = (Math.floor((now + 8 * 3600_000) / 86400_000) + 1) * 86400_000 + 3600_000;
       const change = input.action === 'complete'
         ? { done: true, completedAt: now, doing: undefined, paused: undefined }
-        : { remindAt: input.action === 'tomorrow' ? tomorrow : (Math.floor(now / 60000) + (input.action === 'later' ? 10 : 60)) * 60000 };
+        : { snoozeAt: input.action === 'tomorrow' ? tomorrow : (Math.floor(now / 60000) + (input.action === 'later' ? 10 : 60)) * 60000 };
       data.desk = { ...data.desk, tasks: tasks.map(t => t === task ? { ...t, ...change } : t) };
       await writeFile(file + '.tmp', JSON.stringify(data), { mode: 0o600 });
       await rename(file + '.tmp', file);
@@ -505,4 +507,15 @@ export async function handlePreferences(req, res, { directory, identity, path, u
     if (upload && old && fileId.test(old)) await unlink(join(dir, old)).catch(() => {});
     return reply(res, 200, { preferences: data });
   });
+}
+
+export function validOffsets(values){
+ return Array.isArray(values)&&values.length<=10&&new Set(values).size===values.length&&
+  values.every(n=>Number.isInteger(n)&&n>=0&&n<=525600);
+}
+export function reminderTimes(t){
+ if(!t.remindAt)return [];
+ const times=(t.reminderOffsets??[0]).map(minutes=>t.remindAt-minutes*60000);
+ if(t.snoozeAt)times.push(t.snoozeAt);
+ return times;
 }

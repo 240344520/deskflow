@@ -86,8 +86,8 @@ export function useStudio(view:WorkbenchView,manager:boolean){
     if(!target.size)return 0;
     const apply=(list:DeskTask[],match:(t:DeskTask)=>boolean)=>list.map(t=>{
       if(!match(t))return t;
-      if(t.remindAt&&at)return {...t,date:undefined,remindAt:at};
-      const {remindAt:_,...rest}=t;
+      if(t.remindAt&&at)return {...t,date:undefined,remindAt:at,snoozeAt:undefined,reminderOffsets:undefined};
+      const {remindAt:_,reminderOffsets:_offsets,snoozeAt:_snooze,...rest}=t;
       return {...rest,date:today};
     });
     if(view.catalog?.taskService){

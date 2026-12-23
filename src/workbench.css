@@ -2794,3 +2794,7 @@ details:not([open])>summary.desk-action span:last-child{display:none}
 .task-file .workbench-file-open-label{font-size:12px;color:var(--muted);flex:none}
 .task-file .workbench-file-open{display:flex;align-items:center;gap:10px;flex:1;min-width:0;padding:8px 14px;border:0;text-align:left;cursor:pointer;background:transparent;color:var(--ink);overflow-wrap:anywhere}
 .task-file .workbench-file-open>span:nth-child(2){flex:1;min-width:0}
+
+.desk-task-edit .task-alert{display:grid;gap:6px;min-width:0}
+.desk-choice-heading{display:flex;align-items:baseline;justify-content:space-between;gap:4px}
+.desk-choice-heading small{font-weight:400;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}

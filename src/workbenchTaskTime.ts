@@ -14,5 +14,7 @@ export function quickReminder(value:string,now:number){
   date.setDate(date.getDate()+['今天','明天','后天'].indexOf(day||'今天'));
   date.setHours(hour,minute,0,0);
   const text=rest.trim().replace(/^提醒我(?=.)/,'').trim();
-  if(text&&date.getTime()>now)return {text,remindAt:date.getTime()};
+  const lead=/提醒我/.test(rest)?0:/截止|提交|报送/.test(text)?60:/开会|会议|评审|述职|参会/.test(text)?15:0;
+  const reminderOffsets=lead&&date.getTime()-lead*60000>now?[lead]:undefined;
+  if(text&&date.getTime()>now)return {...(reminderOffsets?{reminderOffsets}:{}),text,remindAt:date.getTime()};
 }

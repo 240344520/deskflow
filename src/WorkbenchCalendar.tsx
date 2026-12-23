@@ -217,8 +217,8 @@ export default function Calendar({studio,active}:{studio:ReturnType<typeof useSt
           </div>
           {!scheduled.length&&<p>暂无待办</p>}
           {scheduled.map(t=><button className="desk-day-row" style={{order:t.remindAt?Math.max(1,1+Math.floor((t.remindAt-midnight(date))/60000)):1500}} key={t.id} type="button" data-done={t.done} onClick={()=>studio.inspect(t.id)}>
-            <span><b>{t.text}</b><small>{laneOf(t)}{!t.remindAt&&' · 无提醒'}</small></span>
-            {t.remindAt&&<time>{new Date(t.remindAt).toTimeString().slice(0,5)} 提醒</time>}<ChevronRight size={16}/>
+            <span><b>{t.text}</b><small>{laneOf(t)}{(!t.remindAt||t.reminderOffsets?.length===0)&&' · 无提醒'}</small></span>
+            {t.remindAt&&<time>{new Date(t.remindAt).toTimeString().slice(0,5)}</time>}<ChevronRight size={16}/>
           </button>)}
         </section>
         {manager&&<aside>
