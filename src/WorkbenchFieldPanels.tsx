@@ -2,7 +2,7 @@ import {Solar} from 'lunar-typescript';
 import {MonthGrid,useMonthDays} from './WorkbenchMonth';
 import {useState,useRef,useLayoutEffect,useEffect} from 'react';
 import type {Choice,DateProps,TaskTimeProps,TaskTimeValue} from './WorkbenchFields';
-import {ArrowRight,Check,ChevronLeft,ChevronRight,Moon,Sun,X} from 'lucide-react';
+import {ArrowRight,Check,ChevronDown,ChevronLeft,ChevronRight,Moon,Sun,X} from 'lucide-react';
 import {Button,Calendar,CalendarCell,CalendarGrid,DateInput,DateSegment,Heading,I18nProvider,ListBox,ListBoxItem,TimeField} from 'react-aria-components';
 import {getLocalTimeZone,parseDate,parseTime,today,type Time} from '@internationalized/date';
 
@@ -114,6 +114,12 @@ export function DatePanel({lunar=false,onCalendar,onClear,onDay,onEnd,shortcuts,
   </I18nProvider>;
 }
 
+const TIME_SLOTS=Array.from({length:48},(_,i)=>{
+  const h=String(Math.floor(i/2)).padStart(2,'0');
+  const m=i%2?'30':'00';
+  return `${h}:${m}`;
+});
+
 function pad2(n:number){return String(n).padStart(2,'0');}
 function localWall(ms:number){
   const d=new Date(ms);
@@ -146,53 +152,84 @@ function formatDuration(minutes:number){
   return [days?days+' 天':'',hrs?hrs+' 小时':'',mins?mins+' 分':''].filter(Boolean).join(' ');
 }
 
-function SimpleTimeBox({label,dayLabel,value,placeholder,onChange}:{
-  label:string;dayLabel:string;value:string;placeholder:string;onChange:(clock:string)=>void;
+function TimeSelectBox({title,dayLabel,value,open,onOpenChange,onChange}:{
+  title:string;dayLabel:string;value:string;open:boolean;onOpenChange:(v:boolean)=>void;onChange:(clock:string)=>void;
 }){
   const [text,setText]=useState(value);
+  const wrap=useRef<HTMLDivElement>(null);
+  const list=useRef<HTMLDivElement>(null);
   useEffect(()=>{setText(value);},[value]);
-  return <div className="ttp-clock-pill" data-filled={!!value||undefined}>
-    <span className="ttp-pill-day">{dayLabel}</span>
-    <input
-      type="text"
-      inputMode="numeric"
-      aria-label={label}
-      className="ttp-clock-input"
-      value={text}
-      maxLength={5}
-      placeholder={placeholder}
-      onFocus={e=>e.currentTarget.select()}
-      onChange={e=>{
-        const v=e.target.value;
-        setText(v);
-        if(!v.trim()){onChange('');return;}
-        const parsed=/^(\d{1,2})[:：.．](\d{2})$/.test(v)||/^\d{4}$/.test(v)?parseClockInput(v):null;
-        if(parsed)onChange(parsed);
-      }}
-      onBlur={()=>{
-        const parsed=parseClockInput(text);
-        if(parsed!==null){setText(parsed);onChange(parsed);}
-        else setText(value);
-      }}
-      onKeyDown={e=>{
-        if(e.key==='Enter'){
-          e.preventDefault();
+  useEffect(()=>{
+    if(!open)return;
+    const onDown=(e:MouseEvent)=>{
+      if(wrap.current&&!wrap.current.contains(e.target as Node))onOpenChange(false);
+    };
+    document.addEventListener('mousedown',onDown);
+    return ()=>document.removeEventListener('mousedown',onDown);
+  },[open,onOpenChange]);
+  useLayoutEffect(()=>{
+    if(!open||!list.current)return;
+    const target=value||'09:00';
+    const match=list.current.querySelector<HTMLElement>(`[data-slot="${target}"]`)
+      ??list.current.querySelector<HTMLElement>(`[data-slot="${target.slice(0,2)}:00"]`);
+    if(match)list.current.scrollTop=Math.max(0,match.offsetTop-list.current.clientHeight/2+match.clientHeight/2);
+  },[open,value]);
+
+  return <div className="ttp-time-box" ref={wrap}>
+    <span className="ttp-box-caption">{title}<em>{dayLabel}</em></span>
+    <div className="ttp-clock-pill" data-open={open||undefined} data-filled={!!value||undefined}>
+      <input
+        type="text"
+        inputMode="numeric"
+        aria-label={title}
+        className="ttp-clock-input"
+        value={text}
+        maxLength={5}
+        placeholder="--:--"
+        onFocus={e=>{e.currentTarget.select();onOpenChange(true);}}
+        onChange={e=>{
+          const v=e.target.value;
+          setText(v);
+          if(!v.trim()){onChange('');return;}
+          const parsed=/^(\d{1,2})[:：.．](\d{2})$/.test(v)||/^\d{4}$/.test(v)?parseClockInput(v):null;
+          if(parsed)onChange(parsed);
+        }}
+        onBlur={()=>{
           const parsed=parseClockInput(text);
           if(parsed!==null){setText(parsed);onChange(parsed);}
-        }else if(e.key==='ArrowUp'||e.key==='ArrowDown'){
-          e.preventDefault();
-          const [h,m]=(value||'09:00').split(':').map(Number);
-          const total=((h*60+m)+(e.key==='ArrowUp'?5:-5)+1440)%1440;
-          const next=`${pad2(Math.floor(total/60))}:${pad2(total%60)}`;
-          setText(next);onChange(next);
-        }
-      }}
-    />
-    {value&&<button type="button" className="ttp-clock-clear" aria-label={'清除'+label} onClick={()=>{setText('');onChange('');}}><X size={13}/></button>}
+          else setText(value);
+        }}
+        onKeyDown={e=>{
+          if(e.key==='Enter'){
+            e.preventDefault();
+            const parsed=parseClockInput(text);
+            if(parsed!==null){setText(parsed);onChange(parsed);}
+            onOpenChange(false);
+          }else if(e.key==='Escape'){
+            e.stopPropagation();
+            onOpenChange(false);
+          }else if(e.key==='ArrowUp'||e.key==='ArrowDown'){
+            e.preventDefault();
+            const [h,m]=(value||'09:00').split(':').map(Number);
+            const total=((h*60+m)+(e.key==='ArrowUp'?15:-15)+1440)%1440;
+            const next=`${pad2(Math.floor(total/60))}:${pad2(total%60)}`;
+            setText(next);onChange(next);
+          }
+        }}
+      />
+      {value
+        ?<button type="button" className="ttp-clock-clear" aria-label={'清除'+title} onMouseDown={e=>e.preventDefault()} onClick={()=>{setText('');onChange('');onOpenChange(false);}}><X size={12}/></button>
+        :<button type="button" className="ttp-clock-caret" aria-label={'选择'+title} onMouseDown={e=>e.preventDefault()} onClick={()=>onOpenChange(!open)}><ChevronDown size={14}/></button>}
+    </div>
+    {open&&<div className="ttp-slot-menu" ref={list} role="listbox" aria-label={title+'列表'}>
+      {TIME_SLOTS.map(slot=><button key={slot} type="button" role="option" data-slot={slot} aria-selected={slot===value}
+        onMouseDown={e=>e.preventDefault()}
+        onClick={()=>{setText(slot);onChange(slot);onOpenChange(false);}}>{slot}</button>)}
+    </div>}
   </div>;
 }
 
-export function TaskTimePanel({value,fixedDay,shortcuts,onChange,close}:TaskTimeProps&{close:()=>void}){
+export function TaskTimePanel({value,fixedDay,onChange,close}:TaskTimeProps&{close:()=>void}){
   const zone=getLocalTimeZone();
   const todayStr=today(zone).toString();
   const initStartDay=fixedDay||(value.start?value.start.slice(0,10):value.date)||todayStr;
@@ -206,9 +243,9 @@ export function TaskTimePanel({value,fixedDay,shortcuts,onChange,close}:TaskTime
   const [rangeStep,setRangeStep]=useState<'idle'|'pickingEnd'>('idle');
   const [startClock,setStartClock]=useState(initStartClock);
   const [endClock,setEndClock]=useState(initEndClock);
+  const [openMenu,setOpenMenu]=useState<null|'start'|'end'>(null);
   const [revision,reset]=useState(0);
 
-  // Derive mode naturally from filled fields — zero mode tabs needed!
   const hasStart=!!startClock;
   const hasEnd=!!endClock;
   const derivedMode=hasStart&&hasEnd?'range':hasStart?'single':'allDay';
@@ -219,6 +256,7 @@ export function TaskTimePanel({value,fixedDay,shortcuts,onChange,close}:TaskTime
   const activeLunar=lunarOf(startDay);
 
   function selectCalendarDay(nextDay:string){
+    setOpenMenu(null);
     if(rangeStep==='idle'){
       setStartDay(nextDay);
       setEndDay(nextDay);
@@ -253,30 +291,9 @@ export function TaskTimePanel({value,fixedDay,shortcuts,onChange,close}:TaskTime
     setStartClock(next);
   }
 
-  function stepMinutes(delta:number){
-    if(!startClock){
-      // Empty -> pick from now + delta as start clock
-      const target=localWall(Date.now()+delta*60000);
-      if(!fixedDay){setStartDay(target.slice(0,10));setEndDay(target.slice(0,10));}
-      setStartClock(target.slice(11,16));
-      return;
-    }
-    // Start exists -> add delta onto end (or start clock on selected endDay) without clobbering multi-day endDay
-    const baseDay=endDay||startDay;
-    const baseClock=endClock||startClock;
-    const shifted=shiftDateTime(baseDay,baseClock,delta);
-    if(!fixedDay)setEndDay(shifted.day);
-    setEndClock(shifted.clock);
-  }
-
-  function commit(override?:Partial<TaskTimeValue>){
-    if(override?.mode==='none'){
+  function commit(clearAll=false){
+    if(clearAll){
       onChange({mode:'none',date:'',endDate:'',start:'',end:'',lunar:useLunar});
-      close();
-      return;
-    }
-    if(override?.mode==='single'&&override.start){
-      onChange({mode:'single',date:override.start.slice(0,10),endDate:'',start:override.start,end:'',lunar:useLunar});
       close();
       return;
     }
@@ -296,11 +313,11 @@ export function TaskTimePanel({value,fixedDay,shortcuts,onChange,close}:TaskTime
     <button type="button" aria-pressed={useLunar} title="农历" onClick={()=>setLunar(true)}><Moon size={13}/>农</button>
   </div>;
 
-  const statusText=missingStart?'请填写开始时间'
-    :invalidRange?'结束时间须晚于开始时间'
-    :derivedMode==='allDay'?(daySpan>1?`整天 · 共 ${daySpan} 天`:'整天')
-    :derivedMode==='single'?'单点时间'
-    :`共 ${formatDuration(rangeMinutes)}`;
+  const statusText=missingStart?'请填开始时间'
+    :invalidRange?'结束须晚于开始'
+    :derivedMode==='allDay'?(daySpan>1?`整天 · ${daySpan} 天`:'整天')
+    :derivedMode==='single'?`${startDay.slice(5)} ${startClock}`
+    :formatDuration(rangeMinutes);
 
   return <I18nProvider locale="zh-CN">
     <div className="ttp-shell">
@@ -310,34 +327,16 @@ export function TaskTimePanel({value,fixedDay,shortcuts,onChange,close}:TaskTime
           <TaskMonth key={revision} value={startDay} rangeEnd={endDay>startDay?endDay:undefined} select={selectCalendarDay} calToggle={calToggle}/>
         </div>}
 
-      <div className="ttp-meta-line">
-        <span className="calendar-match">
-          {endDay>startDay
-            ?<><span data-primary="true">{startDay.slice(5)} 至 {endDay.slice(5)}</span> · 共 {daySpan} 天</>
-            :<><span data-primary={!useLunar}>公历 {startDay}</span> · <span data-primary={useLunar}>农历 {activeLunar.getYear()}年{activeLunar.getMonthInChinese()}月{activeLunar.getDayInChinese()}</span></>}
-        </span>
-        {!fixedDay&&<small className="ttp-range-tip">
-          {rangeStep==='pickingEnd'?'再点一天成范围，点同日单天':'单击单日 · 连点两天跨天'}
-        </small>}
+      <div className="ttp-lunar-line">
+        {endDay>startDay
+          ?<><span data-primary="true">{startDay.slice(5)} 至 {endDay.slice(5)}</span> · {daySpan} 天</>
+          :<><span data-primary={!useLunar}>{startDay}</span> · <span data-primary={useLunar}>农历 {activeLunar.getMonthInChinese()}月{activeLunar.getDayInChinese()}</span></>}
       </div>
 
-      <div className="ttp-time-panel">
-        <div className="ttp-range-bar">
-          <SimpleTimeBox label="开始时间" dayLabel={startDay.slice(5)} value={startClock} placeholder="开始（留空全天）" onChange={updateStartClock}/>
-          <ArrowRight size={15} className="ttp-range-arrow" aria-hidden="true"/>
-          <SimpleTimeBox label="结束时间" dayLabel={endDay.slice(5)} value={endClock} placeholder="结束（选填）" onChange={setEndClock}/>
-        </div>
-
-        {!hasStart&&shortcuts&&shortcuts.length>0
-          ?<div className="ttp-shortcuts">
-            {shortcuts.map(([name,v])=><button key={name} type="button" onClick={()=>commit({mode:'single',start:v})}>{name}</button>)}
-          </div>
-          :<div className="ttp-step-btns" role="group" aria-label="快捷加时">
-            <button type="button" onClick={()=>stepMinutes(15)}>+15分</button>
-            <button type="button" onClick={()=>stepMinutes(30)}>+30分</button>
-            <button type="button" onClick={()=>stepMinutes(60)}>+1小时</button>
-            <button type="button" onClick={()=>stepMinutes(120)}>+2小时</button>
-          </div>}
+      <div className="ttp-range-bar">
+        <TimeSelectBox title="开始时间" dayLabel={startDay.slice(5)} value={startClock} open={openMenu==='start'} onOpenChange={v=>setOpenMenu(v?'start':null)} onChange={updateStartClock}/>
+        <ArrowRight size={14} className="ttp-range-arrow" aria-hidden="true"/>
+        <TimeSelectBox title="结束时间" dayLabel={endDay.slice(5)} value={endClock} open={openMenu==='end'} onOpenChange={v=>setOpenMenu(v?'end':null)} onChange={setEndClock}/>
       </div>
 
       <div className="ttp-footer">
@@ -345,10 +344,10 @@ export function TaskTimePanel({value,fixedDay,shortcuts,onChange,close}:TaskTime
           {!fixedDay&&<button type="button" className="ttp-today-btn" onClick={()=>{
             setStartDay(todayStr);setEndDay(todayStr);setRangeStep('idle');reset(n=>n+1);
           }}>今天</button>}
-          {!fixedDay&&value.mode!=='none'&&<button type="button" className="ttp-clear-btn" onClick={()=>commit({mode:'none'})}>清除</button>}
+          {!fixedDay&&value.mode!=='none'&&<button type="button" className="ttp-clear-btn" onClick={()=>commit(true)}>清除</button>}
         </div>
         <span className={missingStart||invalidRange?'ttp-error':'ttp-duration-hint'} role={missingStart||invalidRange?'alert':undefined}>{statusText}</span>
-        <button type="button" className="ttp-confirm-btn" disabled={missingStart||invalidRange} onClick={()=>commit()}>确定</button>
+        <button type="button" className="ttp-confirm-btn" disabled={missingStart||invalidRange} onClick={()=>commit(false)}>确定</button>
       </div>
     </div>
   </I18nProvider>;

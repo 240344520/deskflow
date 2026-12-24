@@ -161,7 +161,7 @@ export function TaskTimeField({label='事项时间',value,fixedDay,shortcuts,onC
     {badge&&<em className="desk-time-badge">{badge}</em>}
     <span>{main||'不选时间'}</span>
   </span>;
-  return <Field label={label} text={main} content={content} panelWidth={424} date>{close=>
+  return <Field label={label} text={main} content={content} panelWidth={372} date>{close=>
     <TaskTimePanel value={value} fixedDay={fixedDay} shortcuts={shortcuts} onChange={onChange} close={close}/>}
   </Field>;
 }

@@ -155,8 +155,6 @@ export function TaskEditor({view,draft,close,save,connected,remember,tasks=[],fi
   const replaced=!!split&&!!finishSplit&&!adding&&!incomplete.size&&timeVal.mode==='none'&&!draft.remindAt&&!draft.date&&!recurrence&&
     split.title===text&&split.body===description&&split.pending===files.pending&&tasks.some(t=>t.id===split.id&&!t.done&&t.description===description&&t.remindAt);
   const quick=connected&&!calendarDay&&!draft.task&&timeVal.mode==='none'?quickReminder(text,Date.now()):undefined;
-  const tomorrow=new Date();
-  tomorrow.setDate(tomorrow.getDate()+1);tomorrow.setHours(9,0,0,0);
   const when=timeVal.mode==='single'||timeVal.mode==='range'?timeVal.start:'';
   const allDayBase=timeVal.mode==='allDay'&&timeVal.date?`${timeVal.date}T09:00`:'';
   const alertBase=when||allDayBase;
@@ -230,75 +228,73 @@ export function TaskEditor({view,draft,close,save,connected,remember,tasks=[],fi
         setOffsets(quick.reminderOffsets??[0]);
       }}><Bell size={15}/>{reminderText(quick.remindAt,Date.now())}<span>{quick.text}</span>调整</button>}
       {!quick&&<>
-        <div className="task-card-group">
-          <div className="planner-row"><CalendarCheck size={16} aria-hidden="true"/>
-            <TaskTimeField value={timeVal} fixedDay={calendarDay}
-              shortcuts={calendarDay?undefined:[['15 分钟后',localTime(Date.now()+15*minute)],['1 小时后',localTime(Date.now()+60*minute)],['今晚',todayStr+'T20:00'],['明早 9 点',localTime(+tomorrow)]]}
-              onChange={applyTimeChange}/>
+        <div className="task-side-panel">
+          <div className="planner-row"><CalendarCheck size={15} aria-hidden="true"/>
+            <TaskTimeField value={timeVal} fixedDay={calendarDay} onChange={applyTimeChange}/>
           </div>
           <TaskRepeat rule={recurrence} change={repeat} cycle={cycle} setCycle={setCycle}/>
-        </div>
-        {timeVal.mode!=='none'&&alertBase&&<div className="task-card-group task-alert-card">
-          <div className="task-card-head">
-            <span><AlarmClock size={15} aria-hidden="true"/>提醒{timeVal.mode==='allDay'?'（整天可选）':''}</span>
-            {offsets.length>0&&offsets.length<10&&<button type="button" className="planner-add" onClick={()=>{
-              const pool=timeVal.mode==='allDay'?[0,1440,2880,10080]:[15,0,5,30,60,120,720,1440,10,20];
-              const next=pool.find(n=>!offsets.includes(n))??15;
-              setOffsets([...offsets,next]);
-            }}><AlarmClockPlus size={14}/>添加</button>}
-          </div>
-          {offsets.length===0?
-            <div className="task-alert-row">
-              <ChoiceField label="提醒时间" value="off"
-                options={timeVal.mode==='allDay'?allDayReminderChoices:[['off','不提醒'],...reminderChoices,['custom','自定义']]}
-                onChange={key=>{
-                  if(key==='off')return;
-                  if(key==='custom'){chooseCustom(0);setOffsets([10]);}
-                  else setOffsets([Number(key)]);
-                }}/>
+
+          {timeVal.mode!=='none'&&alertBase&&<div className="task-alert-block">
+            <div className="task-alert-head">
+              <span><AlarmClock size={15} aria-hidden="true"/>提醒</span>
+              {offsets.length>0&&offsets.length<10&&<button type="button" className="planner-add" onClick={()=>{
+                const pool=timeVal.mode==='allDay'?[0,1440,2880,10080]:[15,0,5,30,60,120,720,1440,10,20];
+                const next=pool.find(n=>!offsets.includes(n))??15;
+                setOffsets([...offsets,next]);
+              }}><AlarmClockPlus size={14}/>添加</button>}
             </div>
-          :offsets.map((minutes,i)=>{
-            const baseChoices=timeVal.mode==='allDay'?allDayReminderChoices.filter(([k])=>k!=='off'):reminderChoices;
-            const preset=!custom.includes(i)&&baseChoices.some(([key])=>key===String(minutes));
-            const change=(n:number)=>setOffsets(offsets.map((v,index)=>i===index?n:v));
-            const triggerAt=Number.isInteger(minutes)&&minutes>=0&&minutes<=525600?localTime(+new Date(alertBase)-minutes*minute).slice(5).replace('T',' '):'';
-            return <div className="task-alert-item" key={i}>
-              <div className="task-alert-row">
-                <ChoiceField label={i?'提醒 '+(i+1):'提醒时间'} value={preset?String(minutes):'custom'}
-                  labelHint={triggerAt}
-                  options={[...baseChoices,...(timeVal.mode==='allDay'?[]:[['custom','自定义'] as const]),['off',offsets.length===1?'不提醒':'移除']]}
+            {offsets.length===0?
+              <div className="task-alert-inline">
+                <ChoiceField compact label="提醒时间" value="off"
+                  options={timeVal.mode==='allDay'?allDayReminderChoices:[['off','不提醒'],...reminderChoices,['custom','自定义']]}
                   onChange={key=>{
-                    if(key==='custom')chooseCustom(i);
-                    else setCustom(custom.filter(n=>n!==i).map(n=>key==='off'&&n>i?n-1:n));
-                    if(key==='off')setOffsets(offsets.filter((_,j)=>i!==j));
-                    else change(key==='custom'?10:Number(key));
+                    if(key==='off')return;
+                    if(key==='custom'){chooseCustom(0);setOffsets([10]);}
+                    else setOffsets([Number(key)]);
                   }}/>
               </div>
-              {!preset&&<label className="task-custom-mins">提前<input type="number" inputMode="numeric" min={0} max={525600}
-                ref={node=>{
-                  if(!node||focusMinutes.current!==i)return;
-                  focusMinutes.current=null;
-                  requestAnimationFrame(()=>{
-                    if(!node.isConnected)return;
-                    node.focus();
-                    node.select();
-                  });
-                }} value={Number.isNaN(minutes)?'':minutes}
-                onChange={e=>change(e.target.valueAsNumber)}/>分钟</label>}
-            </div>;
-          })}
-        </div>}
-        {!calendarDay&&timeVal.mode==='none'&&<div className="task-card-group">
-          <button type="button" role="switch" aria-checked={inToday} className="desk-today-switch" onClick={()=>setInToday(v=>!v)}>
-            <CalendarDays size={18}/><span><strong>加入今天</strong><small>每天出现在今天清单，不设提醒</small></span><i aria-hidden="true"/>
-          </button>
-        </div>}
+            :offsets.map((minutes,i)=>{
+              const baseChoices=timeVal.mode==='allDay'?allDayReminderChoices.filter(([k])=>k!=='off'):reminderChoices;
+              const preset=!custom.includes(i)&&baseChoices.some(([key])=>key===String(minutes));
+              const change=(n:number)=>setOffsets(offsets.map((v,index)=>i===index?n:v));
+              const triggerAt=Number.isInteger(minutes)&&minutes>=0&&minutes<=525600?localTime(+new Date(alertBase)-minutes*minute).slice(5).replace('T',' '):'';
+              return <div className="task-alert-item" key={i}>
+                <div className="task-alert-inline">
+                  <ChoiceField compact label={i?'提醒 '+(i+1):'提醒时间'} value={preset?String(minutes):'custom'}
+                    options={[...baseChoices,...(timeVal.mode==='allDay'?[]:[['custom','自定义'] as const]),['off',offsets.length===1?'不提醒':'移除']]}
+                    onChange={key=>{
+                      if(key==='custom')chooseCustom(i);
+                      else setCustom(custom.filter(n=>n!==i).map(n=>key==='off'&&n>i?n-1:n));
+                      if(key==='off')setOffsets(offsets.filter((_,j)=>i!==j));
+                      else change(key==='custom'?10:Number(key));
+                    }}/>
+                  {triggerAt&&<time className="task-alert-at">{triggerAt}</time>}
+                </div>
+                {!preset&&<label className="task-custom-mins">提前<input type="number" inputMode="numeric" min={0} max={525600}
+                  ref={node=>{
+                    if(!node||focusMinutes.current!==i)return;
+                    focusMinutes.current=null;
+                    requestAnimationFrame(()=>{
+                      if(!node.isConnected)return;
+                      node.focus();
+                      node.select();
+                    });
+                  }} value={Number.isNaN(minutes)?'':minutes}
+                  onChange={e=>change(e.target.valueAsNumber)}/>分钟</label>}
+              </div>;
+            })}
+          </div>}
+
+          {!calendarDay&&timeVal.mode==='none'&&<button type="button" role="switch" aria-checked={inToday} className="desk-today-switch" onClick={()=>setInToday(v=>!v)}>
+            <CalendarDays size={16}/><span><strong>加入今天</strong><small>每天出现在今天清单</small></span><i aria-hidden="true"/>
+          </button>}
+        </div>
       </>}
     </section>
     </div>
     <section className="task-content">
-    <label className="desk-task-description"><span>详情</span>
-      <textarea rows={2} value={description} maxLength={20000} onChange={e=>changeDetails(e.target.value)} placeholder="粘贴通知或填写详情，自动识别时间…"/>
+    <label className="desk-task-description">
+      <textarea rows={4} value={description} maxLength={20000} onChange={e=>changeDetails(e.target.value)} placeholder="写点详情或粘贴通知，自动识别时间…"/>
     </label>
     {!!dates.length&&<section className="task-dates" aria-labelledby="task-dates-heading">
       <h3 id="task-dates-heading">从详情识别到 {dates.length} 条提醒</h3>

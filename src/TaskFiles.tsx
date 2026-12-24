@@ -1,7 +1,6 @@
 import {TransferFill,saveOriginal} from './TransferFill';
 import {useEffect,useState,useRef} from 'react';
-import {FileDropzone} from './components/arc/file-dropzone/file-dropzone';
-import {Download,X} from 'lucide-react';
+import {Download,Paperclip,X} from 'lucide-react';
 import {deskId,settingsPath,settingsSender} from './workbenchPreferences';
 import type {WorkbenchView} from './workbenchView';
 
@@ -118,11 +117,14 @@ export function useTaskFiles(view:WorkbenchView,taskId?:string){
       </div>
     </div>;
   }
+  const picker=useRef<HTMLInputElement>(null);
   const field=<div className="task-files">
-    <div className="arc-ui desk-upload">
-      <FileDropzone label="添加附件" description="拖放文件到这里，或点击选择" dropLabel="松开添加附件"
-        note="最多 20 个 · 单个 80 MB" compactAt={0} onSelectFiles={add}/>
-    </div>
+    <input ref={picker} type="file" multiple hidden onChange={e=>{if(e.target.files?.length)add(e.target.files);e.target.value='';}}/>
+    <button type="button" className="task-attach-bar" onClick={()=>picker.current?.click()}>
+      <Paperclip size={15} aria-hidden="true"/>
+      <span>添加附件</span>
+      <small>{files.length+pending.length>0?`已选 ${files.length+pending.length} 个`:'支持拖放 · 单个 ≤ 80 MB'}</small>
+    </button>
     {error&&<small role="alert">{error}</small>}
     {!!(files.length||pending.length)&&<div className="workbench-message-attachments">
       {files.map(item=>attachment(item))}
