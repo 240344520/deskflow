@@ -121,7 +121,7 @@ export function useTaskFiles(view:WorkbenchView,taskId?:string){
   const field=<div className="task-files">
     <div className="arc-ui desk-upload">
       <FileDropzone label="添加附件" description="拖放文件到这里，或点击选择" dropLabel="松开添加附件"
-        note="最多 20 个文件 · 单个不超过 80 MB" compactAt={files.length||pending.length?0:undefined} onSelectFiles={add}/>
+        note="最多 20 个 · 单个 80 MB" compactAt={0} onSelectFiles={add}/>
     </div>
     {error&&<small role="alert">{error}</small>}
     {!!(files.length||pending.length)&&<div className="workbench-message-attachments">
