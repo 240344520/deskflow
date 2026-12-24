@@ -1,5 +1,4 @@
 import {Solar} from 'lunar-typescript';
-import {createPortal} from 'react-dom';
 import {MonthGrid,useMonthDays} from './WorkbenchMonth';
 import {useState,useRef,useLayoutEffect,useEffect} from 'react';
 import type {Choice,DateProps,TaskTimeProps,TaskTimeValue} from './WorkbenchFields';
@@ -153,16 +152,14 @@ function formatDuration(minutes:number){
   return [days?days+' 天':'',hrs?hrs+' 小时':'',mins?mins+' 分':''].filter(Boolean).join(' ');
 }
 
-function TimeSelectBox({title,dayLabel,value,side,scrollHint,open,onOpenChange,onChange}:{
-  title:string;dayLabel:string;value:string;side:'left'|'right';scrollHint?:string;open:boolean;onOpenChange:(v:boolean)=>void;onChange:(clock:string)=>void;
+function TimeSelectBox({title,dayLabel,value,scrollHint,open,onOpenChange,onChange}:{
+  title:string;dayLabel:string;value:string;scrollHint?:string;open:boolean;onOpenChange:(v:boolean)=>void;onChange:(clock:string)=>void;
 }){
   const [text,setText]=useState(value);
-  const [drop,setDrop]=useState<{dir:'left'|'right'|'down'|'up';maxH:number}>({dir:side,maxH:256});
-  const [shellEl,setShellEl]=useState<Element|null>(null);
+  const [drop,setDrop]=useState<{dir:'up'|'down';maxH:number}>({dir:'up',maxH:208});
   const wrap=useRef<HTMLDivElement>(null);
   const list=useRef<HTMLDivElement>(null);
   useEffect(()=>{setText(value);},[value]);
-  useLayoutEffect(()=>{setShellEl(wrap.current?.closest('.desk-field-popup')??null);},[]);
   useEffect(()=>{
     if(!open)return;
     const onDown=(e:MouseEvent)=>{
@@ -175,26 +172,11 @@ function TimeSelectBox({title,dayLabel,value,side,scrollHint,open,onOpenChange,o
   useLayoutEffect(()=>{
     if(!open||!wrap.current)return;
     const boxRect=wrap.current.getBoundingClientRect();
-    const shellRect=shellEl?.getBoundingClientRect();
-    const menuW=148;
-    const sideH=Math.min(256,window.innerHeight-24);
-    if(shellRect){
-      const canLeft=shellRect.left>=menuW+16;
-      const canRight=window.innerWidth-shellRect.right>=menuW+16;
-      if((side==='left'&&canLeft)||(side==='right'&&!canRight&&canLeft)){
-        setDrop({dir:'left',maxH:sideH});
-        return;
-      }
-      if((side==='right'&&canRight)||(side==='left'&&!canLeft&&canRight)){
-        setDrop({dir:'right',maxH:sideH});
-        return;
-      }
-    }
-    const below=Math.floor(window.innerHeight-boxRect.bottom-12);
-    const above=Math.floor(boxRect.top-12);
-    if(below>=180||below>=above)setDrop({dir:'down',maxH:Math.min(208,Math.max(120,below))});
-    else setDrop({dir:'up',maxH:Math.min(208,Math.max(120,above))});
-  },[open,side,shellEl]);
+    const above=Math.floor(boxRect.top-14);
+    const below=Math.floor(window.innerHeight-boxRect.bottom-14);
+    if(above>=140||above>=below)setDrop({dir:'up',maxH:Math.min(208,Math.max(120,above))});
+    else setDrop({dir:'down',maxH:Math.min(208,Math.max(120,below))});
+  },[open]);
   useLayoutEffect(()=>{
     if(!open||!list.current)return;
     const target=value||scrollHint||'09:00';
@@ -202,15 +184,6 @@ function TimeSelectBox({title,dayLabel,value,side,scrollHint,open,onOpenChange,o
       ??list.current.querySelector<HTMLElement>(`[data-slot="${target.slice(0,2)}:00"]`);
     if(match)list.current.scrollTop=Math.max(0,match.offsetTop-list.current.clientHeight/2+match.clientHeight/2);
   },[open,value,scrollHint,drop.dir]);
-
-  const menuNode=open?<div className="ttp-slot-menu" data-drop={drop.dir} style={{maxHeight:drop.maxH}} ref={list} role="listbox" aria-label={title+'列表'}>
-    {TIME_SLOTS.map(slot=><button key={slot} type="button" role="option" data-slot={slot} aria-selected={slot===value}
-      onMouseDown={e=>e.preventDefault()}
-      onClick={()=>{setText(slot);onChange(slot);onOpenChange(false);}}>
-      <span>{slot}</span>{slot===value&&<Check size={15} aria-hidden="true"/>}
-    </button>)}
-  </div>:null;
-  const sideDocked=(drop.dir==='left'||drop.dir==='right')&&!!shellEl;
 
   return <div className="ttp-time-box" ref={wrap}>
     <span className="ttp-box-caption">{title}<em>{dayLabel}</em></span>
@@ -259,7 +232,13 @@ function TimeSelectBox({title,dayLabel,value,side,scrollHint,open,onOpenChange,o
         ?<button type="button" className="ttp-clock-clear" aria-label={'清除'+title} onMouseDown={e=>e.preventDefault()} onClick={()=>{setText('');onChange('');onOpenChange(false);}}><X size={12}/></button>
         :<button type="button" className="ttp-clock-caret" aria-label={'选择'+title} onMouseDown={e=>e.preventDefault()} onClick={()=>onOpenChange(!open)}><ChevronDown size={14}/></button>}
     </div>
-    {menuNode&&(sideDocked?createPortal(menuNode,shellEl):menuNode)}
+    {open&&<div className="ttp-slot-menu" data-drop={drop.dir} style={{maxHeight:drop.maxH}} ref={list} role="listbox" aria-label={title+'列表'}>
+      {TIME_SLOTS.map(slot=><button key={slot} type="button" role="option" data-slot={slot} aria-selected={slot===value}
+        onMouseDown={e=>e.preventDefault()}
+        onClick={()=>{setText(slot);onChange(slot);onOpenChange(false);}}>
+        <span>{slot}</span>{slot===value&&<Check size={15} aria-hidden="true"/>}
+      </button>)}
+    </div>}
   </div>;
 }
 
@@ -342,8 +321,8 @@ export function TaskTimePanel({value,fixedDay,onChange,close}:TaskTimeProps&{clo
   }
 
   const calToggle=<div className="ttp-cal-toggle" role="group" aria-label="历法">
-    <button type="button" aria-pressed={!useLunar} title="公历" onClick={()=>setLunar(false)}><Sun size={13}/>公</button>
-    <button type="button" aria-pressed={useLunar} title="农历" onClick={()=>setLunar(true)}><Moon size={13}/>农</button>
+    <button type="button" aria-pressed={!useLunar} title="公历" onClick={()=>setLunar(false)}><Sun size={13}/>公历</button>
+    <button type="button" aria-pressed={useLunar} title="农历" onClick={()=>setLunar(true)}><Moon size={13}/>农历</button>
   </div>;
 
   const statusText=missingStart?'请填开始时间'
@@ -366,9 +345,9 @@ export function TaskTimePanel({value,fixedDay,onChange,close}:TaskTimeProps&{clo
       </div>
 
       <div className="ttp-range-bar">
-        <TimeSelectBox title="开始时间" side="left" dayLabel={startDay.slice(5)} value={startClock} open={openMenu==='start'} onOpenChange={v=>setOpenMenu(cur=>v?'start':cur==='start'?null:cur)} onChange={updateStartClock}/>
+        <TimeSelectBox title="开始时间" dayLabel={startDay.slice(5)} value={startClock} open={openMenu==='start'} onOpenChange={v=>setOpenMenu(cur=>v?'start':cur==='start'?null:cur)} onChange={updateStartClock}/>
         <ArrowRight size={14} className="ttp-range-arrow" aria-hidden="true"/>
-        <TimeSelectBox title="结束时间" side="right" dayLabel={endDay.slice(5)} value={endClock} scrollHint={startClock?shiftDateTime(startDay,startClock,60).clock:undefined} open={openMenu==='end'} onOpenChange={v=>setOpenMenu(cur=>v?'end':cur==='end'?null:cur)} onChange={setEndClock}/>
+        <TimeSelectBox title="结束时间" dayLabel={endDay.slice(5)} value={endClock} scrollHint={startClock?shiftDateTime(startDay,startClock,60).clock:undefined} open={openMenu==='end'} onOpenChange={v=>setOpenMenu(cur=>v?'end':cur==='end'?null:cur)} onChange={setEndClock}/>
       </div>
 
       <div className="ttp-footer">

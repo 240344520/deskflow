@@ -2840,7 +2840,11 @@ dialog.page-media-editor.workbench-tool-editor .desk-task-form>.desk-title-field
 }
 .desk-widget .planner-star,.desk-task-form button.planner-star{border:0;background:transparent!important;color:var(--muted);cursor:pointer;display:grid;place-items:center;min-width:30px;height:32px;padding:0;border-radius:9px}
 .planner-star[aria-pressed=true]{background:transparent!important}
-.planner-star[aria-pressed=true] svg,.planner-mark{fill:#f59e0b;color:#f59e0b;stroke:none}
+.planner-star[aria-pressed=true] svg,.planner-mark{fill:#d46808;color:#d46808;stroke:none}
+:root[data-appearance=dark] :is(.planner-star[aria-pressed=true] svg,.planner-mark),
+.workbench-directory:not([data-card-light=true]) .desk-widget :is(.planner-star[aria-pressed=true] svg,.planner-mark){
+  fill:#f0901a;color:#f0901a;
+}
 .desk-task-list .planner-mark{flex:none}
 
 /* Left column: full-height soft tinted sidebar with tactile elevated setting tiles */
@@ -3047,8 +3051,6 @@ dialog.page-media-editor .desk-field-popup input.ttp-clock-input::placeholder{
   transition:transform .16s ease,color .15s;
 }
 .ttp-clock-pill[data-open=true] .ttp-clock-caret{color:var(--blue)}
-.ttp-clock-pill[data-open=true][data-dir=right] .ttp-clock-caret{transform:rotate(-90deg)}
-.ttp-clock-pill[data-open=true][data-dir=left] .ttp-clock-caret{transform:rotate(90deg)}
 .ttp-clock-pill[data-open=true][data-dir=up] .ttp-clock-caret{transform:rotate(180deg)}
 .desk-field-popup .ttp-clock-clear{
   width:18px;height:18px;min-width:18px;min-height:18px;border-radius:999px;
@@ -3056,10 +3058,10 @@ dialog.page-media-editor .desk-field-popup input.ttp-clock-input::placeholder{
 }
 .desk-field-popup .ttp-clock-clear:hover{background:var(--task-badge-bg);color:var(--task-badge-ink)}
 
-/* Unified frosted time slot listbox: side-docked beside calendar on desktop (zero overlap with calendar or footer); vertical fallback on mobile */
+/* Unified frosted time slot listbox: opens cleanly directly above its time input box */
 .ttp-slot-menu{
-  position:absolute;z-index:30;width:148px;
-  max-height:256px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scroll-padding-block:6px;
+  position:absolute;z-index:30;left:0;right:0;bottom:calc(100% + 6px);
+  max-height:208px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scroll-padding-block:6px;
   padding:6px;border-radius:16px;
   background:var(--desk-menu-bg);color:var(--desk-menu-ink);
   border:1px solid var(--desk-menu-line);
@@ -3067,10 +3069,7 @@ dialog.page-media-editor .desk-field-popup input.ttp-clock-input::placeholder{
   -webkit-backdrop-filter:blur(28px) saturate(1.7);backdrop-filter:blur(28px) saturate(1.7);
   display:grid;gap:2px;box-sizing:border-box;
 }
-.ttp-slot-menu[data-drop=right]{left:calc(100% + 8px);bottom:0}
-.ttp-slot-menu[data-drop=left]{right:calc(100% + 8px);bottom:0}
-.ttp-slot-menu[data-drop=down]{top:calc(100% + 6px);left:0;right:0;width:auto}
-.ttp-slot-menu[data-drop=up]{top:auto;bottom:calc(100% + 6px);left:0;right:0;width:auto}
+.ttp-slot-menu[data-drop=down]{bottom:auto;top:calc(100% + 6px)}
 .desk-field-popup .ttp-slot-menu button{
   display:flex;align-items:center;justify-content:space-between;width:100%;
   height:34px;min-height:34px;padding:0 10px;border:0;border-radius:10px;
