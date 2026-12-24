@@ -3046,34 +3046,42 @@ dialog.page-media-editor .desk-field-popup input.ttp-clock-input::placeholder{
   width:22px;height:22px;border-radius:6px;background:transparent;color:var(--form-muted);
   transition:transform .16s ease,color .15s;
 }
-.ttp-clock-pill[data-open=true] .ttp-clock-caret{transform:rotate(180deg);color:var(--blue)}
+.ttp-clock-pill[data-open=true] .ttp-clock-caret{color:var(--blue)}
+.ttp-clock-pill[data-open=true][data-dir=right] .ttp-clock-caret{transform:rotate(-90deg)}
+.ttp-clock-pill[data-open=true][data-dir=left] .ttp-clock-caret{transform:rotate(90deg)}
+.ttp-clock-pill[data-open=true][data-dir=up] .ttp-clock-caret{transform:rotate(180deg)}
 .desk-field-popup .ttp-clock-clear{
   width:18px;height:18px;min-width:18px;min-height:18px;border-radius:999px;
   background:var(--task-chip-bg);color:var(--form-muted);
 }
 .desk-field-popup .ttp-clock-clear:hover{background:var(--task-badge-bg);color:var(--task-badge-ink)}
 
-/* Floating time slot listbox: opens downward by default (never covers calendar); flips up only if near viewport bottom */
+/* Unified frosted time slot listbox: side-docked beside calendar on desktop (zero overlap with calendar or footer); vertical fallback on mobile */
 .ttp-slot-menu{
-  position:absolute;z-index:30;top:calc(100% + 6px);left:0;right:0;
-  max-height:208px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scroll-padding-block:6px;
-  padding:5px;border-radius:12px;background:var(--dialog-panel);
-  border:1px solid var(--task-card-border);
-  box-shadow:0 12px 32px rgba(15,23,42,.16),0 2px 8px rgba(15,23,42,.08);
-  display:grid;gap:2px;
+  position:absolute;z-index:30;width:148px;
+  max-height:256px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scroll-padding-block:6px;
+  padding:6px;border-radius:16px;
+  background:var(--desk-menu-bg);color:var(--desk-menu-ink);
+  border:1px solid var(--desk-menu-line);
+  box-shadow:var(--desk-menu-shadow),inset 0 1px 0 rgba(255,255,255,.22);
+  -webkit-backdrop-filter:blur(28px) saturate(1.7);backdrop-filter:blur(28px) saturate(1.7);
+  display:grid;gap:2px;box-sizing:border-box;
 }
-.ttp-slot-menu[data-drop=up]{top:auto;bottom:calc(100% + 6px)}
-:root[data-appearance=dark] .ttp-slot-menu{
-  box-shadow:0 14px 36px rgba(0,0,0,.55);
-}
+.ttp-slot-menu[data-drop=right]{left:calc(100% + 8px);bottom:0}
+.ttp-slot-menu[data-drop=left]{right:calc(100% + 8px);bottom:0}
+.ttp-slot-menu[data-drop=down]{top:calc(100% + 6px);left:0;right:0;width:auto}
+.ttp-slot-menu[data-drop=up]{top:auto;bottom:calc(100% + 6px);left:0;right:0;width:auto}
 .desk-field-popup .ttp-slot-menu button{
-  height:30px;min-height:30px;padding:0 10px;border:0;border-radius:8px;
-  background:transparent;color:var(--form-text);font-size:13.5px;font-weight:500;
-  font-variant-numeric:tabular-nums;justify-content:flex-start;cursor:pointer;
+  display:flex;align-items:center;justify-content:space-between;width:100%;
+  height:34px;min-height:34px;padding:0 10px;border:0;border-radius:10px;
+  background:transparent;color:inherit;
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Inter",system-ui,sans-serif;
+  font-size:13.5px;font-weight:500;font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1;
+  cursor:pointer;
 }
-.desk-field-popup .ttp-slot-menu button:hover{background:var(--task-panel-bg)}
+.desk-field-popup .ttp-slot-menu button:hover{background:var(--desk-menu-hover)}
 .desk-field-popup .ttp-slot-menu button[aria-selected=true]{
-  background:var(--task-badge-bg);color:var(--task-badge-ink);font-weight:650;
+  background:var(--desk-menu-selected);color:var(--desk-menu-accent);font-weight:600;
 }
 .ttp-range-arrow{color:var(--form-muted);opacity:.65;flex:none;margin-top:31px}
 .ttp-error{color:#dc2626;font-size:12px;font-weight:550}
@@ -3135,6 +3143,34 @@ dialog.page-media-editor .desk-field-popup:has(>.repeat-panel){
 dialog.page-media-editor .cycle-body label{display:flex;align-items:center;justify-content:space-between;min-width:0;gap:6px;font-size:13px}
 dialog.page-media-editor .cycle-body label :is(input,.desk-choice){width:auto;max-width:70%;min-height:34px;height:34px;padding:0 9px;gap:6px;font-size:13px}
 dialog.page-media-editor .cycle-body label input{width:86px;font-variant-numeric:tabular-nums}
+.repeat-panel .cycle-step-row{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:13px;color:var(--form-text)}
+.repeat-panel .cycle-step-row label{font-weight:500}
+.repeat-panel .cycle-stepper{
+  display:inline-flex;align-items:center;gap:2px;padding:3px;height:36px;box-sizing:border-box;
+  border-radius:10px;background:var(--task-panel-bg);border:1px solid var(--task-line);
+  transition:border-color .15s,background .15s,box-shadow .15s;
+}
+.repeat-panel .cycle-stepper:focus-within{
+  border-color:var(--blue);background:var(--task-pill-bg);
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--blue) 12%,transparent);
+}
+.desk-field-popup .repeat-panel .cycle-step-btn{
+  display:inline-grid;place-items:center;width:28px;height:28px;min-width:28px;min-height:28px;padding:0;
+  border:0;border-radius:7px;background:var(--task-pill-bg);color:var(--form-text);cursor:pointer;
+  box-shadow:0 1px 2px rgba(15,23,42,.06);transition:background .15s,color .15s;
+}
+.desk-field-popup .repeat-panel .cycle-step-btn:hover:enabled{background:var(--task-badge-bg);color:var(--task-badge-ink)}
+.desk-field-popup .repeat-panel .cycle-step-btn:disabled{opacity:.36;cursor:not-allowed;box-shadow:none}
+dialog.page-media-editor .repeat-panel .cycle-stepper input{
+  width:46px;min-width:0;height:28px;min-height:28px;padding:0 2px;margin:0;
+  border:0!important;background:transparent!important;box-shadow:none!important;outline:0!important;
+  text-align:center;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Inter",system-ui,sans-serif;
+  font-size:14px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--form-text);
+  -moz-appearance:textfield;
+}
+.repeat-panel .cycle-stepper input::-webkit-outer-spin-button,
+.repeat-panel .cycle-stepper input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+:root[data-appearance=dark] .repeat-panel .cycle-stepper input{color-scheme:dark}
 .repeat-panel small{color:var(--form-muted);font-size:12px}
 .repeat-panel .cycle-actions{display:flex;justify-content:flex-end;gap:8px;padding:10px 16px;border-top:1px solid var(--form-border);position:sticky;bottom:0;background:var(--dialog-panel)}
 .desk-field-popup .cycle-actions button{font-size:13px;color:var(--form-text);padding-inline:16px;border-radius:8px}

@@ -1,5 +1,5 @@
 import {useLayoutEffect,useRef,useState} from 'react';
-import {Repeat2} from 'lucide-react';
+import {Minus,Plus,Repeat2} from 'lucide-react';
 import {Field,type Choice} from './WorkbenchFields';
 import {repeatChoices} from './WorkbenchTaskExtras';
 import {type Cycle} from '../server/task-cycle.mjs';
@@ -68,7 +68,29 @@ function RepeatPanel(props:Props&{close:()=>void}){
         {rule==='custom'&&<>
           <Choices label="周期" value={custom} items={[[ 'days','间隔天数'],['week','指定星期'],['last','每月最后一天']]}
             select={v=>{if(v!==custom)setCycle({...limit,...(v==='days'?{step:2}:v==='week'?{weekdays:'1'}:{last:true})})}}/>
-          {custom==='days'&&<label>每隔几天<input type="number" min={1} max={365} value={cycle.step??1} onChange={e=>setCycle({...cycle,step:+e.target.value})}/></label>}
+          {custom==='days'&&<div className="cycle-step-row">
+            <label htmlFor="repeat-step-days">每隔几天</label>
+            <div className="cycle-stepper">
+              <button type="button" className="cycle-step-btn" aria-label="减少天数"
+                disabled={!Number.isInteger(cycle.step)||cycle.step!<=1}
+                onClick={()=>setCycle({...cycle,step:Math.max(1,(Number.isInteger(cycle.step)?cycle.step!:1)-1)})}>
+                <Minus size={14}/>
+              </button>
+              <input id="repeat-step-days" type="number" inputMode="numeric" min={1} max={365}
+                value={Number.isNaN(cycle.step)?'':(cycle.step??1)}
+                onChange={e=>setCycle({...cycle,step:e.target.value===''?NaN:Math.trunc(e.target.valueAsNumber)})}
+                onBlur={()=>{
+                  if(!Number.isInteger(cycle.step)||cycle.step!<1||cycle.step!>365){
+                    setCycle({...cycle,step:Math.min(365,Math.max(1,Number.isFinite(cycle.step)?Math.round(cycle.step!):1))});
+                  }
+                }}/>
+              <button type="button" className="cycle-step-btn" aria-label="增加天数"
+                disabled={Number.isInteger(cycle.step)&&cycle.step!>=365}
+                onClick={()=>setCycle({...cycle,step:Math.min(365,(Number.isInteger(cycle.step)?cycle.step!:1)+1)})}>
+                <Plus size={14}/>
+              </button>
+            </div>
+          </div>}
           {custom==='week'&&<div className="cycle-buttons" role="group" aria-label="星期">{[...weekdays].map((w,i)=>{
             const k=String(i+1),days=cycle.weekdays||'',active=days.includes(k);
             return <button type="button" key={k} aria-pressed={active} onClick={()=>setCycle({...cycle,weekdays:active?days.replace(k,''):days+k})}>{w}</button>;
