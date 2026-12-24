@@ -152,10 +152,11 @@ function formatDuration(minutes:number){
   return [days?days+' 天':'',hrs?hrs+' 小时':'',mins?mins+' 分':''].filter(Boolean).join(' ');
 }
 
-function TimeSelectBox({title,dayLabel,value,open,onOpenChange,onChange}:{
-  title:string;dayLabel:string;value:string;open:boolean;onOpenChange:(v:boolean)=>void;onChange:(clock:string)=>void;
+function TimeSelectBox({title,dayLabel,value,scrollHint,open,onOpenChange,onChange}:{
+  title:string;dayLabel:string;value:string;scrollHint?:string;open:boolean;onOpenChange:(v:boolean)=>void;onChange:(clock:string)=>void;
 }){
   const [text,setText]=useState(value);
+  const [dropDir,setDropDir]=useState<'down'|'up'>('down');
   const wrap=useRef<HTMLDivElement>(null);
   const list=useRef<HTMLDivElement>(null);
   useEffect(()=>{setText(value);},[value]);
@@ -168,12 +169,17 @@ function TimeSelectBox({title,dayLabel,value,open,onOpenChange,onChange}:{
     return ()=>document.removeEventListener('mousedown',onDown);
   },[open,onOpenChange]);
   useLayoutEffect(()=>{
+    if(!open||!wrap.current)return;
+    const rect=wrap.current.getBoundingClientRect();
+    setDropDir(window.innerHeight-rect.bottom>=220?'down':'up');
+  },[open]);
+  useLayoutEffect(()=>{
     if(!open||!list.current)return;
-    const target=value||'09:00';
+    const target=value||scrollHint||'09:00';
     const match=list.current.querySelector<HTMLElement>(`[data-slot="${target}"]`)
       ??list.current.querySelector<HTMLElement>(`[data-slot="${target.slice(0,2)}:00"]`);
     if(match)list.current.scrollTop=Math.max(0,match.offsetTop-list.current.clientHeight/2+match.clientHeight/2);
-  },[open,value]);
+  },[open,value,scrollHint]);
 
   return <div className="ttp-time-box" ref={wrap}>
     <span className="ttp-box-caption">{title}<em>{dayLabel}</em></span>
@@ -221,7 +227,7 @@ function TimeSelectBox({title,dayLabel,value,open,onOpenChange,onChange}:{
         ?<button type="button" className="ttp-clock-clear" aria-label={'清除'+title} onMouseDown={e=>e.preventDefault()} onClick={()=>{setText('');onChange('');onOpenChange(false);}}><X size={12}/></button>
         :<button type="button" className="ttp-clock-caret" aria-label={'选择'+title} onMouseDown={e=>e.preventDefault()} onClick={()=>onOpenChange(!open)}><ChevronDown size={14}/></button>}
     </div>
-    {open&&<div className="ttp-slot-menu" ref={list} role="listbox" aria-label={title+'列表'}>
+    {open&&<div className="ttp-slot-menu" data-drop={dropDir} ref={list} role="listbox" aria-label={title+'列表'}>
       {TIME_SLOTS.map(slot=><button key={slot} type="button" role="option" data-slot={slot} aria-selected={slot===value}
         onMouseDown={e=>e.preventDefault()}
         onClick={()=>{setText(slot);onChange(slot);onOpenChange(false);}}>{slot}</button>)}
@@ -249,7 +255,6 @@ export function TaskTimePanel({value,fixedDay,onChange,close}:TaskTimeProps&{clo
   const hasStart=!!startClock;
   const hasEnd=!!endClock;
   const derivedMode=hasStart&&hasEnd?'range':hasStart?'single':'allDay';
-  const daySpan=Math.round((Date.parse(endDay+'T00:00:00Z')-Date.parse(startDay+'T00:00:00Z'))/86400000)+1;
   const rangeMinutes=hasStart&&hasEnd?Math.round((+new Date(`${endDay}T${endClock}`)- +new Date(`${startDay}T${startClock}`))/60000):0;
   const missingStart=!hasStart&&hasEnd;
   const invalidRange=hasStart&&hasEnd&&(rangeMinutes<=0||rangeMinutes>525600);
@@ -315,9 +320,8 @@ export function TaskTimePanel({value,fixedDay,onChange,close}:TaskTimeProps&{clo
 
   const statusText=missingStart?'请填开始时间'
     :invalidRange?'结束须晚于开始'
-    :derivedMode==='allDay'?(daySpan>1?`整天 · ${daySpan} 天`:'整天')
-    :derivedMode==='single'?`${startDay.slice(5)} ${startClock}`
-    :formatDuration(rangeMinutes);
+    :derivedMode==='range'?formatDuration(rangeMinutes)
+    :'';
 
   return <I18nProvider locale="zh-CN">
     <div className="ttp-shell">
@@ -329,14 +333,14 @@ export function TaskTimePanel({value,fixedDay,onChange,close}:TaskTimeProps&{clo
 
       <div className="ttp-lunar-line">
         {endDay>startDay
-          ?<><span data-primary="true">{startDay.slice(5)} 至 {endDay.slice(5)}</span> · {daySpan} 天</>
+          ?<span data-primary="true">{startDay.slice(5)} 至 {endDay.slice(5)}</span>
           :<><span data-primary={!useLunar}>{startDay}</span> · <span data-primary={useLunar}>农历 {activeLunar.getMonthInChinese()}月{activeLunar.getDayInChinese()}</span></>}
       </div>
 
       <div className="ttp-range-bar">
         <TimeSelectBox title="开始时间" dayLabel={startDay.slice(5)} value={startClock} open={openMenu==='start'} onOpenChange={v=>setOpenMenu(v?'start':null)} onChange={updateStartClock}/>
         <ArrowRight size={14} className="ttp-range-arrow" aria-hidden="true"/>
-        <TimeSelectBox title="结束时间" dayLabel={endDay.slice(5)} value={endClock} open={openMenu==='end'} onOpenChange={v=>setOpenMenu(v?'end':null)} onChange={setEndClock}/>
+        <TimeSelectBox title="结束时间" dayLabel={endDay.slice(5)} value={endClock} scrollHint={startClock?shiftDateTime(startDay,startClock,60).clock:undefined} open={openMenu==='end'} onOpenChange={v=>setOpenMenu(v?'end':null)} onChange={setEndClock}/>
       </div>
 
       <div className="ttp-footer">

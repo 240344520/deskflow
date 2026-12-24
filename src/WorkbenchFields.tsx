@@ -128,21 +128,14 @@ function shortDate(day:string,lunar:boolean){
   const nowYear=String(new Date().getFullYear());
   return day.startsWith(nowYear+'-')?day.slice(5):day;
 }
-function formatSpanDays(start:string,end:string){
-  const diff=Math.round((Date.parse(end+'T00:00:00Z')-Date.parse(start+'T00:00:00Z'))/86400000)+1;
-  return diff>1?diff:1;
-}
 export function TaskTimeField({label='事项时间',value,fixedDay,shortcuts,onChange}:TaskTimeProps){
   const {mode,date,endDate,start,end,lunar}=value;
-  let badge='';
   let main='';
   if(mode==='none'){
     main='';
   }else if(mode==='allDay'){
     const d=date||fixedDay||'';
     const e=endDate&&endDate>d?endDate:'';
-    const days=e?formatSpanDays(d,e):1;
-    badge=days>1?`全天 · ${days}天`:'全天';
     main=e?`${shortDate(d,lunar)} – ${shortDate(e,lunar)}`:shortDate(d,lunar);
   }else if(mode==='single'){
     const d=start.slice(0,10)||fixedDay||'';
@@ -158,10 +151,9 @@ export function TaskTimeField({label='事项时间',value,fixedDay,shortcuts,onC
     }
   }
   const content=<span className="desk-time-summary" data-placeholder={!main||undefined}>
-    {badge&&<em className="desk-time-badge">{badge}</em>}
     <span>{main||'不选时间'}</span>
   </span>;
-  return <Field label={label} text={main} content={content} panelWidth={372} date>{close=>
+  return <Field label={label} text={main} content={content} panelWidth={396}>{close=>
     <TaskTimePanel value={value} fixedDay={fixedDay} shortcuts={shortcuts} onChange={onChange} close={close}/>}
   </Field>;
 }

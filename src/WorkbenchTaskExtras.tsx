@@ -52,13 +52,14 @@ export function TaskHistory({close,native}:{close:()=>void;native?:boolean}){
 }
 
 type Voice={
-  lang:string;interimResults:boolean;start:()=>void;stop:()=>void;abort:()=>void;
+  lang:string;interimResults:boolean;continuous?:boolean;start:()=>void;stop:()=>void;abort:()=>void;
   onstart:()=>void;onspeechstart:()=>void;onspeechend:()=>void;
   onresult:(e:{results:ArrayLike<{isFinal:boolean;0:{transcript:string}}>})=>void;
   onend:()=>void;onerror:(event:{error:string})=>void;
 };
-export function VoiceCapture({receive}:{receive:(text:string)=>void}){
+export function VoiceCapture({receive,maxLength=160,label='语音输入待办',buttonText}:{receive:(text:string)=>void;maxLength?:number;label?:string;buttonText?:string}){
   const voice=useRef<Voice|null>(null);
+  const transcript=useRef('');
   const [phase,setPhase]=useState<'准备中'|'请说话'|'正在听'|'识别中'>();
   const [preview,show]=useState('');
   const [seconds,time]=useState(0);
@@ -72,6 +73,7 @@ export function VoiceCapture({receive}:{receive:(text:string)=>void}){
   function abort(){
     const session=voice.current;
     voice.current=null;
+    transcript.current='';
     session?.abort();
   }
   function cancel(){abort();setPhase(undefined);}
@@ -95,33 +97,42 @@ export function VoiceCapture({receive}:{receive:(text:string)=>void}){
       const current=()=>voice.current===session;
       session.lang='zh-CN';
       session.interimResults=true;
+      if(maxLength>160)session.continuous=true;
+      transcript.current='';
       show('');time(0);setPhase('准备中');
       session.onstart=()=>{if(current())setPhase('请说话');};
       session.onspeechstart=()=>{if(current())setPhase('正在听');};
-      session.onspeechend=()=>{if(current())setPhase('识别中');};
+      session.onspeechend=()=>{if(current()&&maxLength<=160)setPhase('识别中');};
       session.onresult=e=>{
         if(!current())return;
         const results=Array.from(e.results);
-        const text=results.map(r=>r[0].transcript).join('').trim().slice(0,160);
+        const text=results.map(r=>r[0].transcript).join('').trim().slice(0,maxLength);
+        transcript.current=text;
         show(text);
-        if(text&&results.every(r=>r.isFinal)){
-          voice.current=null;setPhase(undefined);receive(text);
+        if(maxLength<=160&&text&&results.every(r=>r.isFinal)){
+          voice.current=null;transcript.current='';setPhase(undefined);receive(text);
         }
       };
-      session.onerror=e=>{if(current()){voice.current=null;setPhase(undefined);hint(e.error);}};
-      session.onend=()=>{if(current()){voice.current=null;setPhase(undefined);hint('no-speech');}};
+      session.onerror=e=>{if(current()){voice.current=null;transcript.current='';setPhase(undefined);hint(e.error);}};
+      session.onend=()=>{
+        if(!current())return;
+        const spoken=transcript.current;
+        voice.current=null;transcript.current='';setPhase(undefined);
+        if(spoken)receive(spoken);
+        else hint('no-speech');
+      };
       session.start();
     }catch{cancel();hint();}
   }
-  if(!phase)return <button type="button" onClick={listen} title="使用浏览器语音输入，确认后再添加" aria-label="语音输入待办"><Mic size={15}/></button>;
+  if(!phase)return <button type="button" className={buttonText?'desk-voice-pill':undefined} onClick={listen} title="语音识别输入" aria-label={label}><Mic size={15}/>{buttonText&&<span>{buttonText}</span>}</button>;
   return <span className="desk-dictation" data-speaking={phase==='正在听'}>
-    <button type="button" aria-label="取消语音输入" onClick={cancel}><X size={17}/></button>
+    <button type="button" aria-label="取消语音输入" onClick={cancel}><X size={16}/></button>
     <span aria-hidden="true">{[6,12,18,10,16,8,13].map((height,i)=><i key={i} style={{height,animationDelay:-i*.11+'s'}}/>)}</span>
     <time>{[Math.floor(seconds/60),seconds%60].map(n=>String(n).padStart(2,'0')).join(':')}</time>
     <span role="status">{preview||phase}</span>
     <button type="button" aria-label="结束语音输入" disabled={!listening} onClick={()=>{
       setPhase('识别中');voice.current?.stop();
-    }}><Check size={17}/></button>
+    }}><Check size={16}/></button>
   </span>;
 }
 type Actions={change:(patch:Partial<DeskTask>)=>void;edit:()=>void;duplicate:()=>void;remove:()=>void};

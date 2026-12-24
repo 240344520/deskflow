@@ -130,19 +130,20 @@ export default function Calendar({studio,active}:{studio:ReturnType<typeof useSt
       const hEvents=events.filter(e=>intersects(hoverDay.date,e));
       const hTasks=tasks.filter(t=>!t.done&&dayOf(t)===hoverDay.date);
       const previewItems=[
-        ...hEvents.map(e=>({key:'e:'+e.id,kind:'event' as const,tag:time(e,hoverDay.date),text:e.title})),
-        ...hTasks.map(t=>({key:'t:'+t.id,kind:'task' as const,tag:t.remindAt?new Date(t.remindAt).toTimeString().slice(0,5):t.allDay?'全天':'待办',text:t.text})),
+        ...hEvents.map(e=>({key:'e:'+e.id,kind:'event' as const,tag:e.allDay?'':time(e,hoverDay.date),text:e.title})),
+        ...hTasks.map(t=>({key:'t:'+t.id,kind:'task' as const,tag:t.allDay?'':t.remindAt?new Date(t.remindAt).toTimeString().slice(0,5):'',text:t.text})),
       ];
       if(!previewItems.length)return null;
       const showBelow=hoverDay.top<180;
-      const left=Math.max(138,Math.min(window.innerWidth-138,hoverDay.left));
+      const left=Math.max(150,Math.min(window.innerWidth-150,hoverDay.left));
       return createPortal(<div className="desk-calendar-preview" role="tooltip"
         style={{left,top:showBelow?hoverDay.bottom+8:hoverDay.top-8,transform:showBelow?'translate(-50%,0)':'translate(-50%,-100%)'}}>
         <div className="desk-cal-pv-head">
           {hEvents.length>0&&<span className="desk-cal-pv-pill" data-kind="event"><i aria-hidden="true"/>{hEvents.length} 项日程</span>}
           {hTasks.length>0&&<span className="desk-cal-pv-pill" data-kind="task"><i aria-hidden="true"/>{hTasks.length} 项待办</span>}
+          <time className="desk-cal-pv-date">{hoverDay.date.slice(5)}</time>
         </div>
-        <ul>{previewItems.slice(0,5).map(item=><li key={item.key} data-kind={item.kind}><i aria-hidden="true"/><span>{item.text}</span><small>{item.tag}</small></li>)}</ul>
+        <ul>{previewItems.slice(0,5).map(item=><li key={item.key} data-kind={item.kind}><i aria-hidden="true"/><span>{item.text}</span>{item.tag&&<small>{item.tag}</small>}</li>)}</ul>
         {previewItems.length>5&&<p>还有 {previewItems.length-5} 项，点击查看全部</p>}
       </div>,document.body);
     })()}
