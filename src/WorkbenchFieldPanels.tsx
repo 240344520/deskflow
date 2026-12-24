@@ -156,7 +156,7 @@ function TimeSelectBox({title,dayLabel,value,scrollHint,open,onOpenChange,onChan
   title:string;dayLabel:string;value:string;scrollHint?:string;open:boolean;onOpenChange:(v:boolean)=>void;onChange:(clock:string)=>void;
 }){
   const [text,setText]=useState(value);
-  const [dropDir,setDropDir]=useState<'down'|'up'>('down');
+  const [drop,setDrop]=useState<{dir:'down'|'up';maxH:number}>({dir:'down',maxH:208});
   const wrap=useRef<HTMLDivElement>(null);
   const list=useRef<HTMLDivElement>(null);
   useEffect(()=>{setText(value);},[value]);
@@ -171,7 +171,9 @@ function TimeSelectBox({title,dayLabel,value,scrollHint,open,onOpenChange,onChan
   useLayoutEffect(()=>{
     if(!open||!wrap.current)return;
     const rect=wrap.current.getBoundingClientRect();
-    setDropDir(window.innerHeight-rect.bottom>=220?'down':'up');
+    const below=Math.floor(window.innerHeight-rect.bottom-12);
+    if(below>=148)setDrop({dir:'down',maxH:Math.min(208,below)});
+    else setDrop({dir:'up',maxH:208});
   },[open]);
   useLayoutEffect(()=>{
     if(!open||!list.current)return;
@@ -227,7 +229,7 @@ function TimeSelectBox({title,dayLabel,value,scrollHint,open,onOpenChange,onChan
         ?<button type="button" className="ttp-clock-clear" aria-label={'清除'+title} onMouseDown={e=>e.preventDefault()} onClick={()=>{setText('');onChange('');onOpenChange(false);}}><X size={12}/></button>
         :<button type="button" className="ttp-clock-caret" aria-label={'选择'+title} onMouseDown={e=>e.preventDefault()} onClick={()=>onOpenChange(!open)}><ChevronDown size={14}/></button>}
     </div>
-    {open&&<div className="ttp-slot-menu" data-drop={dropDir} ref={list} role="listbox" aria-label={title+'列表'}>
+    {open&&<div className="ttp-slot-menu" data-drop={drop.dir} style={{maxHeight:drop.maxH}} ref={list} role="listbox" aria-label={title+'列表'}>
       {TIME_SLOTS.map(slot=><button key={slot} type="button" role="option" data-slot={slot} aria-selected={slot===value}
         onMouseDown={e=>e.preventDefault()}
         onClick={()=>{setText(slot);onChange(slot);onOpenChange(false);}}>{slot}</button>)}

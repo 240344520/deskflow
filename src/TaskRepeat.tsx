@@ -17,7 +17,7 @@ function summary({rule,cycle:c}:Props){
 }
 
 export function TaskRepeat(props:Props){
-  return <div className="planner-row"><Repeat2 size={16} aria-hidden="true"/>
+  return <div className="planner-row task-tile"><span className="task-tile-icon" data-tone="repeat" aria-hidden="true"><Repeat2 size={15}/></span>
     <Field label="重复" text={summary(props)} panelWidth={380}>
       {close=><RepeatPanel {...props} close={close}/>}
     </Field>
