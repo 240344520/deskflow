@@ -2899,7 +2899,7 @@ dialog.page-media-editor.workbench-tool-editor .desk-task-form .planner-row.task
 }
 .desk-task-form .task-alert-item:first-of-type{padding-top:0;border-top:0}
 .desk-task-form .task-alert-inline{
-  display:flex;align-items:center;gap:6px;min-width:0;
+  display:flex;align-items:center;flex-wrap:nowrap;gap:5px;min-width:0;
 }
 dialog.page-media-editor.workbench-tool-editor .desk-task-form .task-alert-inline button.desk-compact-choice{
   flex:0 1 auto;min-width:0;height:28px;min-height:28px;padding:0 8px;border-radius:8px;gap:4px;
@@ -2913,14 +2913,14 @@ dialog.page-media-editor.workbench-tool-editor .desk-task-form .task-alert-inlin
   margin-left:auto;flex:none;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Inter",system-ui,sans-serif;font-size:11px;color:var(--form-muted);font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1;white-space:nowrap;
 }
 .desk-task-form .task-custom-inline{
-  display:inline-flex;align-items:center;gap:3px;flex:none;height:28px;padding:0 4px 0 8px;
+  display:inline-flex;align-items:center;gap:2px;flex:none;height:28px;padding:0 3px 0 6px;
   border-radius:8px;background:var(--task-panel-bg);border:1px solid color-mix(in srgb,var(--blue) 45%,transparent);
-  font-size:12px;color:var(--form-muted);white-space:nowrap;
+  font-size:11.5px;color:var(--form-muted);white-space:nowrap;
 }
 dialog.page-media-editor.workbench-tool-editor .desk-task-form .task-custom-inline input{
-  width:38px;min-width:0;height:22px;min-height:22px;padding:0 2px;border:0!important;border-radius:5px;
+  width:30px;min-width:0;height:22px;min-height:22px;padding:0 1px;border:0!important;border-radius:5px;
   background:transparent!important;box-shadow:none!important;outline:0!important;
-  text-align:center;font-size:12.5px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--form-text);
+  text-align:center;font-size:12px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--form-text);
   -moz-appearance:textfield;
 }
 .desk-task-form .task-custom-inline input::-webkit-outer-spin-button,
