@@ -2948,40 +2948,28 @@ dialog.page-media-editor.workbench-tool-editor .desk-task-form .desk-task-descri
   dialog.page-media-editor.workbench-tool-editor .desk-task-form .desk-task-description textarea{min-height:132px}
 }
 
-/* Four-mode Task Time Popover (.ttp-shell) */
+/* Minimalist zero-tab Task Time Popover (.ttp-shell) */
 dialog.page-media-editor .desk-field-popup:has(.ttp-shell){
-  max-height:min(660px,100dvh - 16px);padding:12px;border-radius:18px;
+  max-height:min(620px,100dvh - 16px);padding:12px;border-radius:18px;
 }
 .ttp-shell{display:grid;gap:10px;color:var(--form-text)}
-.ttp-head{display:flex;align-items:center;gap:8px}
-.ttp-modes{
-  flex:1;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:3px;padding:3px;
-  border-radius:11px;background:var(--task-slot-bg);
-}
-.desk-field-popup .ttp-modes button{
-  height:30px;padding:0 6px;border:0;border-radius:8px;background:transparent;
-  color:var(--form-muted);font-size:12.5px;font-weight:550;cursor:pointer;white-space:nowrap;
-  transition:background .14s,color .14s,box-shadow .14s;
-}
-.desk-field-popup .ttp-modes button:hover{color:var(--form-text)}
-.desk-field-popup .ttp-modes button[aria-selected=true]{
-  background:var(--task-pill-bg);
-  color:var(--form-text);box-shadow:0 1px 3px rgba(0,0,0,.1);font-weight:600;
-}
+.ttp-month-nav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:2px}
+.ttp-month-controls{display:flex;align-items:center;gap:4px}
+.ttp-month-controls h2{margin:0;min-width:112px;text-align:center;font-size:15px;font-weight:650}
+.ttp-fixed-head{display:flex;align-items:center;justify-content:space-between;padding:2px 4px}
 .ttp-cal-toggle{
-  flex:none;display:inline-flex;gap:2px;padding:3px;border-radius:10px;
+  flex:none;display:inline-flex;gap:2px;padding:2px;border-radius:9px;
   background:var(--task-slot-bg);
 }
 .desk-field-popup .ttp-cal-toggle button{
-  height:30px;padding:0 8px;border:0;border-radius:7px;background:transparent;
-  display:inline-flex;align-items:center;gap:3px;font-size:12px;font-weight:550;color:var(--form-muted);cursor:pointer;
+  height:26px;padding:0 7px;border:0;border-radius:7px;background:transparent;
+  display:inline-flex;align-items:center;gap:3px;font-size:11.5px;font-weight:550;color:var(--form-muted);cursor:pointer;
 }
 .desk-field-popup .ttp-cal-toggle button[aria-pressed=true]{
   background:var(--task-badge-bg);color:var(--task-badge-ink);
 }
-.ttp-month-wrap .desk-month-nav{margin-bottom:2px}
 .ttp-meta-line{
-  display:flex;align-items:center;justify-content:space-between;gap:8px;padding:2px 4px;
+  display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 4px;
 }
 .ttp-range-tip{font-size:11.5px;color:var(--form-muted);white-space:nowrap}
 .ttp-time-panel{display:grid;gap:8px}
@@ -2992,65 +2980,54 @@ dialog.page-media-editor .desk-field-popup:has(.ttp-shell){
 }
 .desk-field-popup .ttp-shortcuts button:hover{background:var(--task-badge-bg);color:var(--task-badge-ink)}
 
-/* Modern inline clock pill + instant step buttons + collapsible hour/min wheel */
-.ttp-inline-bar{display:flex;align-items:center;gap:8px}
-.ttp-range-bar{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:8px}
+/* Compact two-box time inputs + instant step buttons */
+.ttp-range-bar{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:7px}
 .ttp-clock-pill{
-  display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 10px;border-radius:11px;
+  display:flex;align-items:center;gap:5px;height:38px;padding:0 8px 0 10px;border-radius:11px;
   background:var(--task-card-bg);border:1.5px solid var(--task-card-border);
   transition:border-color .15s,background .15s;min-width:0;
 }
-.ttp-clock-pill[data-open=true],.ttp-clock-pill:focus-within{
+.ttp-clock-pill:focus-within{
   border-color:var(--blue);background:var(--task-pill-bg);
 }
-.desk-field-popup .ttp-clock-icon{
-  border:0;background:transparent;padding:0;width:20px;height:20px;min-width:20px;
-  display:grid;place-items:center;color:var(--form-muted);cursor:pointer;flex:none;
-}
-.desk-field-popup .ttp-clock-icon:hover{color:var(--blue)}
 .ttp-pill-day{font-size:12px;font-weight:600;color:var(--form-muted);font-variant-numeric:tabular-nums;white-space:nowrap;flex:none}
 dialog.page-media-editor .desk-field-popup input.ttp-clock-input{
-  width:64px;min-width:0;flex:1;height:32px;min-height:32px;padding:0;margin:0;
+  width:100%;min-width:0;flex:1;height:32px;min-height:32px;padding:0;margin:0;
   border:0!important;outline:0!important;box-shadow:none!important;background:transparent!important;
-  font-size:15px;font-weight:650;font-variant-numeric:tabular-nums;color:var(--form-text);text-align:center;
+  font-size:14px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--form-text);
 }
-.ttp-step-row{display:flex;align-items:center;gap:6px}
-.ttp-step-btns{flex:1;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:5px}
+dialog.page-media-editor .desk-field-popup input.ttp-clock-input::placeholder{
+  font-size:12px;font-weight:400;color:var(--form-muted);opacity:.78;
+}
+.desk-field-popup .ttp-clock-clear{
+  flex:none;width:18px;height:18px;min-width:18px;min-height:18px;padding:0;border:0;border-radius:999px;
+  display:grid;place-items:center;background:var(--task-slot-bg);color:var(--form-muted);cursor:pointer;
+}
+.desk-field-popup .ttp-clock-clear:hover{background:var(--task-badge-bg);color:var(--task-badge-ink)}
+.ttp-step-btns{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
 .desk-field-popup .ttp-step-btns button{
-  height:32px;padding:0 6px;border:1px solid var(--task-card-border);border-radius:9px;
+  height:30px;padding:0 4px;border:1px solid var(--task-card-border);border-radius:8px;
   background:var(--task-card-bg);color:var(--form-text);font-size:12px;font-weight:550;
   font-variant-numeric:tabular-nums;cursor:pointer;white-space:nowrap;
 }
 .desk-field-popup .ttp-step-btns button:hover{
   background:var(--task-badge-bg);border-color:transparent;color:var(--task-badge-ink);
 }
-.ttp-wheel{
-  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:8px;border-radius:12px;
-  background:var(--task-card-bg);border:1px solid var(--task-card-border);
-}
-.ttp-wheel-col{display:grid;gap:5px;min-width:0}
-.ttp-wheel-col>small{font-size:11px;font-weight:600;color:var(--form-muted);text-align:center}
-.ttp-wheel-col>div{
-  position:relative;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;
-  max-height:108px;overflow:auto;overscroll-behavior:contain;padding:2px;
-}
-.desk-field-popup .ttp-wheel-col button{
-  height:28px;padding:0;border:0;border-radius:7px;background:var(--task-pill-bg);
-  color:var(--form-text);font-size:12.5px;font-variant-numeric:tabular-nums;cursor:pointer;
-}
-.desk-field-popup .ttp-wheel-col button:hover{background:var(--task-badge-bg);color:var(--task-badge-ink)}
-.desk-field-popup .ttp-wheel-col button[aria-pressed=true]{background:#165dc6;color:#fff;font-weight:650}
 .ttp-range-arrow{color:var(--form-muted);flex:none}
-.ttp-error{color:#dc2626;font-size:12px;padding:0 4px}
+.ttp-error{color:#dc2626;font-size:12px;font-weight:550}
 .ttp-footer{
   display:flex;align-items:center;justify-content:space-between;gap:8px;
   padding-top:10px;border-top:1px solid var(--task-card-border);
 }
-.desk-field-popup .ttp-today-btn{
-  border:0;background:transparent;color:var(--blue);font-size:13px;font-weight:550;
-  padding:6px 10px;border-radius:8px;cursor:pointer;height:32px;
+.ttp-footer-left{display:inline-flex;align-items:center;gap:4px}
+.desk-field-popup .ttp-today-btn,.desk-field-popup .ttp-clear-btn{
+  border:0;background:transparent;font-size:13px;font-weight:550;
+  padding:6px 8px;border-radius:8px;cursor:pointer;height:32px;
 }
+.desk-field-popup .ttp-today-btn{color:var(--blue)}
 .desk-field-popup .ttp-today-btn:hover{background:color-mix(in srgb,var(--blue) 10%,transparent)}
+.desk-field-popup .ttp-clear-btn{color:var(--form-muted)}
+.desk-field-popup .ttp-clear-btn:hover{background:var(--task-card-bg);color:var(--form-text)}
 .ttp-duration-hint{font-size:12px;color:var(--form-muted);font-variant-numeric:tabular-nums}
 .desk-field-popup .ttp-confirm-btn{
   border:0;border-radius:9px;height:32px;padding:0 18px;background:#165dc6;color:#fff;
