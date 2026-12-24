@@ -6,7 +6,7 @@ import {useReflow,useTaskLayout} from './workbenchMotion';
 import {ChoiceField,TaskTimeField,type TaskTimeValue} from './WorkbenchFields';
 import {useEffect,useLayoutEffect,useRef,useState} from 'react';
 import {TaskMenu,VoiceCapture,dayOf,dayKey} from './WorkbenchTaskExtras';
-import {CheckCircle2,Clock3,ArrowUpRight,CalendarDays,Send,Repeat2,AlarmClock,ArrowRightLeft,Bell,ListChecks,Columns3,GripVertical,Plus,RefreshCw,Undo2} from 'lucide-react';
+import {Check,CheckCircle2,Clock3,ArrowUpRight,CalendarDays,Send,Repeat2,AlarmClock,ArrowRightLeft,Bell,ListChecks,Columns3,GripVertical,Plus,RefreshCw,Undo2} from 'lucide-react';
 import {useProgressBar} from 'react-aria';
 import {quickReminder} from './workbenchTaskTime';
 import WorkbenchEditor,{showWorkbenchMenu,useWorkbenchLongPress} from './WorkbenchEditor';
@@ -48,10 +48,9 @@ function TaskTime({task,now,filter}:{task:DeskTask;now:number;filter?:string}){
     const hasAlert=!!task.remindAt&&task.reminderOffsets?.length!==0;
     const late=hasAlert?task.remindAt!<=now:day<today;
     const Icon=hasAlert?Bell:CalendarDays;
-    return <time className="desk-task-time" data-wide={endDay?true:undefined} aria-label={'事项日期 '+day} data-late={late||undefined} dateTime={day}>
+    return <time className="desk-task-time" aria-label={'事项日期 '+day} data-late={late||undefined} dateTime={day}>
       <Icon className="desk-time-ico" size={12} strokeWidth={1.8} aria-hidden/>
-      <span className="desk-time-day">{endDay?`${day.slice(5)}~${endDay.slice(5)}`:dayLabel}</span>
-      {!endDay&&<span className="desk-time-clk" aria-hidden="true"/>}
+      <span className="desk-time-text">{endDay?`${day.slice(5)}~${endDay.slice(5)}`:dayLabel}</span>
     </time>;
   }
   const at=task.remindAt;
@@ -59,13 +58,30 @@ function TaskTime({task,now,filter}:{task:DeskTask;now:number;filter?:string}){
   const [day,time]=reminderParts(at,now,filter);
   const endClock=task.duration?localTime(at+task.duration*minute):'';
   const rangeText=endClock?(endClock.slice(0,10)===localTime(at).slice(0,10)?`${time}-${endClock.slice(11)}`:`${time}~${endClock.slice(5).replace('T',' ')}`):time;
-  const isRange=!!endClock;
+  const label=[day,rangeText].filter(Boolean).join(' ');
   const Icon=task.reminderOffsets?.length===0?Clock3:Bell;
-  return <time className="desk-task-time" data-wide={isRange?true:undefined} data-clock-only={!day||undefined} aria-label={'事项 '+reminderText(at,now)} data-late={at<=now} dateTime={new Date(at).toISOString()}>
+  return <time className="desk-task-time" aria-label={'事项 '+reminderText(at,now)} data-late={at<=now} dateTime={new Date(at).toISOString()}>
     <Icon className="desk-time-ico" size={12} strokeWidth={1.8} aria-hidden/>
-    {day?<><span className="desk-time-day">{day}</span><span className="desk-time-clk">{rangeText}</span></>
-      :<span className="desk-time-day">{rangeText}</span>}
+    <span className="desk-time-text">{label}</span>
   </time>;
+}
+
+function formatCustomOffset(minutes:number,isAllDay:boolean,alertBase:string){
+  if(!Number.isInteger(minutes)||minutes<0)return '自定义';
+  if(minutes===0)return isAllDay?'当天 09:00':'到点提醒';
+  if(isAllDay&&alertBase){
+    const target=localTime(+new Date(alertBase)-minutes*minute);
+    const clock=target.slice(11,16);
+    const diffDays=Math.round((Date.parse(alertBase.slice(0,10)+'T00:00:00Z')-Date.parse(target.slice(0,10)+'T00:00:00Z'))/86400000);
+    if(diffDays<=0)return `当天 ${clock}`;
+    if(diffDays===7&&clock==='09:00')return '提前 1 周 09:00';
+    return `提前 ${diffDays} 天 ${clock}`;
+  }
+  if(minutes%10080===0)return `提前 ${minutes/10080} 周`;
+  if(minutes%1440===0)return `提前 ${minutes/1440} 天`;
+  if(minutes%60===0)return `提前 ${minutes/60} 小时`;
+  if(minutes>60&&minutes<1440)return `提前 ${Math.floor(minutes/60)} 小时 ${minutes%60} 分`;
+  return `提前 ${minutes} 分钟`;
 }
 
 const reminderChoices:[string,string][]=[
@@ -124,11 +140,15 @@ export function TaskEditor({view,draft,close,save,connected,remember,tasks=[],fi
   const [description,describe]=useState(draft.description??'');
   const eligible=!calendarDay&&!draft.task?.done;
   const dates=eligible&&addReminder?taskDates(description,Date.now(),text):[];
-  const [custom,setCustom]=useState<number[]>([]);
+  const [editingCustom,setEditingCustom]=useState<number|null>(null);
   const focusMinutes=useRef<number|null>(null);
   function chooseCustom(index:number){
     focusMinutes.current=index;
-    setCustom([...custom,index]);
+    setEditingCustom(index);
+  }
+  function commitCustom(index:number){
+    setOffsets(prev=>prev.map((v,j)=>j===index?(Number.isInteger(v)&&v>=0&&v<=525600?v:(timeVal.mode==='allDay'?30:10)):v));
+    setEditingCustom(cur=>cur===index?null:cur);
   }
   const [offsets,setOffsets]=useState<number[]>(()=>{
     if(draft.allDay){
@@ -147,7 +167,7 @@ export function TaskEditor({view,draft,close,save,connected,remember,tasks=[],fi
       return;
     }
     if(next.mode==='allDay'&&prevMode!=='allDay'){
-      setOffsets([]);setCustom([]);
+      setOffsets([]);setEditingCustom(null);
     }else if((next.mode==='single'||next.mode==='range')&&(prevMode==='none'||prevMode==='allDay')){
       if(!offsets.length)setOffsets([0]);
     }
@@ -262,33 +282,61 @@ export function TaskEditor({view,draft,close,save,connected,remember,tasks=[],fi
                 }}><AlarmClockPlus size={14}/>添加</button>}
               </div>
               {offsets.map((minutes,i)=>{
-                const baseChoices=timeVal.mode==='allDay'?allDayReminderChoices.filter(([k])=>k!=='off'):reminderChoices;
-                const preset=!custom.includes(i)&&baseChoices.some(([key])=>key===String(minutes));
+                const isAllDayMode=timeVal.mode==='allDay';
+                const baseChoices=isAllDayMode?allDayReminderChoices.filter(([k])=>k!=='off'):reminderChoices;
+                const valKey=String(minutes);
+                const hasPreset=baseChoices.some(([key])=>key===valKey);
+                const isEditing=editingCustom===i;
                 const change=(n:number)=>setOffsets(offsets.map((v,index)=>i===index?n:v));
                 const triggerAt=Number.isInteger(minutes)&&minutes>=0&&minutes<=525600?localTime(+new Date(alertBase)-minutes*minute).slice(5).replace('T',' '):'';
+                const customLabel=formatCustomOffset(minutes,isAllDayMode,alertBase);
+                const choiceOptions:[string,string][]=[
+                  ...baseChoices,
+                  ...(!hasPreset?[[valKey,customLabel] as [string,string]]:[]),
+                  ['custom','自定义…'],
+                  ['off',offsets.length===1?'不提醒':'移除'],
+                ];
                 return <div className="task-alert-item" key={i}>
                   <div className="task-alert-inline">
-                    <ChoiceField compact label={i?'提醒 '+(i+1):'提醒时间'} value={preset?String(minutes):'custom'}
-                      options={[...baseChoices,['custom','自定义'] as const,['off',offsets.length===1?'不提醒':'移除']]}
-                      onChange={key=>{
-                        if(key==='custom')chooseCustom(i);
-                        else setCustom(custom.filter(n=>n!==i).map(n=>key==='off'&&n>i?n-1:n));
-                        if(key==='off')setOffsets(offsets.filter((_,j)=>i!==j));
-                        else change(key==='custom'?(timeVal.mode==='allDay'?30:10):Number(key));
-                      }}/>
+                    {isEditing
+                      ?<div className="task-custom-inline" onKeyDown={e=>{
+                        if(e.key==='Enter'||e.key==='Escape'){e.preventDefault();e.stopPropagation();commitCustom(i);}
+                      }}>
+                        <span>提前</span>
+                        <input type="number" inputMode="numeric" min={0} max={525600} aria-label="提前分钟数"
+                          ref={node=>{
+                            if(!node||focusMinutes.current!==i)return;
+                            focusMinutes.current=null;
+                            requestAnimationFrame(()=>{
+                              if(!node.isConnected)return;
+                              node.focus();
+                              node.select();
+                            });
+                          }}
+                          value={Number.isNaN(minutes)?'':minutes}
+                          onChange={e=>change(e.target.valueAsNumber)}
+                          onBlur={e=>{
+                            if(e.currentTarget.parentElement?.contains(e.relatedTarget as Node))return;
+                            commitCustom(i);
+                          }}/>
+                        <span>分</span>
+                        <button type="button" className="task-custom-ok" aria-label="确认自定义提醒" onMouseDown={e=>e.preventDefault()} onClick={()=>commitCustom(i)}><Check size={12}/></button>
+                      </div>
+                      :<ChoiceField compact label={i?'提醒 '+(i+1):'提醒时间'} value={valKey}
+                        options={choiceOptions}
+                        onChange={key=>{
+                          if(key==='custom'){
+                            if(hasPreset)change(isAllDayMode?30:10);
+                            chooseCustom(i);
+                            return;
+                          }
+                          if(editingCustom===i)setEditingCustom(null);
+                          else if(editingCustom!==null&&key==='off'&&editingCustom>i)setEditingCustom(editingCustom-1);
+                          if(key==='off')setOffsets(offsets.filter((_,j)=>i!==j));
+                          else change(Number(key));
+                        }}/>}
                     {triggerAt&&<time className="task-alert-at">{triggerAt}</time>}
                   </div>
-                  {!preset&&<label className="task-custom-mins">提前<input type="number" inputMode="numeric" min={0} max={525600}
-                    ref={node=>{
-                      if(!node||focusMinutes.current!==i)return;
-                      focusMinutes.current=null;
-                      requestAnimationFrame(()=>{
-                        if(!node.isConnected)return;
-                        node.focus();
-                        node.select();
-                      });
-                    }} value={Number.isNaN(minutes)?'':minutes}
-                    onChange={e=>change(e.target.valueAsNumber)}/>分钟</label>}
                 </div>;
               })}
             </div>)}
@@ -320,7 +368,7 @@ export function TaskEditor({view,draft,close,save,connected,remember,tasks=[],fi
         return <div key={at} data-selected={selected||undefined}>
           <button type="button" aria-pressed={selected} onClick={()=>{
             setTimeVal({mode:'single',date:value.slice(0,10),endDate:'',start:value,end:'',lunar:!!cycle.lunar});
-            setCustom([]);setOffsets([lead]);
+            setEditingCustom(null);setOffsets([lead]);
           }}>
             <Clock3 size={17} aria-hidden="true"/>
             <span><b>{label} · {subject}</b><small>事项 {value.slice(5).replace('T',' ')}{!selected&&(' · '+(lead?'提前 '+lead+' 分钟':'到点提醒'))}</small></span>
@@ -721,8 +769,7 @@ export default function Tasks({view,id:widgetId,drafts,visible,tasks,save,postpo
           {(task.doing||task.paused)&&<small data-paused={!!task.paused}>{laneOf(task)}</small>}
           {task.date&&!task.allDay&&!task.remindAt&&!task.done&&<time className="desk-task-time" dateTime={task.date} data-late={task.date<today||undefined} aria-label={'计划日期 '+task.date}>
             <CalendarDays className="desk-time-ico" size={12} strokeWidth={1.8} aria-hidden/>
-            <span className="desk-time-day">{task.date===today?'今天':task.date===tomorrowKey?'明天':task.date.slice(5)}</span>
-            <span className="desk-time-clk" aria-hidden="true"/>
+            <span className="desk-time-text">{task.date===today?'今天':task.date===tomorrowKey?'明天':task.date.slice(5)}</span>
           </time>}
           <TaskTime task={task} now={now} filter={filter}/>
         </button>
