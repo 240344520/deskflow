@@ -2983,61 +2983,64 @@ dialog.page-media-editor .desk-field-popup:has(.ttp-shell){
 .ttp-meta-line{
   display:flex;align-items:center;justify-content:space-between;gap:8px;padding:2px 4px;
 }
-.desk-field-popup .ttp-chip-toggle{
-  border:1px solid var(--task-card-border);
-  background:var(--task-card-bg);color:var(--form-text);font-size:12px;font-weight:550;
-  padding:4px 10px;border-radius:999px;cursor:pointer;white-space:nowrap;height:auto;
-}
-.desk-field-popup .ttp-chip-toggle[aria-pressed=true]{
-  background:var(--task-badge-bg);border-color:transparent;color:var(--task-badge-ink);
-}
+.ttp-range-tip{font-size:11.5px;color:var(--form-muted);white-space:nowrap}
+.ttp-time-panel{display:grid;gap:8px}
 .ttp-shortcuts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
 .desk-field-popup .ttp-shortcuts button{
   height:30px;padding:0 4px;border:0;border-radius:8px;
   background:var(--task-card-bg);color:var(--form-text);font-size:12px;font-weight:500;cursor:pointer;white-space:nowrap;
 }
 .desk-field-popup .ttp-shortcuts button:hover{background:var(--task-badge-bg);color:var(--task-badge-ink)}
-.ttp-clock-box{
-  display:grid;gap:8px;padding:10px;border-radius:12px;
-  background:var(--task-card-bg);border:1px solid var(--task-card-border);
-}
-.ttp-clock-field{
-  display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0;
-  font-size:13px;font-weight:550;color:var(--form-muted);
-}
-.ttp-clock-field .react-aria-TimeField{display:inline-flex}
-.ttp-clock-field .react-aria-DateInput,.ttp-range-slot .react-aria-DateInput{
-  display:inline-flex;align-items:center;gap:2px;padding:5px 10px;border-radius:9px;
-  background:var(--task-pill-bg);border:1px solid var(--task-card-border);
-  font-size:15px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--form-text);
-}
-.ttp-clock-presets{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
-.desk-field-popup .ttp-clock-presets button,.desk-field-popup .ttp-duration-presets button{
-  height:28px;border:1px solid var(--task-card-border);border-radius:7px;background:var(--task-pill-bg);
-  color:var(--form-text);font-size:12px;font-variant-numeric:tabular-nums;cursor:pointer;
-}
-.desk-field-popup .ttp-clock-presets button[aria-pressed=true],.desk-field-popup .ttp-duration-presets button[aria-pressed=true]{
-  background:var(--task-badge-bg);border-color:transparent;color:var(--task-badge-ink);font-weight:600;
-}
-.ttp-range-box{display:grid;gap:8px}
-.ttp-range-pair{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:8px}
-.ttp-range-slot{
-  display:grid;gap:4px;padding:8px 10px;border-radius:12px;cursor:pointer;
+
+/* Modern inline clock pill + instant step buttons + collapsible hour/min wheel */
+.ttp-inline-bar{display:flex;align-items:center;gap:8px}
+.ttp-range-bar{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:8px}
+.ttp-clock-pill{
+  display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 10px;border-radius:11px;
   background:var(--task-card-bg);border:1.5px solid var(--task-card-border);
-  transition:border-color .15s,background .15s;
+  transition:border-color .15s,background .15s;min-width:0;
 }
-.ttp-range-slot[data-active=true]{
-  border-color:var(--blue);background:var(--task-range-bg);
+.ttp-clock-pill[data-open=true],.ttp-clock-pill:focus-within{
+  border-color:var(--blue);background:var(--task-pill-bg);
 }
-.ttp-slot-label{font-size:11px;font-weight:600;color:var(--form-muted)}
-.ttp-slot-date{font-size:13px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--form-text)}
-.ttp-range-arrow{color:var(--form-muted);flex:none}
-.ttp-duration-presets{
-  display:flex;align-items:center;gap:5px;padding:6px 8px;border-radius:10px;
+.desk-field-popup .ttp-clock-icon{
+  border:0;background:transparent;padding:0;width:20px;height:20px;min-width:20px;
+  display:grid;place-items:center;color:var(--form-muted);cursor:pointer;flex:none;
+}
+.desk-field-popup .ttp-clock-icon:hover{color:var(--blue)}
+.ttp-pill-day{font-size:12px;font-weight:600;color:var(--form-muted);font-variant-numeric:tabular-nums;white-space:nowrap;flex:none}
+dialog.page-media-editor .desk-field-popup input.ttp-clock-input{
+  width:64px;min-width:0;flex:1;height:32px;min-height:32px;padding:0;margin:0;
+  border:0!important;outline:0!important;box-shadow:none!important;background:transparent!important;
+  font-size:15px;font-weight:650;font-variant-numeric:tabular-nums;color:var(--form-text);text-align:center;
+}
+.ttp-step-row{display:flex;align-items:center;gap:6px}
+.ttp-step-btns{flex:1;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:5px}
+.desk-field-popup .ttp-step-btns button{
+  height:32px;padding:0 6px;border:1px solid var(--task-card-border);border-radius:9px;
+  background:var(--task-card-bg);color:var(--form-text);font-size:12px;font-weight:550;
+  font-variant-numeric:tabular-nums;cursor:pointer;white-space:nowrap;
+}
+.desk-field-popup .ttp-step-btns button:hover{
+  background:var(--task-badge-bg);border-color:transparent;color:var(--task-badge-ink);
+}
+.ttp-wheel{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:8px;border-radius:12px;
   background:var(--task-card-bg);border:1px solid var(--task-card-border);
 }
-.ttp-duration-presets>span{font-size:12px;color:var(--form-muted);margin-right:2px;white-space:nowrap}
-.desk-field-popup .ttp-duration-presets button{flex:1;padding:0 4px;white-space:nowrap}
+.ttp-wheel-col{display:grid;gap:5px;min-width:0}
+.ttp-wheel-col>small{font-size:11px;font-weight:600;color:var(--form-muted);text-align:center}
+.ttp-wheel-col>div{
+  position:relative;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;
+  max-height:108px;overflow:auto;overscroll-behavior:contain;padding:2px;
+}
+.desk-field-popup .ttp-wheel-col button{
+  height:28px;padding:0;border:0;border-radius:7px;background:var(--task-pill-bg);
+  color:var(--form-text);font-size:12.5px;font-variant-numeric:tabular-nums;cursor:pointer;
+}
+.desk-field-popup .ttp-wheel-col button:hover{background:var(--task-badge-bg);color:var(--task-badge-ink)}
+.desk-field-popup .ttp-wheel-col button[aria-pressed=true]{background:#165dc6;color:#fff;font-weight:650}
+.ttp-range-arrow{color:var(--form-muted);flex:none}
 .ttp-error{color:#dc2626;font-size:12px;padding:0 4px}
 .ttp-footer{
   display:flex;align-items:center;justify-content:space-between;gap:8px;
@@ -3056,13 +3059,15 @@ dialog.page-media-editor .desk-field-popup:has(.ttp-shell){
 .desk-field-popup .ttp-confirm-btn:enabled:hover{background:#104da8}
 .desk-field-popup .ttp-confirm-btn:disabled{opacity:.45;cursor:default}
 
-/* Shared calendar & range highlight inside popovers */
-.desk-field-popup .desk-calendar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;text-align:center}
+/* Shared calendar & seamless connected range bar inside popovers */
+.desk-field-popup .desk-calendar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px 0;text-align:center}
 .desk-field-popup .desk-calendar b,.calendar-match{color:var(--muted);font-size:12px;text-align:center;padding:4px 0}
 .calendar-match [data-primary=true]{color:var(--form-text);font-weight:600}
 .desk-field-popup .desk-calendar button{position:relative;flex-direction:column;gap:2px;height:42px;padding:0;border-radius:10px;color:var(--form-text);font-size:14.5px;line-height:1.1;font-variant-numeric:tabular-nums}
 .desk-field-popup .desk-calendar button[aria-current=date]{box-shadow:inset 0 0 0 1.5px var(--blue)}
-.desk-field-popup .desk-calendar button[data-in-range=true]{background:var(--task-range-bg);color:var(--task-badge-ink)}
+.desk-field-popup .desk-calendar button[data-in-range=true]{background:var(--task-range-bg);color:var(--task-badge-ink);border-radius:0}
+.desk-field-popup .desk-calendar button[data-range-start=true]{border-radius:10px 0 0 10px}
+.desk-field-popup .desk-calendar button[data-range-end=true]{border-radius:0 10px 10px 0}
 .desk-field-popup .desk-calendar button small[data-fest=major]{color:#a01138}
 :root[data-appearance=dark] .desk-field-popup .desk-calendar button small[data-fest=major]{color:#fda4af}
 .desk-field-popup .desk-calendar button small[data-fest=term]{color:#005e50}
