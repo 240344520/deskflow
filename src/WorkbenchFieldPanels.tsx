@@ -224,6 +224,7 @@ function TimeSelectBox({title,dayLabel,value,side,scrollHint,open,onOpenChange,o
         maxLength={5}
         placeholder="--:--"
         onFocus={e=>{e.currentTarget.select();onOpenChange(true);}}
+        onClick={()=>onOpenChange(true)}
         onChange={e=>{
           const v=e.target.value;
           setText(v);
@@ -365,9 +366,9 @@ export function TaskTimePanel({value,fixedDay,onChange,close}:TaskTimeProps&{clo
       </div>
 
       <div className="ttp-range-bar">
-        <TimeSelectBox title="开始时间" side="left" dayLabel={startDay.slice(5)} value={startClock} open={openMenu==='start'} onOpenChange={v=>setOpenMenu(v?'start':null)} onChange={updateStartClock}/>
+        <TimeSelectBox title="开始时间" side="left" dayLabel={startDay.slice(5)} value={startClock} open={openMenu==='start'} onOpenChange={v=>setOpenMenu(cur=>v?'start':cur==='start'?null:cur)} onChange={updateStartClock}/>
         <ArrowRight size={14} className="ttp-range-arrow" aria-hidden="true"/>
-        <TimeSelectBox title="结束时间" side="right" dayLabel={endDay.slice(5)} value={endClock} scrollHint={startClock?shiftDateTime(startDay,startClock,60).clock:undefined} open={openMenu==='end'} onOpenChange={v=>setOpenMenu(v?'end':null)} onChange={setEndClock}/>
+        <TimeSelectBox title="结束时间" side="right" dayLabel={endDay.slice(5)} value={endClock} scrollHint={startClock?shiftDateTime(startDay,startClock,60).clock:undefined} open={openMenu==='end'} onOpenChange={v=>setOpenMenu(cur=>v?'end':cur==='end'?null:cur)} onChange={setEndClock}/>
       </div>
 
       <div className="ttp-footer">
