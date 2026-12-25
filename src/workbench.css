@@ -194,10 +194,14 @@
  .desk-body .desk-head{margin-bottom:clamp(12px,calc(4vh - 20px),20px);--clock-size:clamp(40px,min(5.1vh,3.7vw),52px)}
  .desk-body .desk-collection{margin-top:clamp(18px,calc(7vh - 37px),42px)}
 }
-/* Reserve the bottom row for the page controls only on the workbench. */
+/* Reserve the bottom row for the page controls only on the workbench so expand/collapse keeps the same bottom anchor as Home. */
 @media(min-width:701px) and (pointer:fine){
- body:has(.desk-pages) .chat-panel-compact{
-   top:min(var(--chat-panel-top,14px),calc(100dvh - min(var(--chat-panel-height,640px),var(--chat-compact-height,58px)) - 54px - env(safe-area-inset-bottom,0px)));
+ body:has(.desk-pages) .chat-panel-compact:not([data-resizing=true]){
+   top:max(14px,min(var(--chat-panel-top,14px),calc(100dvh - min(var(--chat-panel-height,640px),var(--chat-compact-height,58px)) - 54px - env(safe-area-inset-bottom,0px))));
+ }
+ body:has(.desk-pages) .chat-panel:not(.chat-panel-compact):not([data-resizing=true]){
+   max-height:calc(100dvh - 68px - env(safe-area-inset-bottom,0px));
+   top:max(14px,min(var(--chat-panel-top,14px),calc(100dvh - min(var(--chat-panel-height,640px),calc(100dvh - 68px - env(safe-area-inset-bottom,0px))) - 54px - env(safe-area-inset-bottom,0px))));
  }
 }
 @media(max-width:700px),(pointer:coarse){
@@ -1043,8 +1047,17 @@ body:has(.desk-pages[data-choosing=true],.workbench-directory[data-selecting]) :
  .desk-pages .desk-overview-add .desk-overview-meta{justify-content:center}
  .desk-pages .desk-dots button:is(:hover,:focus-visible)>span{display:none}
 }
-:is(.chat-capsule,.chat-launcher,.chat-panel-compact){
+@media(min-width:701px) and (pointer:fine){
+ body:has(.desk-pages) .chat-panel.chat-panel-compact:where([data-placed]):not([data-resizing=true]):not([data-input-menu]):not([data-menu-closing]){
+   transition:left .22s ease,top .22s ease,width .22s ease,height .22s ease,opacity .28s cubic-bezier(.22,1,.36,1),filter .28s ease,transform .3s cubic-bezier(.22,1,.36,1)}
+ body:has(.desk-pages) .chat-launcher:not([data-resizing]){
+   transition:left .24s ease,top .24s ease,opacity .28s cubic-bezier(.22,1,.36,1),filter .28s ease,transform .3s cubic-bezier(.22,1,.36,1)}
+}
+body:has(.desk-pages) .chat-capsule{
   transition:opacity .28s cubic-bezier(.22,1,.36,1),filter .28s ease,transform .3s cubic-bezier(.22,1,.36,1)}
+@media(prefers-reduced-motion:reduce){
+ body:has(.desk-pages) :is(.chat-capsule,.chat-launcher,.chat-panel-compact){transition:none!important}
+}
 body[data-desk-overview-open="true"] :is(.chat-capsule,.chat-launcher,.chat-panel-compact){
   opacity:0!important;filter:blur(6px);pointer-events:none!important;transform:translateY(6px) scale(.985)}
 .desk-order-grid{
