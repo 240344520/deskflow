@@ -1235,7 +1235,7 @@ a.workbench-card>.desk-status{position:absolute;right:10px;top:10px;margin:0}
 .workbench-directory .desk-widget strong{display:flex;gap:7px;align-items:center;cursor:grab}
 .desk-widget-body{overflow:auto;scrollbar-width:thin;overscroll-behavior:contain;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;touch-action:pan-y pinch-zoom;cursor:auto;display:flex;flex-direction:column;gap:6px;align-items:stretch;font-size:13px}
 .desk-widget-body :is(input,textarea,[contenteditable=true]){user-select:text;-webkit-user-select:text}
-.desk-widget:is([data-widget=待办],[data-widget=日历],[data-widget=设备状态]) .desk-widget-body :is(div,form,label),
+:where(.desk-widget:is([data-widget=待办],[data-widget=日历],[data-widget=设备状态])) .desk-widget-body :is(div,form,label),
 .desk-widget-body > :is(form,label){display:flex;align-items:center;justify-content:space-between;gap:6px;overflow-wrap:anywhere}
 .desk-widget :is(a,button,input){font:inherit;color:inherit;background:transparent;border:0;cursor:pointer;border-radius:8px;-webkit-tap-highlight-color:transparent}
 .desk-widget button{padding:3px 6px}
