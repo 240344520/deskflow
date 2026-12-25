@@ -12,7 +12,7 @@ import {useAccount} from './WorkspaceProvider';
 import WorkbenchEditor,{showWorkbenchMenu,useWorkbenchMenu,useWorkbenchLongPress} from './WorkbenchEditor';
 import {showSiteToast} from './SiteToast';
 import Tasks from './WorkbenchTasks';
-import {laneOf,deskId,saveSettings,settingsPath,spaceNames,type SpaceName,type DeskData,type DeskNote,type DeskTask,type WidgetPosition,type Widget} from './workbenchPreferences';
+import {laneOf,deskId,saveSettings,settingsPath,type DeskData,type DeskNote,type DeskTask,type WidgetPosition,type Widget} from './workbenchPreferences';
 import {ToolIcon,type WorkbenchTool as Tool} from './WorkbenchToolActions';
 import type {WorkbenchView} from './workbenchView';
 
@@ -694,10 +694,10 @@ export function Highlight({text,term}:{text:string;term:string}){
   return at<0?<span>{text}</span>:<span>{text.slice(0,at)}<mark>{text.slice(at,at+term.length)}</mark>{text.slice(at+term.length)}</span>;
 }
 
-export function DeskLauncher({create,initial,studio,tools,aliases,current,names,close,choose,organize,openTool,activeSpace,switchSpace,randomWallpaper}:{
+export function DeskLauncher({create,initial,studio,tools,aliases,current,names,close,choose,organize,openTool,randomWallpaper}:{
   create:(text:string)=>void;initial:string;studio:Studio;tools:Tool[];aliases:Record<string,string>;current:string;names:string[];close:()=>void;
   choose:(name:string)=>void;organize:(ids:string[],name:string)=>void;openTool:(t:Tool)=>void;
-  activeSpace?:SpaceName;switchSpace?:(space:SpaceName)=>void;randomWallpaper?:()=>void;
+  randomWallpaper?:()=>void;
 }){
   const [q,type]=useState(initial),[cursor,move]=useState(0),[confirm,request]=useState(false);
   const input=useRef<HTMLInputElement>(null);
@@ -733,10 +733,6 @@ export function DeskLauncher({create,initial,studio,tools,aliases,current,names,
     run:()=>{if(!confirm){request(true);return;}organize(candidates.map(t=>t.id),'影音');close();}});
   if(!group&&!check&&!unused){
     for(const name of names)if(key&&normalize(name).includes(key))rows.push({section:'分页',label:name,note:'分类',run:()=>{choose(name);close();}});
-    if(switchSpace&&key){
-      for(const sp of spaceNames)if(normalize('工作空间空间模式'+sp).includes(key))
-        rows.push({section:'工作空间',label:'切换到「'+sp+'」空间',note:sp===activeSpace?'当前空间':'空间切换',icon:<Layers size={15}/>,run:()=>{close();if(sp!==activeSpace)switchSpace(sp);}});
-    }
     if(key&&/历史|完成记录|归档/.test(q))
       rows.push({section:'快捷操作',label:'打开待办完成记录',note:'历史与导出',icon:<History size={15}/>,run:()=>{close();window.dispatchEvent(new Event('desk-open-task-history'));}});
     if(key&&randomWallpaper&&/随机壁纸|换壁纸|切换壁纸/.test(q))
@@ -762,13 +758,13 @@ export function DeskLauncher({create,initial,studio,tools,aliases,current,names,
       if(e.key==='Enter'){e.preventDefault();rows[selected]?.run();}
       if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();move((selected+(e.key==='ArrowDown'?1:-1)+count)%Math.max(count,1));}
     }}>
-      <input ref={input} placeholder="搜索书签、待办、便签、工作空间或消息" aria-label="工作台搜索" autoComplete="off"
+      <input ref={input} placeholder="搜索书签、待办、便签或消息" aria-label="工作台搜索" autoComplete="off"
         role="combobox" aria-expanded="true" aria-controls="desk-options" aria-activedescendant={rows.length?'desk-option-'+selected:undefined}
         value={q} onChange={e=>{type(e.target.value);move(0);request(false);}}/>
       <div className="desk-scope" aria-label="搜索范围">
         {['','待办','文件','消息'].map(name=><button type="button" key={name} aria-pressed={(scope?.[1]||'')===name} onClick={()=>filterBy(name)}>{name||'全部'}</button>)}
       </div>
-      {!q&&<div className="desk-folder-controls">{['GitHub','服务状态','最近没使用工具','待办','完成记录','工作空间'].map(hint=>
+      {!q&&<div className="desk-folder-controls">{['GitHub','服务状态','最近没使用工具','待办','完成记录'].map(hint=>
         <button key={hint} type="button" onClick={()=>{type(hint);move(0);input.current?.focus();}}>{hint}</button>)}</div>}
       {confirm&&<small>移入本页新文件夹，仅影响你的布局，可撤销。</small>}
       <div id="desk-options" role="listbox">{rows.map(({label,note,tool,icon,run,section},i)=>
@@ -785,7 +781,7 @@ export function DeskLauncher({create,initial,studio,tools,aliases,current,names,
         {(!scope||tasks)&&localQuery.length<=160&&<button type="button" onClick={()=>create(localQuery)}>＋ 新建待办</button>}
         {scope&&<button type="button" onClick={()=>filterBy('')}>搜索全部</button>}
       </div>}
-      <small className="desk-launch-keys"><kbd>↑</kbd><kbd>↓</kbd>选择<kbd>Enter</kbd>{group?confirm?'确认整理':'预览':rows[selected]?.section==='分页'||rows[selected]?.section==='工作空间'?'切换':rows[selected]?.section==='待办'?'编辑':'打开'}<kbd>Esc</kbd>关闭</small>
+      <small className="desk-launch-keys"><kbd>↑</kbd><kbd>↓</kbd>选择<kbd>Enter</kbd>{group?confirm?'确认整理':'预览':rows[selected]?.section==='分页'?'切换':rows[selected]?.section==='待办'?'编辑':'打开'}<kbd>Esc</kbd>关闭</small>
     </div>
   </WorkbenchEditor>;
 }

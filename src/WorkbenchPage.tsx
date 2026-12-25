@@ -9,7 +9,7 @@ import Calendar from './WorkbenchCalendar';
 import {createPortal,flushSync} from 'react-dom';
 import {memo, useEffect, useLayoutEffect, useMemo, useRef, useState} from 'react';
 import SectionIcon from './SectionIcon';
-import {BookMarked,Trash2,Pencil,Plus,Image,Shuffle,ThumbsDown,Settings,FolderPlus,Folder as FolderIcon,Star,Tag,LayoutGrid,RefreshCw,Layers} from 'lucide-react';
+import {BookMarked,Trash2,Pencil,Plus,Image,Shuffle,ThumbsDown,Settings,FolderPlus,Folder as FolderIcon,Star,Tag,LayoutGrid,RefreshCw} from 'lucide-react';
 import WorkbenchToolActions, {ToolIcon,WorkbenchToolEditor,type WorkbenchChanges, type WorkbenchTool as Tool} from './WorkbenchToolActions';
 import WorkbenchEditor, {showWorkbenchMenu,useWorkbenchLongPress} from './WorkbenchEditor';
 import {externalLinkTarget} from './externalLinks';
@@ -18,7 +18,7 @@ import useWorkbenchDrag, {gridSlots,type WorkbenchDrop} from './useWorkbenchDrag
 import {showSiteToast} from './SiteToast';
 import {TaskEditor} from './WorkbenchTasks';
 import {DeskLauncher,Status,useStudio,WidgetBody,WidgetCard,widgetIcons} from './WorkbenchStudio';
-import {todoRoot,deskId,saveBookmarkIcon,savedBookmarkIconUrl,refreshBookmarkIcons,saveSettings,widgets,spaceNames,type SpaceName,type Bookmark,type Widget,type Folder,type Layout} from './workbenchPreferences';
+import {todoRoot,deskId,saveBookmarkIcon,savedBookmarkIconUrl,refreshBookmarkIcons,saveSettings,widgets,type Bookmark,type Widget,type Folder,type Layout} from './workbenchPreferences';
 import {clearBookmarkIconFail,useBookmarkIconSync} from './workbenchBookmarkIcons';
 import {FolderCard,folderId} from './WorkbenchFolder';
 import {useDeskPages} from './workbenchSlide';
@@ -316,7 +316,6 @@ function WorkbenchDirectory({openingSeed,remoteRevision,view,tools:shared,groups
   const [movingPageItem,setMovingPageItem]=useState<{id:string;title:string}>();
   const [addingFolder,setAddingFolder]=useState(false);
   const [selected,select]=useState(view.group??'');
-  const [activeSpace,setActiveSpace]=useState<SpaceName>(()=>(view.catalog?.preferences?.spaces?.active as SpaceName)||'办公');
 
   const [layout,setLayout]=useState<Layout>(()=>{
     const remote=view.catalog?.preferences?.layout;
@@ -655,7 +654,6 @@ function WorkbenchDirectory({openingSeed,remoteRevision,view,tools:shared,groups
   const forGroup=(name:string)=>visibleTools.filter(({id,group})=>(assignments[id]||group)===name);
   const folderGroups=new Map(folders.flatMap(f=>f.items.map(id=>[id,assignments[f.id]||f.group] as const)));
   const bookmarkPage=({id,group}:{id:string;group:string})=>folderGroups.get(id)||assignments[id]||group;
-  const savedSpaces=(Object.keys(view.catalog?.preferences?.spaces?.saved??{}) as SpaceName[]).filter(s=>spaceNames.includes(s));
   const removedDefaultGroups=groups.filter(g=>layout.removedGroups?.includes(g));
   async function restoreGroup(name:string){
     await commit({removedGroups:(layout.removedGroups??[]).filter(n=>n!==name),groups:[...groupNames,name]});
@@ -677,7 +675,6 @@ function WorkbenchDirectory({openingSeed,remoteRevision,view,tools:shared,groups
     const payload={
       version:1,
       exportedAt:new Date().toISOString(),
-      space:activeSpace,
       appearance:view.catalog?.preferences?.appearance??{},
       layout:layoutRef.current,
       search:view.catalog?.preferences?.search??{},
@@ -718,28 +715,6 @@ function WorkbenchDirectory({openingSeed,remoteRevision,view,tools:shared,groups
     }catch(e){showSiteToast({type:'error',text:(e as Error).message||'导入配置失败，请检查文件格式。'});}
   }
   const capacityRef=useRef(7);
-  async function switchSpace(target:SpaceName){
-    if(target===activeSpace)return;
-    const prevSpaces=view.catalog?.preferences?.spaces;
-    const currentSnapshot={appearance:view.catalog?.preferences?.appearance??wallpaper.prefs,layout:layoutRef.current,group:current};
-    const nextSaved={...(prevSpaces?.saved??{}),[activeSpace]:currentSnapshot};
-    const loaded=nextSaved[target];
-    const nextLayout=loaded?.layout?normalizeLayout(loaded.layout):layoutRef.current;
-    const nextAppearance=loaded?.appearance??view.catalog?.preferences?.appearance??wallpaper.prefs;
-    try{
-      const saved=await saveSettings(view,{
-        spaces:{active:target,saved:nextSaved},
-        layout:nextLayout,
-        appearance:nextAppearance,
-      });
-      setActiveSpace(target);
-      if(saved.layout){layoutRef.current=normalizeLayout(saved.layout);setLayout(layoutRef.current);}
-      wallpaper.syncAppearance(saved.appearance);
-      if(loaded?.group)select(loaded.group);
-      history.current=[];redoStack.current=[];offerUndo(0);
-      showSiteToast({type:'success',text:'已切换到「'+target+'」空间'});
-    }catch{showSiteToast({type:'error',text:'切换空间失败，请重试。'});}
-  }
   const wallpaper=useWallpaper(view,openingSeed,!!saveGroup,search,current,{
     names:groupNames,layout,
     bookmarkCount:name=>bookmarks.filter(b=>bookmarkPage(b)===name).length,
@@ -814,7 +789,6 @@ function WorkbenchDirectory({openingSeed,remoteRevision,view,tools:shared,groups
       });
       return {name,count:groupTools.length,columns:cols,items};
     },
-    spaces:{active:activeSpace,saved:savedSpaces,switchTo:switchSpace},
     history:{items:view.catalog?.preferences?.layoutHistory??[],restore:restoreHistoryLayout},
     removedDefaultGroups,
     restoreGroup,
@@ -845,7 +819,6 @@ function WorkbenchDirectory({openingSeed,remoteRevision,view,tools:shared,groups
     if(remote.layout){layoutRef.current=normalizeLayout(remote.layout);setLayout(layoutRef.current);}
     if(remote.appearance)wallpaper.syncAppearance(remote.appearance);
     if(remote.desk)studio.syncDesk(remote.desk);
-    if(remote.spaces?.active)setActiveSpace(remote.spaces.active);
   },[remoteRevision]);
   const {prefs}=wallpaper;
   const {light,headerLight,cardInk,cardLight}=useSurface(prefs,directory);
@@ -1181,7 +1154,7 @@ function WorkbenchDirectory({openingSeed,remoteRevision,view,tools:shared,groups
         return studio.saveTasks([{...value,id,done:false},...existing],id);
       }}/>}
     {launcher!==null&&<DeskLauncher create={text=>{launch(null);startCapture({text});}} initial={launcher} studio={studio} current={current} names={groupNames} close={()=>launch(null)}
-      choose={choose} aliases={aliases} activeSpace={activeSpace} switchSpace={sp=>void switchSpace(sp)} randomWallpaper={()=>void wallpaper.random()}
+      choose={choose} aliases={aliases} randomWallpaper={()=>void wallpaper.random()}
       tools={tools.map(t=>({...t,group:assignments[t.id]||t.group}))}
       openTool={openTool}
       organize={(ids,name)=>{
@@ -1211,11 +1184,6 @@ function WorkbenchDirectory({openingSeed,remoteRevision,view,tools:shared,groups
     {!!undoStamp&&!selection.selected&&<button type="button" className="desk-undo" onClick={undo}>撤销</button>}
     <div className="wrap desk-body">
       <div className="desk-head">
-        {(activeSpace!=='办公'||savedSpaces.length>1)&&<div className="desk-space-bar">
-          <button type="button" className="desk-space-chip" title="切换工作空间" onClick={()=>wallpaper.open('基础设置')}>
-            <Layers size={12} aria-hidden="true"/>{activeSpace}
-          </button>
-        </div>}
         <div className="desk-category" data-workbench-group={current}>
           {current&&<h1 key={current} className="workbench-group-title" tabIndex={0} aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"
             onKeyDown={event=>{if(saveGroup&&event.key==='Enter')openGroup(current);}}

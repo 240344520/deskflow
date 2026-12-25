@@ -124,8 +124,8 @@ export default function Calendar({studio,active}:{studio:ReturnType<typeof useSt
   <div className="desk-month-nav"><button type="button" aria-label="上月" onClick={()=>go(new Date(year,m-1,1))}><ChevronLeft size={15}/></button>
     <button type="button" onClick={()=>go(new Date())}>{year} 年 {m+1} 月</button>
     <button type="button" aria-label="下月" onClick={()=>go(new Date(year,m+1,1))}><ChevronRight size={15}/></button>
-    {manager&&error&&<button type="button" className="desk-cal-sync-flag" title="日程同步失败，点击重试" aria-label="日程同步失败，点击重试" onClick={()=>void refresh()}><i className="desk-status" data-state="error" aria-hidden="true"/></button>}
   </div>
+  {manager&&error&&<button type="button" className="desk-cal-sync-flag" title="日程同步失败，点击重试" aria-label="日程同步失败，点击重试" onPointerDown={e=>e.stopPropagation()} onClick={()=>void refresh()}><i className="desk-status" data-state="error" aria-hidden="true"/></button>}
     <MonthGrid days={days} cell={date=>{
       const count=tasks.filter(t=>!t.done&&dayOf(t)===date).length,entries=events.filter(e=>intersects(date,e)).length;
       return {count,entries,

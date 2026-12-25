@@ -8,14 +8,14 @@ import {artPoster} from './workbench-scenes/art';
 import {useEffect,useLayoutEffect,useRef,useState,useSyncExternalStore,type CSSProperties} from 'react';
 import {PagePreviewStage,type PagePreview} from './WorkbenchStart';
 import {useAppearance} from './Appearance';
-import {Palette,Upload,Download,Layers,ChevronLeft,ChevronRight,BookMarked,Keyboard,History,Play,Shuffle,Maximize2,Heart,Eye,EyeOff,Trash2,PanelsTopLeft,Image,SlidersHorizontal,Search,Check,RotateCcw,GripVertical,ChevronUp,ChevronDown,Server} from 'lucide-react';
+import {Palette,Upload,Download,ChevronLeft,ChevronRight,BookMarked,Keyboard,History,Play,Shuffle,Maximize2,Heart,Eye,EyeOff,Trash2,PanelsTopLeft,Image,SlidersHorizontal,Search,Check,RotateCcw,GripVertical,ChevronUp,ChevronDown,Server} from 'lucide-react';
 import WorkbenchEditor from './WorkbenchEditor';
 import {colors,colorNames,defaults,dynamicScenes,staticScenes,readPreferences,validMacId,wallpaperFile,type Preferences,type SceneChoice} from './workbench-scenes/preferences';
 import {startScene} from './workbench-scenes/runtime';
 import './workbench-scenes/scenes.css';
 import prismLicense from './workbench-scenes/react-bits-Prism.txt?raw';
 import {EngineFields,readEngineFields,type useSearchSettings} from './WorkbenchSearch';
-import {saveSettings,settingsPath,spaceNames,type SpaceName,type Layout} from './workbenchPreferences';
+import {saveSettings,settingsPath,type Layout} from './workbenchPreferences';
 import type {WorkbenchView} from './workbenchView';
 import RangeInput from './RangeInput';
 import {showSiteToast} from './SiteToast';
@@ -339,7 +339,6 @@ export function useWallpaper(view:WorkbenchView,openingSeed:number,canManage:boo
     names:string[];layout:Layout;bookmarkCount:(name:string)=>number;
     ordered:(names:string[],deleteFrom:ReadonlySet<string>)=>Layout;apply:(next:Layout)=>void;
     preview:(name:string)=>React.ReactNode;pagePreview?:(name:string)=>PagePreview;
-    spaces?:{active:SpaceName;saved:SpaceName[];switchTo:(space:SpaceName)=>Promise<void>};
     history?:{items:{at:number;layout:Layout}[];restore:(item:Layout)=>Promise<void>};
     removedDefaultGroups?:string[];restoreGroup?:(name:string)=>Promise<void>;
     backup?:{exportJson:()=>void;exportHtml:()=>void;importJson:(file:File)=>Promise<void>};
@@ -630,18 +629,6 @@ export function useWallpaper(view:WorkbenchView,openingSeed:number,canManage:boo
           </details>}
         </div>}
         <div className="desk-pane desk-fields desk-basics" hidden={section!=='基础设置'}>
-          {pages.spaces&&<div className="desk-space-panel">
-            <div className="desk-section-head">
-              <strong><Layers size={15}/>工作空间</strong>
-              <small>按场景保存独立布局与壁纸</small>
-            </div>
-            <div className="desk-space-pills" role="group" aria-label="切换工作空间">
-              {spaceNames.map(sp=><button key={sp} type="button" aria-pressed={pages.spaces!.active===sp} disabled={dirty}
-                onClick={()=>{if(sp!==pages.spaces!.active){close();void pages.spaces!.switchTo(sp);}}}>
-                {sp}{pages.spaces!.saved.includes(sp)&&sp!==pages.spaces!.active&&<i className="desk-space-saved" aria-hidden="true"/>}
-              </button>)}
-            </div>
-          </div>}
           <div className="desk-section-head">
             <strong>桌面布局</strong>
             <button type="button" className="desk-section-reset" onClick={e=>showPreview(e.currentTarget)}>
