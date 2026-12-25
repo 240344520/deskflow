@@ -114,7 +114,7 @@ export function Organizer({selection,layout,tools,pages,current,commit,onDelete}
       <button type="button" disabled={!ids.length||!folders.length} onClick={()=>open('移入文件夹')}><FolderInput size={16}/>移入文件夹</button>
       <button type="button" disabled={!ids.length} onClick={()=>{rename('');open('新建文件夹');}}><FolderPlus size={16}/>新建文件夹</button>
       <button type="button" disabled={!toCheck.length} onClick={()=>open('检查书签')}><Link2 size={16}/>检查书签</button>
-      <button type="button" className="desk-batch-danger" disabled={!bookmarks.length} onClick={()=>open('删除书签')}><Trash2 size={16}/>删除{bookmarks.length?' '+bookmarks.length:''}</button>
+      <button type="button" className="desk-batch-danger" disabled={!bookmarks.length} title={ids.length&&!bookmarks.length?'仅支持批量删除个人书签':undefined} onClick={()=>open('删除书签')}><Trash2 size={16}/>删除书签{bookmarks.length?' '+bookmarks.length:''}</button>
       <button type="button" aria-label="退出多选" onClick={finish}><X size={17}/></button>
     </div>}
     {action&&<WorkbenchEditor title={action==='删除书签'?'删除 '+bookmarks.length+' 个书签？':action} subject={action==='删除书签'?'6 秒内可撤销':action==='检查书签'?undefined:'已选 '+ids.length+' 项'} done={action==='删除书签'?'已删除书签':'已整理'} browse={action==='检查书签'} danger={action==='删除书签'} confirmLabel={action==='删除书签'?'确认删除':'保存'} close={()=>open(undefined)} save={apply}>

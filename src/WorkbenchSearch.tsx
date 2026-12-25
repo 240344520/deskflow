@@ -2,7 +2,7 @@ import type {DeskTask} from './workbenchPreferences';
 import {ChoiceField} from './WorkbenchFields';
 import {mobilePageQuery} from './bodyScrollLock';
 import {useLayoutEffect,useEffect,useId,useRef,useState} from 'react';
-import {ArrowDown,ArrowUp,CornerDownLeft,Plus,Search,Check,ChevronDown} from 'lucide-react';
+import {ArrowDown,ArrowUp,CornerDownLeft,Plus,Search,Check,ChevronDown,ListChecks} from 'lucide-react';
 import {ToolIcon,type WorkbenchTool as Tool} from './WorkbenchToolActions';
 import {Highlight,useToolMatches} from './WorkbenchStudio';
 import SearchField from './SearchField';
@@ -153,7 +153,14 @@ export default function DeskSearch({view,settings,edit,tools,aliases,openTool,as
   const {candidates,check,unused,group}=useToolMatches(query,tools,aliases);
   const apps=recent&&used?tools.filter(t=>used[t.id]).sort((a,b)=>used[b.id]-used[a.id]).slice(0,3):candidates.slice(0,4);
   const web=recent?history:words.length?[...new Set([term,...words])].slice(0,10):[];
-  const items:{id:string;label:string;tool?:Tool;note:string;run:()=>void}[]=panel==='words'?apps.map(tool=>({id:'app:'+tool.id,label:tool.title,tool,note:recent?'最近使用':'应用 · '+tool.group,run:()=>openTool(tool)})):[];
+  const items:{id:string;label:string;tool?:Tool;task?:boolean;note:string;run:()=>void}[]=panel==='words'?apps.map(tool=>({id:'app:'+tool.id,label:tool.title,tool,note:recent?'最近使用':'应用 · '+tool.group,run:()=>openTool(tool)})):[];
+  if(panel==='words'&&query&&tasks?.length){
+    const needle=query.toLowerCase();
+    for(const t of tasks.filter(x=>!x.done&&x.text.toLowerCase().includes(needle)).slice(0,2)){
+      const note=t.remindAt?new Date(t.remindAt).toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):t.date?'待办 · '+t.date:'待办';
+      items.push({id:'task:'+t.id,label:t.text,task:true,note,run:()=>window.dispatchEvent(new CustomEvent('desk-inspect-task',{detail:t.id}))});
+    }
+  }
   if(panel==='words'&&query&&(check||unused||group||/待办|消息|文件|附件|今日安排|整理周报|延期检查/.test(query)||candidates.length>4)){
     items.push({id:'desk',label:query,note:'快速启动',run:()=>ask(query)});
   }
@@ -290,9 +297,9 @@ export default function DeskSearch({view,settings,edit,tools,aliases,openTool,as
       {!!items.length&&<div ref={results} className="desk-popup desk-words">
         {recent&&history.length>0&&<button type="button" className="desk-clear" onClick={()=>{remember([]);input.current?.focus();}}>清空搜索历史</button>}
         <div role="listbox" id={listId} aria-label="搜索联想">
-          {items.map(({id,label,tool,note},i)=><button key={id} role="option" type="button" id={listId+i} tabIndex={-1}
+          {items.map(({id,label,tool,task,note},i)=><button key={id} role="option" type="button" id={listId+i} tabIndex={-1}
             aria-selected={i===active} onMouseDown={e=>e.preventDefault()} onClick={()=>pick(i)}>
-            {tool?<span className="desk-app-icon"><ToolIcon src={tool.icon} title={label} bookmarkUrl={tool.revision==='bookmark'?tool.url:undefined}/></span>:<Search size={15}/>}
+            {tool?<span className="desk-app-icon"><ToolIcon src={tool.icon} title={label} bookmarkUrl={tool.revision==='bookmark'?tool.url:undefined}/></span>:task?<ListChecks size={15} className="desk-search-task-icon"/>:<Search size={15}/>}
             <Highlight text={label} term={query}/>{note&&<small>{note}</small>}
           </button>)}
         </div>

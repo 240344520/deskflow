@@ -1,7 +1,7 @@
 import type {DeskTask} from './workbenchPreferences';
 import { memo, useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import { Check,AlarmClock, Bell, ChevronRight, Download, File, FileBarChart2, FileText, Folder, MessageSquare, Newspaper, ShieldAlert, Sun, Trash2 } from 'lucide-react';
+import { Check,AlarmClock, Bell, ChevronRight, Download, File, FileBarChart2, FileText, Folder, MessageSquare, Newspaper, ShieldAlert, Sun, Trash2, ListPlus } from 'lucide-react';
 import ConfirmDialog from './ConfirmDialog';
 import ResourceEmptyState from './ResourceEmptyState';
 import SideDrawer from './SideDrawer';
@@ -125,6 +125,17 @@ export default function WorkbenchMessages({ tasks }: { tasks?:DeskTask[];view: W
     messageEntry.current?.click();
   }, []);
 
+  useEffect(() => {
+    const onOpenMessage = (event: Event) => {
+      const id = (event as CustomEvent<{ id?: string | null }>).detail?.id ?? null;
+      refresh();
+      setTarget(id);
+      setOpen(true);
+    };
+    window.addEventListener('desk-open-message', onOpenMessage);
+    return () => window.removeEventListener('desk-open-message', onOpenMessage);
+  }, [refresh]);
+
   const unreadId = useId();
   return (
     <>
@@ -199,7 +210,17 @@ function MessageDialog({tasks,
   const [deleteTarget, setDeleteTarget] = useState<{ message: Message; scope: 'single' | 'group' } | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState('');
+  const [query, setQuery] = useState('');
+  const [filterKind, setFilterKind] = useState<'all' | 'unread' | 'reminder' | 'files'>('all');
   const detail = useRef<HTMLElement>(null);
+
+  function promoteToTask(message: Message) {
+    const titleText = (message.title || cleanSummaryMarkdown(message.text || '')).trim().slice(0, 120);
+    if (!titleText) return;
+    const desc = cleanSummaryMarkdown(message.text || '').slice(0, 1000);
+    window.dispatchEvent(new CustomEvent('desk-create-task-from-message', { detail: { text: titleText, description: desc !== titleText ? desc : '' } }));
+    showSiteToast({ type: 'success', text: '已转入待办编辑' });
+  }
 
   function dismissContextMenu(restoreFocus = false) {
     const menu = contextMenu.current;
@@ -495,9 +516,26 @@ function MessageDialog({tasks,
       <MessageBody text={message.text || ''} time={Date.parse(message.createdAt)}>
         {renderAttachments(message.attachments)}
         {message.reminderTaskId && <ReminderActions key={message.id} message={message} tasks={tasks} />}
+        {!message.reminderTaskId && (
+          <div className="workbench-message-detail-actions">
+            <button type="button" onClick={() => promoteToTask(message)}>
+              <ListPlus size={15} aria-hidden="true" />转为待办
+            </button>
+          </div>
+        )}
       </MessageBody>
     );
   }
+
+  const normalizedQuery = query.trim().toLowerCase();
+  const visibleMessages = messages.filter(message => {
+    if (filterKind === 'unread' && !message.unread) return false;
+    if (filterKind === 'reminder' && !message.reminderTaskId && !/待办|提醒|日程/.test(`${message.source || ''} ${message.title || ''}`)) return false;
+    if (filterKind === 'files' && !message.attachments.length) return false;
+    if (!normalizedQuery) return true;
+    const hay = `${groupTitle(message)} ${message.title} ${message.source} ${message.text} ${message.attachments.map(a => a.name).join(' ')}`.toLowerCase();
+    return hay.includes(normalizedQuery);
+  });
 
   const headingMessage = selected ?? group;
   const deleteTitle = deleteTarget ? (deleteTarget.scope === 'group' ? groupTitle(deleteTarget.message) : deleteTarget.message.title) : '';
@@ -519,6 +557,23 @@ function MessageDialog({tasks,
       {() => (
         <>
           <div ref={listNode} className="workbench-message-list" data-returning={returning || undefined} onAnimationEnd={() => setReturning(false)} hidden={!!selected || !!group}>
+            <div className="workbench-message-toolbar">
+              <input
+                type="search"
+                className="workbench-message-search"
+                aria-label="筛选消息"
+                placeholder="筛选标题、正文或附件…"
+                value={query}
+                onChange={e => setQuery(e.target.value)}
+              />
+              <div className="workbench-message-filters" role="group" aria-label="消息类型筛选">
+                {([['all', '全部'], ['unread', '未读'], ['reminder', '提醒'], ['files', '附件']] as const).map(([key, label]) => (
+                  <button key={key} type="button" aria-pressed={filterKind === key} onClick={() => setFilterKind(key)}>
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </div>
             {unreadCount > 0 && (
               <div className="workbench-message-list-actions">
                 <div className="workbench-unread-actions">
@@ -529,7 +584,7 @@ function MessageDialog({tasks,
                 </div>
               </div>
             )}
-            {messages.map(message => (
+            {visibleMessages.map(message => (
               <MessageRow
                 key={message.group?.key??message.id}
                 message={message}
@@ -567,7 +622,7 @@ function MessageDialog({tasks,
                 <button className="text-button" type="button" onClick={() => void load(next ?? undefined)}>重试</button>
               </div>
             )}
-            {!pending && !error && !messages.length && <ResourceEmptyState title="暂无消息" />}
+            {!pending && !error && !visibleMessages.length && <ResourceEmptyState title={messages.length ? '没有匹配的消息' : '暂无消息'} />}
             {!pending&&!error&&!savingAll&&next&&<div ref={listBoundary} className="workbench-message-boundary" aria-hidden="true"/>}
           </div>
           {group && (
@@ -612,6 +667,15 @@ function MessageDialog({tasks,
                     void markRead(id);
                   }}>
                     <Check size={16} aria-hidden="true" />标为已读
+                  </button>
+                )}
+                {!contextTarget.message.reminderTaskId && (
+                  <button type="button" onClick={() => {
+                    const msg = contextTarget.message;
+                    dismissContextMenu();
+                    promoteToTask(msg);
+                  }}>
+                    <ListPlus size={16} aria-hidden="true" />转为待办
                   </button>
                 )}
                 <button type="button" className="workbench-menu-danger" onClick={() => {

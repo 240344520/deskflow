@@ -1,7 +1,8 @@
 import {mobilePageQuery} from './bodyScrollLock';
 import {useCardSize} from './WorkbenchStudio';
+import {useReflow} from './workbenchMotion';
 import {useLayoutEffect,useRef,useState,type CSSProperties,type ReactNode} from 'react';
-import {ArrowUpRight,FolderOpen,Trash2,FolderMinus,Pencil} from 'lucide-react';
+import {ArrowUpRight,FolderOpen,Trash2,FolderMinus,Pencil,Layers} from 'lucide-react';
 import WorkbenchEditor,{showWorkbenchMenu,useWorkbenchLongPress} from './WorkbenchEditor';
 import {CardSizes,type WorkbenchTool} from './WorkbenchToolActions';
 import type {Folder,WidgetPosition} from './workbenchPreferences';
@@ -10,16 +11,18 @@ export function folderId(){
   return 'folder-'+Array.from(crypto.getRandomValues(new Uint8Array(8)),n=>n.toString(16).padStart(2,'0')).join('');
 }
 type DragPreview={tool:WorkbenchTool;x:number;y:number;dx:number;dy:number;width:number;height:number;out:boolean;targetFolderName?:string;targetGroupName?:string};
-export function FolderCard({capacity,cellWidth,position,size,resize,folder,folders,groupNames=[],lookup,children,update,releaseTo,renderItem,renderPreview,remove}:{capacity:number;cellWidth:number;position?:WidgetPosition;size:string;resize:(value:string)=>void;renderItem:(tool:WorkbenchTool)=>ReactNode;renderPreview?:(tool:WorkbenchTool)=>ReactNode;folder:Folder;folders:Folder[];groupNames?:string[];lookup:Map<string,WorkbenchTool>;children:ReactNode|((display:string)=>ReactNode);
-  update:(next:Folder[])=>Promise<void>;releaseTo?:(id:string,target:{folderId?:string;group?:string;point?:{x:number;y:number}})=>Promise<void>;remove:(withBookmarks:boolean)=>Promise<void>}){
+export function FolderCard({capacity,cellWidth,position,size,resize,folder,folders,groupNames=[],lookup,children,update,releaseTo,renderItem,renderPreview,remove,onMovePage}:{capacity:number;cellWidth:number;position?:WidgetPosition;size:string;resize:(value:string)=>void;renderItem:(tool:WorkbenchTool)=>ReactNode;renderPreview?:(tool:WorkbenchTool)=>ReactNode;folder:Folder;folders:Folder[];groupNames?:string[];lookup:Map<string,WorkbenchTool>;children:ReactNode|((display:string)=>ReactNode);
+  update:(next:Folder[])=>Promise<void>;releaseTo?:(id:string,target:{folderId?:string;group?:string;point?:{x:number;y:number}})=>Promise<void>;remove:(withBookmarks:boolean)=>Promise<void>;onMovePage?:()=>void}){
   const {placement,display,grip}=useCardSize('文件夹',size,capacity,resize,position);
   const menu=useRef<HTMLDivElement>(null);
+  const gridRef=useRef<HTMLDivElement>(null);
   const dragPreviewEl=useRef<HTMLDivElement>(null);
   const [mode,setMode]=useState<'open'|'rename'|'release'|'delete'>();
 
   const [error,report]=useState('');
   const active=folder;
   const items=active.items.flatMap(id=>lookup.has(id)?[lookup.get(id)!]:[]);
+  useReflow(gridRef,active.items,active.id,true);
   const bookmarkCount=items.filter(item=>item.revision==='bookmark').length;
   const drag=useRef<{id:string;pointer:number;x:number;y:number;dx:number;dy:number;width:number;height:number;point?:{x:number;y:number};preview?:string;live:boolean;node:HTMLElement}|null>(null);
   const [over,mark]=useState('');
@@ -126,15 +129,22 @@ export function FolderCard({capacity,cellWidth,position,size,resize,folder,folde
   const {pointerEvents,claimContext,suppressClick}=useWorkbenchLongPress((x,y)=>{
     if(menu.current)showWorkbenchMenu(menu.current,x,y);
   },isCard);
-  return <div className="workbench-tool-shell desk-folder-shell" style={placement} data-size={display} {...pointerEvents} onClick={e=>{
+  return <div className="workbench-tool-shell desk-folder-shell" style={placement} data-size={display} data-resizing={display!==size?display.replace('x',' × '):undefined} {...pointerEvents} onClick={e=>{
     if(isCard(e.target)&&suppressClick.current){e.preventDefault();return;}
     if((e.target as HTMLElement).closest('.workbench-card')){e.preventDefault();open('open');}
   }} onContextMenu={e=>{if(!(e.target as HTMLElement).closest('.workbench-card'))return;
-    e.preventDefault();if(!claimContext())showWorkbenchMenu(menu.current!,e.clientX,e.clientY);}}>
+    e.preventDefault();if(!claimContext())showWorkbenchMenu(menu.current!,e.clientX,e.clientY);}}
+    onKeyDown={e=>{
+      if(!isCard(e.target)||(e.key!=='ContextMenu'&&!(e.shiftKey&&e.key==='F10')))return;
+      e.preventDefault();
+      const box=(e.target as HTMLElement).getBoundingClientRect();
+      if(menu.current)showWorkbenchMenu(menu.current,box.left,box.bottom);
+    }}>
     {typeof children==='function'?children(display):children}{grip}
     <div ref={menu} popover="manual" className="workbench-tool-menu" role="group" aria-label={folder.name+'的操作'}>
       <CardSizes touchOnly size={size} choose={option=>{open(undefined);resize(option);}}/>
       <button type="button" onClick={()=>open('open')}><FolderOpen size={16}/>打开文件夹</button>
+      {onMovePage&&groupNames.length>1&&<button type="button" className="desk-touch-action" onClick={()=>{menu.current?.hidePopover();onMovePage();}}><Layers size={16}/>移动到分页…</button>}
       <button type="button" onClick={()=>open('rename')}><Pencil size={16}/>重命名</button>
       <button type="button" onClick={()=>open('release')}><FolderMinus size={16}/>释放文件夹</button>
       <button type="button" className="workbench-menu-danger" onClick={()=>open('delete')}><Trash2 size={16}/>删除</button>
@@ -145,9 +155,10 @@ export function FolderCard({capacity,cellWidth,position,size,resize,folder,folde
         '--desk-folder-limit':Math.max(1,Math.min(5,items.length)),
       } as CSSProperties:undefined}
       titleAction={mode==='open'&&<button className="desk-folder-rename" type="button" aria-label="重命名" title="重命名" onClick={()=>open('rename')}><Pencil size={16}/></button>}
-      browse={mode==='open'} title={mode==='open'?active.name:mode==='rename'?'重命名':mode==='release'?'释放文件夹':'删除文件夹'}
+      browse={mode==='open'} danger={mode==='delete'} confirmLabel={mode==='delete'?'确认删除':mode==='release'?'确认释放':undefined}
+      title={mode==='open'?active.name:mode==='rename'?'重命名':mode==='release'?'释放文件夹':'删除文件夹'}
       subject={mode==='delete'?folder.name:undefined}
-      close={()=>open(undefined)} done="文件夹已更新" save={async fields=>{
+      close={()=>open(undefined)} done={mode==='delete'?'文件夹已删除':'文件夹已更新'} save={async fields=>{
         if(mode!=='rename')return remove(mode==='delete'&&fields.has('deleteBookmarks'));
         const name=String(fields.get('folder')).trim();
         if(!name)throw Error('请输入文件夹名称。');
@@ -157,7 +168,7 @@ export function FolderCard({capacity,cellWidth,position,size,resize,folder,folde
       mode==='open'?<div className="desk-folder-open" data-releasing={(over==='out'||over.startsWith('folder:')||over.startsWith('group:'))||undefined} onContextMenu={e=>e.stopPropagation()} onPointerDown={e=>e.stopPropagation()}>
         {error&&<p role="alert">{error}</p>}
         {!items.length&&<p>文件夹为空</p>}
-        <div className="desk-folder-content workbench-grid"
+        <div ref={gridRef} className="desk-folder-content workbench-grid"
           onKeyDown={e=>{
             if(e.key==='Escape'&&drag.current?.live){e.preventDefault();e.stopPropagation();endDrag();return;}
             if(!e.altKey)return;
@@ -203,7 +214,7 @@ export function FolderCard({capacity,cellWidth,position,size,resize,folder,folde
           endDrag();
           if(to)move(d.id,to,{x:e.clientX,y:e.clientY});
         }}>
-          {items.map(t=><div key={t.id} className="workbench-tool-shell" data-child={t.id} data-over={over===t.id||undefined}>
+          {items.map(t=><div key={t.id} data-motion-key={t.id} className="workbench-tool-shell" data-child={t.id} data-over={over===t.id||undefined}>
             {renderItem(t)}
             {over===t.id&&<span className="desk-widget-slot desk-folder-slot" aria-hidden="true"/>}
           </div>)}
@@ -216,9 +227,12 @@ export function FolderCard({capacity,cellWidth,position,size,resize,folder,folde
           {dragView.out&&<span className="desk-folder-release-badge"><ArrowUpRight size={14}/>{dragView.targetFolderName?'移入「'+dragView.targetFolderName+'」':dragView.targetGroupName?'移至「'+dragView.targetGroupName+'」':'松开移出文件夹'}</span>}
         </div>}
       </div>:mode==='release'?<p>「{folder.name}」中的项目将返回桌面。</p>:
-        bookmarkCount>0&&<label className="desk-check desk-delete-bookmarks">
-          <input type="checkbox" name="deleteBookmarks"/>同时删除书签<span className="desk-delete-count">{bookmarkCount} 个</span>
-        </label>}
+        <div className="desk-folder-delete-body">
+          <p>{items.length?`移除文件夹「${folder.name}」，其中的工具与未勾选书签将保留在当前分页。`:`确认删除空文件夹「${folder.name}」？`}</p>
+          {bookmarkCount>0&&<label className="desk-check desk-delete-bookmarks">
+            <input type="checkbox" name="deleteBookmarks"/>同时删除书签<span className="desk-delete-count">{bookmarkCount} 个</span>
+          </label>}
+        </div>}
     </WorkbenchEditor>}
   </div>;
 }

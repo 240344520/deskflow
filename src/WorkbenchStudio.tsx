@@ -3,40 +3,52 @@ import {mobilePageQuery} from './bodyScrollLock';
 import {useCallback,useEffect,useRef,useState,type ReactNode} from 'react';
 import Calendar from './WorkbenchCalendar';
 import DeviceStatus,{type DevicePanel} from './WorkbenchDeviceStatus';
-import {Ellipsis,Trash2,StickyNote,CalendarDays,CloudSun,Server,Monitor,Heart,ListChecks,Bell} from 'lucide-react';
+import {
+  Ellipsis,Trash2,StickyNote,CalendarDays,CloudSun,Server,Monitor,Heart,ListChecks,Bell,
+  Sun,Cloud,CloudRain,CloudSnow,CloudLightning,CloudFog,Wind,Droplets,Thermometer,MapPin,
+  RefreshCw,Plus,Copy,Check,ListPlus,X,Layers,History,Shuffle,
+} from 'lucide-react';
 import {useAccount} from './WorkspaceProvider';
 import WorkbenchEditor,{showWorkbenchMenu,useWorkbenchMenu,useWorkbenchLongPress} from './WorkbenchEditor';
 import {showSiteToast} from './SiteToast';
 import Tasks from './WorkbenchTasks';
-import {laneOf,deskId,saveSettings,settingsPath,type DeskData,type DeskTask,type WidgetPosition,type Widget} from './workbenchPreferences';
+import {laneOf,deskId,saveSettings,settingsPath,spaceNames,type SpaceName,type DeskData,type DeskNote,type DeskTask,type WidgetPosition,type Widget} from './workbenchPreferences';
 import {ToolIcon,type WorkbenchTool as Tool} from './WorkbenchToolActions';
 import type {WorkbenchView} from './workbenchView';
 
-type Check={id:string;reason?:string;state:'reachable'|'unknown'|'error';ms:number;at:number};
-type Health={checks:Check[];home?:{name:string;path:string}[];volume:{total:number;free:number}};
+type CheckRecord={id:string;reason?:string;state:'reachable'|'unknown'|'error';ms:number;at:number};
+type Health={checks:CheckRecord[];home?:{name:string;path:string}[];volume:{total:number;free:number}};
 
 export function useStudio(view:WorkbenchView,manager:boolean){
   const [health,update]=useState<Health>();
+  const [healthError,setHealthError]=useState(false);
+  const [healthLoading,setHealthLoading]=useState(false);
   const [desk,setDesk]=useState<DeskData>(view.catalog?.preferences?.desk??{});
   const live=useRef(desk);
   const player={audio:null as ReactNode,controls:null as ReactNode};
+  const pollHealth=useCallback(async(fresh=false,signal?:AbortSignal)=>{
+    if(!manager)return;
+    setHealthLoading(true);
+    try{
+      const r=await fetch(settingsPath+'/status'+(fresh?'?fresh=1':''),{cache:'no-store',signal});
+      if(!r.ok)throw Error();
+      const value=await r.json();
+      if(!signal?.aborted){update(value);setHealthError(false);}
+    }catch{
+      if(!signal?.aborted)setHealthError(true);
+    }finally{
+      if(!signal?.aborted)setHealthLoading(false);
+    }
+  },[manager]);
   useEffect(()=>{
     if(!manager)return;
     const controller=new AbortController();
-    async function poll(){
-      if(document.hidden)return;
-      try{
-        const r=await fetch(settingsPath+'/status',{cache:'no-store',signal:controller.signal});
-        if(!r.ok)throw Error();
-        const value=await r.json();
-        if(!controller.signal.aborted)update(value);
-      }catch{if(!controller.signal.aborted)update(undefined);}
-    }
-    void poll();
-    const timer=setInterval(poll,30000);
-    document.addEventListener('visibilitychange',poll);
-    return ()=>{clearInterval(timer);controller.abort();document.removeEventListener('visibilitychange',poll);};
-  },[manager]);
+    const run=()=>{if(!document.hidden)void pollHealth(false,controller.signal);};
+    void pollHealth(false,controller.signal);
+    const timer=setInterval(run,30000);
+    document.addEventListener('visibilitychange',run);
+    return ()=>{clearInterval(timer);controller.abort();document.removeEventListener('visibilitychange',run);};
+  },[manager,pollHealth]);
   const [sync,setSync]=useState<'ready'|'saving'|'offline'>('ready');
   const revision=useRef(0);
   const saving=useRef(0);
@@ -119,6 +131,13 @@ export function useStudio(view:WorkbenchView,manager:boolean){
     });
   }
   const used=(id:string)=>change({used:{...live.current.used,[id]:Date.now()}});
+  const syncDesk=useCallback((remote?:DeskData)=>{
+    if(!remote||saving.current)return;
+    const next={...live.current,...remote};
+    if(JSON.stringify(next)!==JSON.stringify(live.current)){
+      live.current=next;setDesk(next);
+    }
+  },[]);
   useEffect(()=>{
     const pushed=(event:MessageEvent)=>{if(event.data?.type==='desk-task-changed')void refreshTasks();};
     const onWake=()=>{void refreshTasks();};
@@ -129,51 +148,199 @@ export function useStudio(view:WorkbenchView,manager:boolean){
   },[refreshTasks]);
   const [selected,inspect]=useState<string>();
   const [agenda,setAgenda]=useState(()=>new URLSearchParams(location.search).has('calendar'));
-  return {agenda,setAgenda,view,manager,desk,change,used,health,player,saveTasks,postponeTasks,refreshTasks,sync,selected,inspect,
+  return {agenda,setAgenda,view,manager,desk,change,syncDesk,used,health,healthError,healthLoading,refreshHealth:()=>void pollHealth(true),player,saveTasks,postponeTasks,refreshTasks,sync,selected,inspect,
     native:!!view.catalog?.openTodoApp,connected:!!view.catalog?.taskService};
 }
 type Studio=ReturnType<typeof useStudio>;
-const checkTitle=(c:Check)=>({reachable:'入口可达',unknown:'暂时无法确认',error:'入口不可达'}[c.state])+(c.reason?' · '+c.reason:'')+
+const checkTitle=(c:CheckRecord)=>({reachable:'入口可达',unknown:'暂时无法确认',error:'入口不可达'}[c.state])+(c.reason?' · '+c.reason:'')+
   ' · '+c.ms+' ms · '+new Date(c.at).toLocaleTimeString();
-export function Status({check,fallback}:{check?:Check;fallback?:string}){
+export function Status({check,fallback}:{check?:CheckRecord;fallback?:string}){
   const title=check?checkTitle(check):fallback;
   return title?<span role="img" aria-label={title} title={title} className="desk-status" data-state={check?.state??'unknown'}/>:null;
 }
-function Messages(){
-  const {summary}=useAccount().workbenchMessages;
-  return <button type="button" className="desk-inbox" onClick={()=>document.querySelector<HTMLButtonElement>('.workbench-message-entry button,button.workbench-message-entry')?.click()}>
-    <b>{summary?.unreadCount??0}</b> 条未读<span>{summary?.latest?.title||'打开消息'}</span></button>;
+
+function relativeTime(iso?:string){
+  if(!iso)return '';
+  const diff=Math.max(0,Date.now()-Date.parse(iso));
+  const m=Math.floor(diff/60000);
+  if(m<1)return '刚刚';
+  if(m<60)return m+' 分钟前';
+  const h=Math.floor(m/60);
+  if(h<24)return h+' 小时前';
+  const d=Math.floor(h/24);
+  if(d<7)return d+' 天前';
+  return new Date(iso).toLocaleDateString('zh-CN',{month:'numeric',day:'numeric'});
 }
-function Weather({studio:{desk:{city},change},active}:{studio:Studio;active:boolean}){
-  const [weather,report]=useState('');
-  const last=useRef({city:'',at:0});
+function openMessageDrawer(id?:string|null){
+  window.dispatchEvent(new CustomEvent('desk-open-message',{detail:{id:id??null}}));
+}
+type MessageRowItem={id:string;title:string;text?:string;createdAt?:string;unread?:boolean;source?:string};
+function Messages({active}:{active:boolean}){
+  const {summary,refresh}=useAccount().workbenchMessages;
+  const [items,setItems]=useState<MessageRowItem[]>([]);
+  const [loading,setLoading]=useState(false);
+  const [error,setError]=useState(false);
+  const fetchList=useCallback(async(signal?:AbortSignal)=>{
+    setLoading(true);
+    try{
+      const r=await fetch('/api/workbench/messages?view=groups',{cache:'no-store',signal});
+      if(!r.ok)throw Error();
+      const data=await r.json();
+      if(!signal?.aborted){setItems((data.messages??[]).slice(0,5));setError(false);}
+    }catch{
+      if(!signal?.aborted)setError(true);
+    }finally{
+      if(!signal?.aborted)setLoading(false);
+    }
+  },[]);
   useEffect(()=>{
-    if(!active||!city)return;
+    if(!active)return;
     const ctrl=new AbortController();
-    const get=(url:string)=>fetch(url,{signal:ctrl.signal,referrerPolicy:'no-referrer',credentials:'omit'}).then(r=>r.json());
-    async function load(){
-      const place=(await get('https://geocoding-api.open-meteo.com/v1/search?count=1&language=zh&name='+encodeURIComponent(city!))).results?.[0];
-      if(!place){report('未找到城市');return;}
-      const current=(await get('https://api.open-meteo.com/v1/forecast?latitude='+place.latitude+'&longitude='+place.longitude+'&current=temperature_2m,relative_humidity_2m')).current;
-      if(ctrl.signal.aborted)return;
-      last.current={city:city!,at:Date.now()};
-      report(place.name+'  '+current.temperature_2m+'°C · 湿度 '+current.relative_humidity_2m+'%');
+    void fetchList(ctrl.signal);
+    return ()=>ctrl.abort();
+  },[active,fetchList,summary?.unreadCount,summary?.latest?.id]);
+  const unread=summary?.unreadCount??0;
+  return <div className="desk-inbox-wrap">
+    <div className="desk-inbox-head">
+      <button type="button" className="desk-inbox" onClick={()=>openMessageDrawer(null)}>
+        <span className="desk-inbox-count"><b>{unread}</b><small>条未读</small></span>
+        <span className="desk-inbox-latest">{summary?.latest?.title||'打开消息列表'}</span>
+      </button>
+      <button type="button" className="desk-widget-mini-btn" aria-label="刷新消息" title="刷新消息" onClick={()=>{refresh();void fetchList();}}>
+        <RefreshCw size={13} className={loading?'desk-spin':undefined}/>
+      </button>
+    </div>
+    {error&&!items.length?<div className="desk-widget-empty-inline"><span>消息暂时不可用</span><button type="button" onClick={()=>void fetchList()}>重试</button></div>:
+    items.length>0?<ul className="desk-inbox-list">
+      {items.map(m=><li key={m.id}><button type="button" data-unread={m.unread||undefined} onClick={()=>openMessageDrawer(m.id)}>
+        <i className="desk-inbox-dot" aria-hidden="true"/>
+        <span className="desk-inbox-row-text">
+          <strong>{m.title}</strong>
+          {m.text&&<small>{m.text.replace(/[#*`[\]()]/g,'').replace(/\s+/g,' ').trim().slice(0,72)}</small>}
+        </span>
+        <time>{relativeTime(m.createdAt)}</time>
+      </button></li>)}
+    </ul>:<p className="desk-widget-muted">暂无新消息，点击打开收件箱</p>}
+  </div>;
+}
+
+type WeatherInfo={
+  name:string;temp:number;apparent:number;humidity:number;wind:number;code:number;
+  daily:{date:string;code:number;max:number;min:number}[];
+};
+function weatherMeta(code:number):{label:string;Icon:typeof Sun;tone:string}{
+  if(code===0)return {label:'晴',Icon:Sun,tone:'clear'};
+  if(code<=2)return {label:'多云',Icon:CloudSun,tone:'partly'};
+  if(code===3)return {label:'阴',Icon:Cloud,tone:'cloud'};
+  if(code===45||code===48)return {label:'雾',Icon:CloudFog,tone:'fog'};
+  if((code>=51&&code<=67)||(code>=80&&code<=82))return {label:'雨',Icon:CloudRain,tone:'rain'};
+  if((code>=71&&code<=77)||(code>=85&&code<=86))return {label:'雪',Icon:CloudSnow,tone:'snow'};
+  if(code>=95)return {label:'雷暴',Icon:CloudLightning,tone:'storm'};
+  return {label:'多云',Icon:CloudSun,tone:'partly'};
+}
+const shortDay=(iso:string,index:number)=>index===0?'今天':'周'+'日一二三四五六'[new Date(iso+'T12:00').getDay()];
+function Weather({studio:{desk:{city},change},active}:{studio:Studio;active:boolean}){
+  const [data,setData]=useState<WeatherInfo>();
+  const [status,setStatus]=useState<'idle'|'loading'|'notfound'|'error'>('idle');
+  const [editing,setEditing]=useState(!city);
+  const last=useRef({city:'',at:0});
+  const load=useCallback(async(target:string,signal?:AbortSignal)=>{
+    const get=(url:string)=>fetch(url,{signal,referrerPolicy:'no-referrer',credentials:'omit'}).then(r=>{if(!r.ok)throw Error();return r.json();});
+    setStatus('loading');
+    try{
+      const place=(await get('https://geocoding-api.open-meteo.com/v1/search?count=1&language=zh&name='+encodeURIComponent(target))).results?.[0];
+      if(!place){if(!signal?.aborted){setData(undefined);setStatus('notfound');}return;}
+      const res=await get('https://api.open-meteo.com/v1/forecast?latitude='+place.latitude+'&longitude='+place.longitude+
+        '&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=4');
+      if(signal?.aborted)return;
+      last.current={city:target,at:Date.now()};
+      const daily=(res.daily?.time??[]).slice(0,4).map((date:string,i:number)=>({
+        date,
+        code:Number(res.daily.weather_code?.[i]??0),
+        max:Math.round(Number(res.daily.temperature_2m_max?.[i]??0)),
+        min:Math.round(Number(res.daily.temperature_2m_min?.[i]??0)),
+      }));
+      setData({
+        name:place.name,
+        temp:Math.round(Number(res.current.temperature_2m)),
+        apparent:Math.round(Number(res.current.apparent_temperature)),
+        humidity:Math.round(Number(res.current.relative_humidity_2m)),
+        wind:Math.round(Number(res.current.wind_speed_10m)),
+        code:Number(res.current.weather_code??0),
+        daily,
+      });
+      setStatus('idle');
+    }catch{
+      if(!signal?.aborted)setStatus('error');
     }
-    const run=()=>{if(!document.hidden)void load().catch(()=>{if(!ctrl.signal.aborted)report('天气暂不可用');});};
-    if(last.current.city!==city){
-      last.current={city,at:0};
-      report('正在查询…');
-    }
+  },[]);
+  useEffect(()=>{
+    if(!city){setData(undefined);setStatus('idle');setEditing(true);return;}
+    if(!active)return;
+    const ctrl=new AbortController();
+    const run=()=>{if(!document.hidden)void load(city,ctrl.signal);};
+    if(last.current.city!==city){last.current={city,at:0};}
     if(Date.now()-last.current.at>=1800000)queueMicrotask(()=>{if(!ctrl.signal.aborted)run();});
     const timer=setInterval(run,1800000);
     return ()=>{ctrl.abort();clearInterval(timer);};
-  },[active,city]);
-  return <>{city&&<b>{weather}</b>}
-    <form onSubmit={e=>{e.preventDefault();change({city:String(new FormData(e.currentTarget).get('city')).trim()});}}>
-      <input name="city" aria-label="天气城市" defaultValue={city} maxLength={32} placeholder="城市名称"/><button>查询</button>
-    </form><small>向 <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo</a> 查询城市天气，清空后停止</small></>;
+  },[active,city,load]);
+  const meta=data?weatherMeta(data.code):undefined;
+  const Icon=meta?.Icon??CloudSun;
+  return <div className="desk-weather-wrap">
+    {data&&!editing?<>
+      <div className="desk-weather-hero">
+        <div className="desk-weather-left">
+          <div className="desk-weather-city-row">
+            <button type="button" className="desk-weather-city" title="更换城市" onClick={()=>setEditing(true)}>
+              <MapPin size={12}/><span>{data.name}</span>
+            </button>
+            <button type="button" className="desk-widget-mini-btn" aria-label="刷新天气" title="刷新天气" onClick={()=>city&&void load(city)}>
+              <RefreshCw size={12} className={status==='loading'?'desk-spin':undefined}/>
+            </button>
+          </div>
+          <div className="desk-weather-temp"><b>{data.temp}°</b><span>{meta!.label}</span></div>
+          {data.daily[0]&&<span className="desk-weather-range">最高 {data.daily[0].max}° · 最低 {data.daily[0].min}°</span>}
+        </div>
+        <span className="desk-weather-icon" data-tone={meta?.tone} aria-hidden="true"><Icon size={28} strokeWidth={1.7}/></span>
+      </div>
+      <div className="desk-weather-metrics">
+        <span><Thermometer size={12}/>体感 <b>{data.apparent}°</b></span>
+        <span><Droplets size={12}/><b>{data.humidity}%</b></span>
+        <span><Wind size={12}/><b>{data.wind} km/h</b></span>
+      </div>
+      {data.daily.length>1&&<div className="desk-weather-forecast" aria-label="未来天气预报">
+        {data.daily.map((d,i)=>{
+          const m=weatherMeta(d.code);
+          const DayIcon=m.Icon;
+          return <div key={d.date} className="desk-weather-day">
+            <span>{shortDay(d.date,i)}</span>
+            <DayIcon size={14} strokeWidth={1.8} aria-hidden="true"/>
+            <b>{d.max}°/{d.min}°</b>
+          </div>;
+        })}
+      </div>}
+    </>:<>
+      {city&&status==='loading'&&<p className="desk-widget-muted">正在获取「{city}」天气…</p>}
+      {status==='notfound'&&<div className="desk-widget-empty-inline"><span>未找到城市「{city}」</span></div>}
+      {status==='error'&&<div className="desk-widget-empty-inline"><span>天气暂不可用</span>{city&&<button type="button" onClick={()=>void load(city)}>重试</button>}</div>}
+      <form className="desk-weather-form" onSubmit={e=>{
+        e.preventDefault();
+        const next=String(new FormData(e.currentTarget).get('city')).trim();
+        change({city:next});
+        if(next)setEditing(false);
+      }}>
+        <div className="desk-weather-form-row">
+          <input name="city" aria-label="天气城市" defaultValue={city} maxLength={32} placeholder="输入城市名称，如深圳"/>
+          <button type="submit">查询</button>
+          {data&&<button type="button" onClick={()=>setEditing(false)}>取消</button>}
+        </div>
+        <small>数据来自 <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo</a>，清空城市即停止查询</small>
+      </form>
+    </>}
+  </div>;
 }
-type Result={id:string;title:string;attachments:{name:string;url:string}[]};
+
+type Result={id:string;title:string;createdAt?:string;attachments:{name:string;url:string}[]};
 function useResults(q:string,files=false){
   const [rows,set]=useState<Result[]>([]);
   useEffect(()=>{
@@ -193,22 +360,99 @@ function useResults(q:string,files=false){
   return rows;
 }
 type AskDesk=(query:string)=>void;
-function Note({studio}:{studio:Studio}){
-  const [text,set]=useState(studio.desk.note??'');
-  const pending=useRef(false);
-  useEffect(()=>{if(!pending.current)set(studio.desk.note??'');},[studio.desk.note]);
-  const save=()=>{if(pending.current){pending.current=false;studio.change({note:text});}};
-  useEffect(()=>{const timer=setTimeout(save,600);return ()=>clearTimeout(timer);},[text]);
-  return <><textarea value={text} aria-label="工作台便签" placeholder="随手记点什么…" maxLength={4000} onBlur={save} onChange={e=>{pending.current=true;set(e.target.value);}}/>
-    <button type="button" disabled={!text.trim()||text.trim().length>160} onClick={async()=>{
-      const id=deskId();
-      if(await studio.saveTasks([{id,text:text.trim(),done:false},...studio.desk.tasks??[]],id))showSiteToast({type:'success',text:'已添加到待办，便签已保留。'});
-    }}>转为待办</button></>;
+
+function initialNotes(desk:DeskData):DeskNote[]{
+  if(desk.notes?.length)return desk.notes;
+  return [{id:'note-main',text:desk.note??'',updatedAt:Date.now()}];
 }
+function noteLabel(text:string,index:number){
+  const line=text.trim().split('\n')[0]?.trim()||'';
+  return line?line.slice(0,10)+(line.length>10?'…':''):'便签 '+(index+1);
+}
+function Note({studio}:{studio:Studio}){
+  const [notes,setNotes]=useState<DeskNote[]>(()=>initialNotes(studio.desk));
+  const [activeId,setActiveId]=useState<string>(()=>initialNotes(studio.desk)[0].id);
+  const [copied,setCopied]=useState(false);
+  const pending=useRef(false);
+  useEffect(()=>{
+    if(pending.current)return;
+    const remote=initialNotes(studio.desk);
+    setNotes(remote);
+    setActiveId(cur=>remote.some(n=>n.id===cur)?cur:remote[0].id);
+  },[studio.desk.notes,studio.desk.note]);
+  const activeNote=notes.find(n=>n.id===activeId)??notes[0];
+  const commitNotes=useCallback((list:DeskNote[])=>{
+    pending.current=false;
+    studio.change({notes:list,note:list[0]?.text??''});
+  },[studio]);
+  useEffect(()=>{
+    if(!pending.current)return;
+    const timer=setTimeout(()=>commitNotes(notes),600);
+    return ()=>clearTimeout(timer);
+  },[notes,commitNotes]);
+  function updateText(val:string){
+    pending.current=true;
+    setNotes(cur=>cur.map(n=>n.id===activeNote.id?{...n,text:val,updatedAt:Date.now()}:n));
+  }
+  function addNote(){
+    if(notes.length>=8){showSiteToast({type:'info',text:'最多保存 8 条便签。'});return;}
+    const nextNote:DeskNote={id:'note-'+deskId().slice(0,12),text:'',updatedAt:Date.now()};
+    const next=[...notes,nextNote];
+    setNotes(next);setActiveId(nextNote.id);
+    commitNotes(next);
+  }
+  function deleteNote(){
+    if(notes.length<=1){updateText('');commitNotes([{...activeNote,text:'',updatedAt:Date.now()}]);return;}
+    const next=notes.filter(n=>n.id!==activeNote.id);
+    setNotes(next);setActiveId(next[0].id);
+    commitNotes(next);
+  }
+  async function toTask(){
+    const trimmed=activeNote.text.trim();
+    if(!trimmed)return;
+    const lines=trimmed.split('\n').map(l=>l.trim()).filter(Boolean);
+    const title=(lines[0]||trimmed).slice(0,120);
+    const description=trimmed.length>title.length?trimmed:undefined;
+    const id=deskId();
+    if(await studio.saveTasks([{id,text:title,description,done:false},...studio.desk.tasks??[]],id))
+      showSiteToast({type:'success',text:'已添加到待办，便签已保留。'});
+  }
+  async function copyNote(){
+    if(!activeNote.text.trim())return;
+    try{
+      await navigator.clipboard.writeText(activeNote.text);
+      setCopied(true);setTimeout(()=>setCopied(false),1500);
+    }catch{showSiteToast({type:'error',text:'复制失败，请手动复制。'});}
+  }
+  return <div className="desk-note-wrap">
+    <div className="desk-note-tabs" role="tablist" aria-label="便签列表">
+      {notes.map((n,i)=><button key={n.id} type="button" role="tab" aria-selected={n.id===activeNote.id}
+        onClick={()=>{if(pending.current)commitNotes(notes);setActiveId(n.id);}}>{noteLabel(n.text,i)}</button>)}
+      {notes.length<8&&<button type="button" className="desk-note-add" aria-label="新建便签" title="新建便签" onClick={addNote}><Plus size={12}/></button>}
+    </div>
+    <textarea value={activeNote.text} aria-label="工作台便签" placeholder="随手记点灵感、清单或临时片段…" maxLength={4000}
+      onBlur={()=>{if(pending.current)commitNotes(notes);}} onChange={e=>updateText(e.target.value)}/>
+    <div className="desk-note-foot">
+      <small>{activeNote.text.length}/4000</small>
+      <div className="desk-note-actions">
+        <button type="button" className="desk-widget-mini-btn" disabled={!activeNote.text.trim()} title="复制内容" aria-label="复制便签" onClick={()=>void copyNote()}>
+          {copied?<Check size={13}/>:<Copy size={13}/>}
+        </button>
+        <button type="button" disabled={!activeNote.text.trim()} onClick={()=>void toTask()}>
+          <ListPlus size={13}/>转为待办
+        </button>
+        <button type="button" className="desk-widget-mini-btn" title={notes.length>1?'删除这条便签':'清空内容'} aria-label={notes.length>1?'删除这条便签':'清空内容'} onClick={deleteNote}>
+          <Trash2 size={13}/>
+        </button>
+      </div>
+    </div>
+  </div>;
+}
+
 export const widgetIcons={天气:CloudSun,日历:CalendarDays,待办:ListChecks,服务:Server,设备状态:Monitor,消息:Bell,收藏:Heart,便签:StickyNote};
 type WidgetCardProps={
- capacity:number; position?:WidgetPosition;
- id:string;kind:Widget;size:string;resize:(size:string)=>void;remove:()=>void;
+ capacity:number; position?:WidgetPosition; mobileFull?:boolean;
+ id:string;kind:Widget;size:string;resize:(size:string)=>void;remove:()=>void;onMovePage?:()=>void;
  dragging:boolean;insert?:'before'|'after';children:ReactNode;
 };
 
@@ -255,7 +499,12 @@ export function useCardSize(label:string,size:string,capacity:number,save:(s:str
       if(!d||d.id!==e.pointerId)return;
       if(!moved.current&&Math.hypot(e.clientX-d.x,e.clientY+scrollY-d.y)<5)return;
       moved.current=true;
-      if(e.clientY>innerHeight-35||e.clientY<50)window.scrollBy({top:e.clientY<50?-14:14,behavior:'instant'});
+      if(e.clientY>innerHeight-35||e.clientY<50){
+        const scroller=d.handle.closest<HTMLElement>('#site-content');
+        const step=e.clientY<50?-14:14;
+        if(scroller&&scroller.scrollHeight>scroller.clientHeight+1)scroller.scrollTop+=step;
+        else window.scrollBy({top:step,behavior:'instant'});
+      }
       d.value=resolve(Math.round((e.clientX-d.x)/d.dx),Math.round((e.clientY+scrollY-d.y)/d.dy));
       preview(d.value);
     }} onPointerCancel={cancel} onLostPointerCapture={cancel} onPointerUp={e=>{
@@ -268,18 +517,17 @@ export function useCardSize(label:string,size:string,capacity:number,save:(s:str
       e.preventDefault();e.stopPropagation();
       const value=resolve(Number(e.key==='ArrowRight')-Number(e.key==='ArrowLeft'),Number(e.key==='ArrowDown')-Number(e.key==='ArrowUp'));
       if(size!==value)save(value);
-    }} onClick={e=>{e.stopPropagation();if(!e.detail||!moved.current)open?.(e.currentTarget);}}>
-    {draft&&<span>{span} 列 × {h} 行</span>}
-  </button>;
+    }} onClick={e=>{e.stopPropagation();if(!e.detail||!moved.current)open?.(e.currentTarget);}}/>;
   return {placement,display,grip};
 }
 
-export function WidgetCard({id,kind,size,capacity,position,resize,remove,dragging,insert,children}:WidgetCardProps){
+export function WidgetCard({id,kind,size,capacity,position,mobileFull,resize,remove,onMovePage,dragging,insert,children}:WidgetCardProps){
   const [columns,rows]=size.split('x').map(Number);
   const {menu,trigger,panel}=useWorkbenchMenu();
   const press=useWorkbenchLongPress((x,y)=>{if(menu.current)showWorkbenchMenu(menu.current,x,y);},
     target=>target instanceof Element&&!!target.closest('[data-widget-grip]'));
   const {placement,display,grip}=useCardSize(kind,size,capacity,resize,position,open);
+  const widthChoices=capacity>=4?[1,2,3,4]:capacity===3?[1,2,3]:[1,2];
   const choose=(x:number,y:number)=>{
     menu.current?.hidePopover();
     const value=x+'x'+y;
@@ -307,41 +555,89 @@ export function WidgetCard({id,kind,size,capacity,position,resize,remove,draggin
       {grip}
     </div>
     <div {...panel} popover="manual" className="workbench-tool-menu desk-widget-settings" role="group" aria-label={kind+'组件尺寸'}>
-      <div className="desk-sizes"><b>宽度</b>{[1,2].map(n=>
-        <button type="button" key={n} aria-pressed={columns===n} onClick={()=>choose(n,rows)}>{n} 列</button>)}</div>
+      <div className="desk-sizes"><b>宽度</b>{widthChoices.map(n=>
+        <button type="button" key={n} disabled={mobileFull} aria-pressed={columns===n} onClick={()=>choose(n,rows)}>{n} 列</button>)}</div>
       <div className="desk-sizes"><b>高度</b>{[1,2,3,4].map(n=>
         <button type="button" key={n} aria-pressed={rows===n}
           onClick={()=>choose(columns,n)}>{n} 行</button>)}</div>
       <hr/>
       <button type="button" className="workbench-menu-danger" onClick={remove}><Trash2 size={16}/>移除组件</button>
+      {onMovePage&&<button type="button" className="desk-touch-action" onClick={()=>{menu.current?.hidePopover();onMovePage();}}><Layers size={16}/>移动到分页…</button>}
     </div>
   </div>;
 }
 
-export function WidgetBody({kind,studio,tools,pins,id,drafts,active}:{ask?:AskDesk;id:string;drafts:Map<string,string>;active:boolean;kind:Widget;studio:Studio;tools:Tool[];pins:string[]}){
+export function WidgetBody({kind,studio,tools,pins,unpin,id,drafts,active}:{ask?:AskDesk;id:string;drafts:Map<string,string>;active:boolean;kind:Widget;studio:Studio;tools:Tool[];pins:string[];unpin?:(id:string)=>void}){
   const list=tools.filter(t=>pins.includes(t.id));
   const {checks=[],volume}=studio.health??{};
   const [details,setDetails]=useState<DevicePanel>(null);
   const Icon=widgetIcons[kind];
   const body:Record<Widget,()=>ReactNode>={
-    消息:()=><Messages/>,日历:()=><Calendar studio={studio} active={active}/>,
+    消息:()=><Messages active={active}/>,
+    日历:()=><Calendar studio={studio} active={active}/>,
     便签:()=><Note studio={studio}/>,
     待办:()=><Tasks view={studio.view} calendar={()=>studio.setAgenda(true)} id={id} drafts={drafts} visible={active} native={studio.native} tasks={studio.desk.tasks??[]} save={studio.saveTasks} postpone={studio.postponeTasks} refresh={studio.refreshTasks} sync={studio.sync} connected={studio.connected}/>,
     天气:()=><Weather studio={studio} active={active}/>,
     设备状态:()=>studio.manager?<DeviceStatus details={details} setDetails={setDetails} active={active} tools={tools}/>:<span>仅管理员可查看设备状态</span>,
-    服务:()=>volume?<><span>数据卷可用 · {Math.round(volume.free/1073741824)} GB</span>
-      <label><input type="checkbox" checked={!!studio.desk.alerts} onChange={e=>studio.change({alerts:e.target.checked})}/>服务异常提醒</label>
-      <progress value={volume.total-volume.free} max={volume.total}/>
-      {checks.map(c=><span key={c.id} title={checkTitle(c)}><Status check={c}/>{tools.find(t=>t.id===c.id)?.title??c.id} · {c.state==='reachable'?c.ms+' ms':c.reason||'入口不可达'}</span>)}</>:<span>暂未取得服务数据</span>,
-    收藏:()=>list.length?list.map(t=><a key={t.id} href={t.url} onClick={()=>studio.used(t.id)} target="_blank" rel="noreferrer">{t.title} ↗</a>):<span>右键工具卡片加入收藏</span>,
+    服务:()=>{
+      if(!volume){
+        return <div className="desk-widget-empty-inline">
+          <span>{studio.healthError?'服务状态刷新失败':'正在取得服务状态…'}</span>
+          <button type="button" onClick={studio.refreshHealth}>{studio.healthLoading?'刷新中…':'重试'}</button>
+        </div>;
+      }
+      const totalGb=Math.round(volume.total/1073741824);
+      const freeGb=Math.round(volume.free/1073741824);
+      const usedGb=Math.max(0,totalGb-freeGb);
+      const pct=volume.total?Math.min(100,Math.round((volume.total-volume.free)/volume.total*100)):0;
+      return <div className="desk-service-wrap">
+        <div className="desk-service-storage">
+          <div className="desk-service-storage-head">
+            <span>数据卷可用 · {freeGb} GB</span>
+            <small>{usedGb}/{totalGb} GB ({pct}%)</small>
+          </div>
+          <progress value={volume.total-volume.free} max={volume.total}/>
+        </div>
+        <div className="desk-service-controls">
+          <label><input type="checkbox" checked={!!studio.desk.alerts} onChange={e=>studio.change({alerts:e.target.checked})}/>服务异常提醒</label>
+          <button type="button" className="desk-widget-mini-btn" aria-label="刷新服务状态" title={studio.healthError?'上次刷新失败，点击重试':'刷新服务状态'} onClick={studio.refreshHealth}>
+            <RefreshCw size={12} className={studio.healthLoading?'desk-spin':undefined}/>
+          </button>
+        </div>
+        {studio.healthError&&<small className="desk-service-stale">上次刷新失败，显示缓存结果</small>}
+        <div className="desk-service-list">
+          {checks.map(c=>{
+            const tool=tools.find(t=>t.id===c.id);
+            const label=tool?.title??c.id;
+            const detail=c.state==='reachable'?c.ms+' ms':c.reason||'入口不可达';
+            return tool?.url?<a key={c.id} className="desk-service-row" href={tool.url} target="_blank" rel="noreferrer" title={checkTitle(c)} onClick={()=>studio.used(tool.id)}>
+              <Status check={c}/><span className="desk-service-name">{label}</span><small data-state={c.state}>{detail}</small>
+            </a>:<span key={c.id} className="desk-service-row" title={checkTitle(c)}>
+              <Status check={c}/><span className="desk-service-name">{label}</span><small data-state={c.state}>{detail}</small>
+            </span>;
+          })}
+        </div>
+      </div>;
+    },
+    收藏:()=>list.length?<div className="desk-fav-grid">
+      {list.map(t=>{
+        const check=studio.manager?studio.health?.checks.find(c=>c.id===t.id):undefined;
+        return <div key={t.id} className="desk-fav-item">
+          <a href={t.url} onClick={()=>studio.used(t.id)} target="_blank" rel="noreferrer" title={t.title}>
+            <span className="desk-fav-icon"><ToolIcon src={t.icon} title={t.title} bookmarkUrl={t.revision==='bookmark'?t.url:undefined}/></span>
+            <span className="desk-fav-title">{t.title}</span>
+            {check&&<Status check={check}/>}
+          </a>
+          {unpin&&<button type="button" className="desk-fav-remove" aria-label={'取消收藏 '+t.title} title="取消收藏" onClick={()=>unpin(t.id)}><X size={11}/></button>}
+        </div>;
+      })}
+    </div>:<p className="desk-widget-muted">右键工具卡片选择「加入收藏」</p>,
   };
-  return <><strong data-widget-grip title="拖动标题移动组件"><Icon size={kind==='待办'?18:15}/>{kind}
+  return <><strong data-widget-grip title="拖动标题移动组件"><Icon size={16}/>{kind}
       {kind==='设备状态'&&studio.manager&&<button type="button" className="desk-device-details" aria-haspopup="dialog" onPointerDown={e=>e.stopPropagation()} onClick={()=>setDetails('logs')}>详情</button>}
     </strong>
     <div className="desk-widget-body" onPointerDown={e=>{
       const target=e.target as Element;
-      // Let touch gestures bubble to page-level horizontal swipe (useDeskPages);
-      // desktop drag/long-press already ignore touch and widget bodies.
       if(e.pointerType==='touch'){
         if(target.closest('dialog,[popover],input,textarea,select,[contenteditable=true],[role=slider]'))e.stopPropagation();
         return;
@@ -398,9 +694,10 @@ export function Highlight({text,term}:{text:string;term:string}){
   return at<0?<span>{text}</span>:<span>{text.slice(0,at)}<mark>{text.slice(at,at+term.length)}</mark>{text.slice(at+term.length)}</span>;
 }
 
-export function DeskLauncher({create,initial,studio,tools,aliases,current,names,close,choose,organize,openTool}:{
+export function DeskLauncher({create,initial,studio,tools,aliases,current,names,close,choose,organize,openTool,activeSpace,switchSpace,randomWallpaper}:{
   create:(text:string)=>void;initial:string;studio:Studio;tools:Tool[];aliases:Record<string,string>;current:string;names:string[];close:()=>void;
   choose:(name:string)=>void;organize:(ids:string[],name:string)=>void;openTool:(t:Tool)=>void;
+  activeSpace?:SpaceName;switchSpace?:(space:SpaceName)=>void;randomWallpaper?:()=>void;
 }){
   const [q,type]=useState(initial),[cursor,move]=useState(0),[confirm,request]=useState(false);
   const input=useRef<HTMLInputElement>(null);
@@ -413,24 +710,39 @@ export function DeskLauncher({create,initial,studio,tools,aliases,current,names,
   const results=useResults(tasks||check||group||unused?'':localQuery,files);
   const inbox=scope?.[1]==='消息'&&!localQuery;
   const needle=normalize(localQuery);
-  const rows:{section:string;label:string;note:string;tool?:Tool;run:()=>void}[]=[];
+  const rows:{section:string;label:string;note:string;tool?:Tool;icon?:ReactNode;run:()=>void}[]=[];
   function filterBy(name:string){
     type((name?name+' ':'')+localQuery);
     move(0);request(false);input.current?.focus();
   }
-  if(inbox)rows.push({section:'消息',label:'查看工作台消息',note:'消息',run:()=>{close();document.querySelector<HTMLButtonElement>('button.workbench-message-entry')?.click();}});
+  if(inbox)rows.push({section:'消息',label:'查看工作台消息',note:'消息',run:()=>{close();openMessageDrawer(null);}});
   if((scope||key)&&!group&&!check&&!unused){
     for(const t of studio.desk.tasks??[])if((!scope||tasks)&&normalize(t.text).includes(needle))
       rows.push({section:'待办',label:t.text,note:!t.done&&t.remindAt?new Date(t.remindAt).toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):laneOf(t),run:()=>{close();studio.inspect(t.id);}});
+    if(!scope){
+      const allNotes=initialNotes(studio.desk).filter(n=>n.text.trim());
+      for(const n of allNotes)if(normalize(n.text).includes(needle))
+        rows.push({section:'便签',label:n.text.trim().split('\n')[0].slice(0,48),note:'便签',icon:<StickyNote size={15}/>,run:()=>{void navigator.clipboard?.writeText(n.text).then(()=>showSiteToast({type:'success',text:'已复制便签内容'}));close();}});
+    }
     for(const r of results){
       for(const a of r.attachments)if(scope?.[1]!=='消息'&&normalize(a.name).includes(needle))rows.push({section:'文件',label:a.name,note:a.name.match(/\.([a-z0-9]{1,6})$/i)?.[1].toUpperCase()||'文件',run:()=>{window.open(a.url,'_blank','noopener,noreferrer');close();}});
-      if(!files)rows.push({section:'消息',label:r.title,note:'消息',run:()=>{location.assign('/?messages=1&message='+encodeURIComponent(r.id));}});
+      if(!files)rows.push({section:'消息',label:r.title,note:'消息',run:()=>{close();openMessageDrawer(r.id);}});
     }
   }
   if(group&&candidates.length)rows.push({section:'整理',label:confirm?'确认整理到「影音」':'预览整理到「影音」',note:'共 '+candidates.length+' 项 · '+current,
     run:()=>{if(!confirm){request(true);return;}organize(candidates.map(t=>t.id),'影音');close();}});
   if(!group&&!check&&!unused){
     for(const name of names)if(key&&normalize(name).includes(key))rows.push({section:'分页',label:name,note:'分类',run:()=>{choose(name);close();}});
+    if(switchSpace&&key){
+      for(const sp of spaceNames)if(normalize('工作空间空间模式'+sp).includes(key))
+        rows.push({section:'工作空间',label:'切换到「'+sp+'」空间',note:sp===activeSpace?'当前空间':'空间切换',icon:<Layers size={15}/>,run:()=>{close();if(sp!==activeSpace)switchSpace(sp);}});
+    }
+    if(key&&/历史|完成记录|归档/.test(q))
+      rows.push({section:'快捷操作',label:'打开待办完成记录',note:'历史与导出',icon:<History size={15}/>,run:()=>{close();window.dispatchEvent(new Event('desk-open-task-history'));}});
+    if(key&&randomWallpaper&&/随机壁纸|换壁纸|切换壁纸/.test(q))
+      rows.push({section:'快捷操作',label:'随机切换一张壁纸',note:'外观',icon:<Shuffle size={15}/>,run:()=>{close();randomWallpaper();}});
+    if(key&&/日历|日程/.test(q))
+      rows.push({section:'快捷操作',label:'打开工作台日历',note:'日程与待办',icon:<CalendarDays size={15}/>,run:()=>{close();studio.setAgenda(true);}});
   }
   if(!scope)for(const t of candidates){
     const record=studio.health?.checks.find(c=>c.id===t.id);
@@ -450,31 +762,30 @@ export function DeskLauncher({create,initial,studio,tools,aliases,current,names,
       if(e.key==='Enter'){e.preventDefault();rows[selected]?.run();}
       if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();move((selected+(e.key==='ArrowDown'?1:-1)+count)%Math.max(count,1));}
     }}>
-      <input ref={input} placeholder="搜索书签、待办、分类或消息" aria-label="工作台搜索" autoComplete="off"
+      <input ref={input} placeholder="搜索书签、待办、便签、工作空间或消息" aria-label="工作台搜索" autoComplete="off"
         role="combobox" aria-expanded="true" aria-controls="desk-options" aria-activedescendant={rows.length?'desk-option-'+selected:undefined}
         value={q} onChange={e=>{type(e.target.value);move(0);request(false);}}/>
       <div className="desk-scope" aria-label="搜索范围">
         {['','待办','文件','消息'].map(name=><button type="button" key={name} aria-pressed={(scope?.[1]||'')===name} onClick={()=>filterBy(name)}>{name||'全部'}</button>)}
       </div>
-      {!q&&<div className="desk-folder-controls">{['GitHub','服务状态','最近没使用工具','待办'].map(hint=>
+      {!q&&<div className="desk-folder-controls">{['GitHub','服务状态','最近没使用工具','待办','完成记录','工作空间'].map(hint=>
         <button key={hint} type="button" onClick={()=>{type(hint);move(0);input.current?.focus();}}>{hint}</button>)}</div>}
       {confirm&&<small>移入本页新文件夹，仅影响你的布局，可撤销。</small>}
-      <div id="desk-options" role="listbox">{rows.map(({label,note,tool,run,section},i)=>
+      <div id="desk-options" role="listbox">{rows.map(({label,note,tool,icon,run,section},i)=>
         <div key={section+i} role="presentation">
           {(i===0||section!==rows[i-1].section)&&<strong className="desk-result-heading">{section}</strong>}
         <button id={'desk-option-'+i} key={i} type="button" role="option" aria-selected={selected===i}
           onClick={run} disabled={group&&!!tool}>
-          {tool&&<span className="workbench-drag-icon"><ToolIcon src={tool.icon} title={tool.title} bookmarkUrl={tool.revision==='bookmark'?tool.url:undefined}/></span>}
+          {tool?<span className="workbench-drag-icon"><ToolIcon src={tool.icon} title={tool.title} bookmarkUrl={tool.revision==='bookmark'?tool.url:undefined}/></span>:icon&&<span className="desk-launch-ico">{icon}</span>}
           <Highlight text={label} term={localQuery}/>{note&&note!==section&&<small>{note}</small>}
         </button></div>)}
         {!rows.length&&<p role="status">{!localQuery&&tasks?'还没有待办':'没有匹配的结果'}<br/><small>换个关键词，或切换搜索范围</small></p>}
       </div>
       {localQuery&&!group&&!unused&&!check&&<div className="desk-scope desk-launch-actions">
         {(!scope||tasks)&&localQuery.length<=160&&<button type="button" onClick={()=>create(localQuery)}>＋ 新建待办</button>}
-
         {scope&&<button type="button" onClick={()=>filterBy('')}>搜索全部</button>}
       </div>}
-      <small className="desk-launch-keys"><kbd>↑</kbd><kbd>↓</kbd>选择<kbd>Enter</kbd>{group?confirm?'确认整理':'预览':rows[selected]?.section==='分页'?'切换':rows[selected]?.section==='待办'?'编辑':'打开'}<kbd>Esc</kbd>关闭</small>
+      <small className="desk-launch-keys"><kbd>↑</kbd><kbd>↓</kbd>选择<kbd>Enter</kbd>{group?confirm?'确认整理':'预览':rows[selected]?.section==='分页'||rows[selected]?.section==='工作空间'?'切换':rows[selected]?.section==='待办'?'编辑':'打开'}<kbd>Esc</kbd>关闭</small>
     </div>
   </WorkbenchEditor>;
 }

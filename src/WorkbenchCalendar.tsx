@@ -59,8 +59,12 @@ export default function Calendar({studio,active}:{studio:ReturnType<typeof useSt
     return ()=>{sequence.current++;clearInterval(timer);document.removeEventListener('visibilitychange',onVisible);};
   },[active,refresh]);
   const days=useMonthDays(year,m);
+  const todayKey=dayKey(today);
   const tasks=studio.desk.tasks??[];
   const events=(feed?.events??[]).filter(e=>!isForeignHolidayFeed(e.source));
+  const todayEvents=events.filter(e=>intersects(todayKey,e)).length;
+  const todayTasks=tasks.filter(t=>!t.done&&dayOf(t)===todayKey).length;
+  const todayLunar=days.find(d=>d.date===todayKey)?.full;
   function offsetDay(n:number){
     const d=new Date(date+'T12:00');
     d.setDate(d.getDate()+n);
@@ -110,9 +114,18 @@ export default function Calendar({studio,active}:{studio:ReturnType<typeof useSt
     const start=wall(draft.start).slice(0,10);
     if(!date||!intersects(date,draft)){go(new Date(start+'T12:00'));pick(start);}
   }
-  return <><div className="desk-month-nav"><button type="button" aria-label="上月" onClick={()=>go(new Date(year,m-1,1))}><ChevronLeft size={15}/></button>
+  return <><button type="button" className="desk-cal-compact" onClick={()=>selectDay(today)} aria-label={'打开今日日程 '+todayKey}>
+    <span className="desk-cal-compact-day"><small>{today.getMonth()+1}月 周{'日一二三四五六'[today.getDay()]}</small><b>{today.getDate()}</b></span>
+    <span className="desk-cal-compact-info">
+      <strong>{todayLunar||'今日日程'}</strong>
+      <small>{todayEvents+todayTasks>0?[todayEvents?todayEvents+' 项日程':'',todayTasks?todayTasks+' 项待办':''].filter(Boolean).join(' · '):'今日暂无安排'}</small>
+    </span>
+  </button>
+  <div className="desk-month-nav"><button type="button" aria-label="上月" onClick={()=>go(new Date(year,m-1,1))}><ChevronLeft size={15}/></button>
     <button type="button" onClick={()=>go(new Date())}>{year} 年 {m+1} 月</button>
-    <button type="button" aria-label="下月" onClick={()=>go(new Date(year,m+1,1))}><ChevronRight size={15}/></button></div>
+    <button type="button" aria-label="下月" onClick={()=>go(new Date(year,m+1,1))}><ChevronRight size={15}/></button>
+    {manager&&error&&<button type="button" className="desk-cal-sync-flag" title="日程同步失败，点击重试" aria-label="日程同步失败，点击重试" onClick={()=>void refresh()}><i className="desk-status" data-state="error" aria-hidden="true"/></button>}
+  </div>
     <MonthGrid days={days} cell={date=>{
       const count=tasks.filter(t=>!t.done&&dayOf(t)===date).length,entries=events.filter(e=>intersects(date,e)).length;
       return {count,entries,

@@ -138,6 +138,7 @@ const fields = {
     used: map(range(0, Number.MAX_SAFE_INTEGER)),
     city: v => v === '' || title(v),
     note: v => typeof v === 'string' && v.length <= 4000,
+    notes: list(named({ id, text: v => typeof v === 'string' && v.length <= 4000, updatedAt: range(0, 9999999999999) }, ['id', 'text']), 12),
     digest: boolean,
     alerts: boolean,
     tasks: validTasks,
@@ -487,6 +488,13 @@ export async function handlePreferences(req, res, { directory, identity, path, u
   if (!object(input)) return fail();
   const { upload, silent, ...patch } = input;
   if (!valid(patch) || !Object.keys(patch).length) return fail();
+  if (!identity.canManage) {
+    const adminKinds = new Set(['服务', '设备状态']);
+    const hasRestricted = list => Array.isArray(list) && list.some(w => adminKinds.has(w.kind));
+    if (hasRestricted(patch.layout?.widgets) || Object.values(patch.spaces?.saved ?? {}).some(s => hasRestricted(s.layout?.widgets))) {
+      return fail(403, '当前账号无权配置管理类小组件。');
+    }
+  }
   return commit(dir, async () => {
     const data = await read(), old = data.wallpaper;
     if (silent !== true && patch.layout && data.layout && JSON.stringify(data.layout) !== JSON.stringify({ ...data.layout, ...patch.layout })) {

@@ -1,6 +1,6 @@
 import {useLayoutEffect,useRef,type RefObject} from 'react';
 
-const settle='cubic-bezier(.2,.85,.22,1)';
+const settle='cubic-bezier(.22,1,.36,1)';
 export function motionAllowed(){return !matchMedia('(prefers-reduced-motion: reduce)').matches;}
 
 // Measure in layout coordinates. Scrolling or paging must never become a reorder.
@@ -35,6 +35,8 @@ export function useReflow(root:RefObject<HTMLElement|null>,revision:unknown,scop
       }
     }
     const moving=[...items].some(([id,b])=>b.done&&!before.get(id)?.done);
+    const settlingId=!task?view.dataset.settlingId:undefined;
+    if(settlingId)delete view.dataset.settlingId;
     let delay=0;
     for(const [id,b] of items){
       const a=before.get(id);
@@ -43,12 +45,12 @@ export function useReflow(root:RefObject<HTMLElement|null>,revision:unknown,scop
         b.node.animate([{opacity:0,scale:'.92',translate:'0 7px'},{opacity:1,scale:'1.015',translate:'0 0',offset:.72},{scale:'1'}],{duration:260,delay:task?0:Math.min(120,delay++*24),fill:'backwards',easing:settle});
         continue;
       }
-      if(!b.w||!b.h||a.node!==b.node)continue;
+      if(id===settlingId||!b.w||!b.h||a.node!==b.node)continue;
       const x=a.x-b.x,y=a.y-b.y;
       if(!x&&!y&&a.w===b.w&&a.h===b.h)continue;
       b.node.getAnimations().find(animation=>animation.id==='desk-move')?.cancel();
       b.node.animate([{translate:x+'px '+y+'px',scale:a.w/b.w+' '+a.h/b.h,transformOrigin:'0 0'},
-        {translate:'0 0',scale:'1',transformOrigin:'0 0'}],{id:'desk-move',duration:task?230:280,delay:moving?135:0,fill:'backwards',easing:settle});
+        {translate:'0 0',scale:'1',transformOrigin:'0 0'}],{id:'desk-move',duration:task?200:260,delay:moving?135:0,fill:'backwards',easing:settle});
     }
   },[root,revision,scope,task]);
 }

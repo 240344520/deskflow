@@ -17,10 +17,10 @@ export default function WorkbenchEditor({originId,title, titleAction, container,
   container?: Element | null;
   subject?: string;
   settings?: boolean;
-  danger?: boolean;
-  confirmLabel?: string;
   style?: CSSProperties;
   browse?: boolean;
+  danger?: boolean;
+  confirmLabel?: string;
   pending?: boolean;
   children: ReactNode;
   close: () => void;
@@ -73,9 +73,18 @@ export default function WorkbenchEditor({originId,title, titleAction, container,
       setBusy(false);
     }
   }
-  return createPortal(<dialog ref={dialog} tabIndex={-1} style={style} data-browse={browse} className={"page-media-editor workbench-tool-editor"+(settings?" desk-dialog":"")} aria-labelledby={id}
-    onKeyDown={event => {trapDialogTab(event);event.stopPropagation();}} onCancel={event => {event.preventDefault();event.stopPropagation();dismiss();}} {...backdrop}>
-    {browse&&<div className="desk-sheet-handle" aria-hidden="true" onPointerDown={e=>{
+  return createPortal(<dialog ref={dialog} tabIndex={-1} style={style} data-browse={!settings&&browse||undefined} className={"page-media-editor workbench-tool-editor"+(settings?" desk-dialog":"")} aria-labelledby={id}
+    onKeyDown={event => {
+      trapDialogTab(event);
+      if(!browse&&!busy&&!pending&&(event.metaKey||event.ctrlKey)&&event.key==='Enter'&&!event.nativeEvent.isComposing){
+        event.preventDefault();
+        event.stopPropagation();
+        dialog.current?.querySelector('form')?.requestSubmit();
+        return;
+      }
+      event.stopPropagation();
+    }} onCancel={event => {event.preventDefault();event.stopPropagation();dismiss();}} {...backdrop}>
+    {browse&&!settings&&<div className="desk-sheet-handle" aria-hidden="true" onPointerDown={e=>{
       if(!e.isPrimary||busy||pending||dialog.current?.querySelector('input:focus,textarea:focus,[contenteditable=true]:focus'))return;
       pull.current=e.clientY;e.currentTarget.setPointerCapture(e.pointerId);
     }} onPointerMove={e=>{
@@ -106,7 +115,7 @@ export default function WorkbenchEditor({originId,title, titleAction, container,
       </div>
       {!browse&&<footer className="page-media-editor-footer">
         <button className="btn btn-white" type="button" onClick={()=>dismiss()} disabled={busy}>取消</button>
-        <button className={"btn "+(danger?'btn-danger':'btn-primary')} type="submit" disabled={busy || pending}>{busy ? '正在处理' : (confirmLabel||'保存')}</button>
+        <button className={"btn "+(danger?'btn-danger':'btn-primary')} type="submit" disabled={busy || pending}>{busy ? (danger?'正在删除':'正在保存') : (confirmLabel||'保存')}</button>
       </footer>}
     </form>
   </dialog>, container??document.body);

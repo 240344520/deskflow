@@ -5,8 +5,8 @@ import {useTaskFiles} from './TaskFiles';
 import {useReflow,useTaskLayout} from './workbenchMotion';
 import {ChoiceField,TaskTimeField,type TaskTimeValue} from './WorkbenchFields';
 import {useEffect,useLayoutEffect,useRef,useState} from 'react';
-import {TaskMenu,VoiceCapture,dayOf,dayKey} from './WorkbenchTaskExtras';
-import {Check,CheckCircle2,Clock3,ArrowUpRight,CalendarDays,Send,Repeat2,AlarmClock,ArrowRightLeft,Bell,ListChecks,Columns3,GripVertical,Plus,RefreshCw,Undo2} from 'lucide-react';
+import {TaskHistory,TaskMenu,VoiceCapture,dayOf,dayKey} from './WorkbenchTaskExtras';
+import {Check,CheckCircle2,Clock3,ArrowUpRight,CalendarDays,Send,Repeat2,AlarmClock,ArrowRightLeft,Bell,ListChecks,Columns3,GripVertical,Plus,RefreshCw,Undo2,History} from 'lucide-react';
 import {useProgressBar} from 'react-aria';
 import {quickReminder} from './workbenchTaskTime';
 import WorkbenchEditor,{showWorkbenchMenu,useWorkbenchLongPress} from './WorkbenchEditor';
@@ -442,6 +442,12 @@ type Props={
 };
 export default function Tasks({view,id:widgetId,drafts,visible,tasks,save,postpone,refresh,sync,connected,native,calendar}:Props){
   const [board,open]=useState(false);
+  const [historyOpen,setHistoryOpen]=useState(false);
+  useEffect(()=>{
+    const onOpenHistory=()=>setHistoryOpen(true);
+    window.addEventListener('desk-open-task-history',onOpenHistory);
+    return ()=>window.removeEventListener('desk-open-task-history',onOpenHistory);
+  },[]);
   const listRef=useRef<HTMLElement>(null);
   const [draft,edit]=useState<Draft>();
   // Keep unfinished input per widget in this workspace only. Never send drafts with layout changes.
@@ -777,7 +783,7 @@ export default function Tasks({view,id:widgetId,drafts,visible,tasks,save,postpo
       </div>)}
     </section>
     {board&&<WorkbenchEditor browse title="任务看板"
-      titleAction={<span className="desk-task-summary">{progress}{tasks.length&&!pending.length?'全部完成':'已完成'}</span>}
+      titleAction={<span className="desk-task-summary">{progress}{tasks.length&&!pending.length?'全部完成':'已完成'}<button type="button" className="desk-history-trigger" onClick={()=>setHistoryOpen(true)}><History size={14}/>完成记录</button></span>}
       done="" close={()=>{cancel();markLane(0);open(false);}} save={async()=>{}}>
       <section className="desk-board" onContextMenu={e=>e.stopPropagation()}>
         <div className="desk-board-tools">{capture()}{retry||undo}</div>
@@ -838,6 +844,7 @@ export default function Tasks({view,id:widgetId,drafts,visible,tasks,save,postpo
         </div>
       </section>
     </WorkbenchEditor>}
+    {historyOpen&&<TaskHistory native={native} close={()=>setHistoryOpen(false)}/>}
     {draft&&<TaskEditor view={view} tasks={tasks} finishSplit={()=>{
       const source=draft.task;
       if(!source){if(!board)drafts.delete(formKey);return;}

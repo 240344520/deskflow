@@ -207,8 +207,26 @@
 }
 
 @media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
- .workbench-message-row,.workbench-message-file{transition:transform .12s ease-out}
+ .workbench-message-row,.workbench-message-file{transition:background .16s ease,transform .12s ease-out}
  .workbench-message-row:hover .workbench-message-source-icon,
  .workbench-message-file:hover>svg{translate:0 -2px;scale:1.07;transition:translate 90ms ease-out,scale 90ms ease-out}
  .workbench-message-row:hover .workbench-message-row-end>svg{translate:3px 0;transition:translate 90ms ease-out}
 }
+
+.workbench-message-toolbar{display:grid;gap:8px;padding:0 10px 10px}
+.workbench-message-search{width:100%;height:34px;padding:0 12px;border:1px solid var(--dsw-alias-border-l2,rgba(15,23,42,.12));border-radius:10px;background:var(--dsw-alias-bg-input,rgba(15,23,42,.04));color:inherit;font:inherit;font-size:13px}
+.workbench-message-search:focus-visible{outline:2px solid var(--color-accent,#0865ed);outline-offset:-1px}
+.workbench-message-filters{display:flex;gap:6px;flex-wrap:wrap}
+.workbench-message-filters button{height:27px;padding:0 11px;border:1px solid transparent;border-radius:999px;background:rgba(15,23,42,.05);color:inherit;font-size:12px;font-weight:500;cursor:pointer;transition:background .14s ease,color .14s ease}
+.workbench-message-filters button:hover{background:rgba(15,23,42,.1)}
+.workbench-message-filters button[aria-pressed=true]{background:var(--color-accent,#0865ed);color:#fff}
+:root[data-appearance=dark] .workbench-message-search{border-color:rgba(255,255,255,.12);background:rgba(255,255,255,.06)}
+:root[data-appearance=dark] .workbench-message-filters button{background:rgba(255,255,255,.08)}
+:root[data-appearance=dark] .workbench-message-filters button:hover{background:rgba(255,255,255,.14)}
+:root[data-appearance=dark] .workbench-message-filters button[aria-pressed=true]{background:#3b82f6;color:#fff}
+.workbench-message-detail-actions{display:flex;gap:8px;margin-top:12px;padding-top:10px;border-top:1px solid var(--dsw-alias-border-l2,rgba(15,23,42,.08))}
+.workbench-message-detail-actions button{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border:1px solid var(--dsw-alias-border-l2,rgba(15,23,42,.14));border-radius:9px;background:transparent;color:inherit;font-size:13px;font-weight:500;cursor:pointer;transition:background .14s ease}
+.workbench-message-detail-actions button:hover{background:rgba(15,23,42,.06)}
+:root[data-appearance=dark] .workbench-message-detail-actions{border-top-color:rgba(255,255,255,.1)}
+:root[data-appearance=dark] .workbench-message-detail-actions button{border-color:rgba(255,255,255,.16)}
+:root[data-appearance=dark] .workbench-message-detail-actions button:hover{background:rgba(255,255,255,.09)}

@@ -15,14 +15,21 @@ export function gridSlots(area?:HTMLElement|null){
   const grid=area?.querySelector<HTMLElement>(':scope > .workbench-grid');
   const columns=Number(area?.dataset.capacity);
   if(!area||!grid||!columns)return slots;
-  const rect=area.getBoundingClientRect(), style=getComputedStyle(grid);
-  const pitch=(rect.width+parseFloat(style.columnGap))/columns;
-  const step=parseFloat(style.gridAutoRows)+parseFloat(style.rowGap);
+  const areaRect=area.getBoundingClientRect(), gridRect=grid.getBoundingClientRect(), style=getComputedStyle(grid);
+  const gap=parseFloat(style.columnGap)||0;
+  const pitch=(areaRect.width+gap)/columns;
+  const step=(parseFloat(style.gridAutoRows)||84)+(parseFloat(style.rowGap)||0);
   if(!pitch||!step)return slots;
+  const leftBase=area.dataset.positioned==='true'?areaRect.left:gridRect.left;
+  const colOffset=area.dataset.positioned==='true'?0:Math.max(0,Math.round((gridRect.left-areaRect.left)/pitch));
   for(const shell of grid.querySelectorAll<HTMLElement>(':scope > .workbench-tool-shell')){
     const id=shell.querySelector<HTMLElement>('[data-workbench-tool]')?.dataset.workbenchTool;
     const box=shell.getBoundingClientRect();
-    if(id&&box.width)slots[id]={columns,column:Math.max(1,Math.round((box.left-rect.left)/pitch)+1),row:Math.max(1,Math.round((box.top-rect.top)/step)+1)};
+    if(id&&box.width)slots[id]={
+      columns,
+      column:Math.max(1,Math.min(columns,colOffset+Math.round((box.left-leftBase)/pitch)+1)),
+      row:Math.max(1,Math.round((box.top-gridRect.top)/step)+1),
+    };
   }
   return slots;
 }
@@ -148,9 +155,13 @@ export default function useWorkbenchDrag(directory: RefObject<HTMLDivElement | n
       const bottom = innerHeight - 52;
       const speed = point.y < top + 36 ? -10 : point.y > bottom ? 10 : 0;
       if (speed) {
-        const before=window.scrollY;
-        window.scrollBy({top:speed,behavior:'instant'});
-        if(before!==window.scrollY){
+        const scroller=directory.current?.closest<HTMLElement>('#site-content');
+        const useScroller=!!scroller&&scroller.scrollHeight>scroller.clientHeight+1;
+        const before=useScroller?scroller.scrollTop:window.scrollY;
+        if(useScroller)scroller.scrollTop+=speed;
+        else window.scrollBy({top:speed,behavior:'instant'});
+        const after=useScroller?scroller.scrollTop:window.scrollY;
+        if(before!==after){
           current.target=targetAt(point,item);
           setPreview({...point,item,target:current.target});
         }
@@ -178,6 +189,7 @@ export default function useWorkbenchDrag(directory: RefObject<HTMLDivElement | n
     if(current.item.lift&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
       const ghost=document.querySelector<HTMLElement>('.workbench-drag-preview')?.cloneNode(true) as HTMLElement|undefined;
       if(ghost){
+        if(directory.current)directory.current.dataset.settlingId=current.item.id;
         ghost.inert=true;
         ghost.classList.add('desk-settling');
         ghost.classList.remove('workbench-drag-preview');
@@ -191,7 +203,7 @@ export default function useWorkbenchDrag(directory: RefObject<HTMLDivElement | n
           const from=ghost.getBoundingClientRect();
           const delta=end?'translate('+(end.x-from.x+(end.width-from.width)/2)+'px,'+(end.y-from.y+(end.height-from.height)/2)+'px) ':'';
           ghost.animate([{opacity:.9},{transform:delta+'scale('+(id===current.item.id?1:.35)+')',opacity:0}],
-            {duration:matchMedia('(prefers-reduced-motion: reduce)').matches?0:205,easing:'cubic-bezier(.2,.82,.35,1)'}).finished.finally(()=>ghost.remove());
+            {duration:200,easing:'cubic-bezier(.22,1,.36,1)'}).finished.finally(()=>ghost.remove());
         });
       }
     }

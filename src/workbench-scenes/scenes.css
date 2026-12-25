@@ -118,6 +118,12 @@
     opacity: 0.54;
   }
 }
+@media (prefers-reduced-motion: reduce) {
+  .xh-canvas-aurora-layer,
+  .xh-canvas-aurora-layer::after {
+    animation: none !important;
+  }
+}
 .xh-canvas-scene-renderer[data-animating='false'] .xh-canvas-aurora-layer,
 .xh-canvas-scene-renderer[data-animating='false'] .xh-canvas-aurora-layer::after {
   animation-play-state: paused;

@@ -9,6 +9,11 @@ export function deskId(){
 }
 export const widgets=['消息','收藏','待办','日历','服务','设备状态','天气','便签'] as const;
 export type Widget=typeof widgets[number];
+export const spaceNames=['办公','家庭','创作','娱乐'] as const;
+export type SpaceName=typeof spaceNames[number];
+export type SpaceSnapshot={appearance:Partial<Preferences>;layout:Partial<Layout>;group?:string};
+export type SpacesState={active?:SpaceName;saved?:Partial<Record<SpaceName,SpaceSnapshot>>};
+export type DeskNote={id:string;text:string;updatedAt?:number};
 export type WidgetPosition={column:number;row:number;columns:number};
 export type Bookmark={id:string;title:string;url:string;group:string;icon?:string;description?:string};
 export const bookmarkIconPattern=/^[a-f0-9]{32}\.(png|jpg|webp|ico|svg)$/;
@@ -19,8 +24,8 @@ export type Layout={removedGroups?:string[];positions?:Record<string,WidgetPosit
 export type DeskTask={cycle?:import("../server/task-cycle.mjs").Cycle;duration?:number;allDay?:boolean;memo?:boolean;id:string;text:string;description?:string;done:boolean;completedAt?:number;doing?:boolean;paused?:boolean;remindAt?:number;reminderOffsets?:number[];snoozeAt?:number;habit?:boolean;priority?:number;recurrence?:string;date?:string};
 export const taskLanes=['待办','进行中','暂停中','已完成'] as const;
 export const laneOf=(task:DeskTask)=>task.done?'已完成':task.paused?'暂停中':task.doing?'进行中':'待办';
-export type DeskData={note?:string;digest?:boolean;alerts?:boolean;tasks?:DeskTask[];city?:string;used?:Record<string,number>};
-export type AccountSettings={layoutHistory?:{at:number;layout:Layout}[];desk?:DeskData;appearance?:Partial<Preferences>;search?:Partial<SearchSettings>;layout?:Partial<Layout>;wallpaper?:string};
+export type DeskData={note?:string;notes?:DeskNote[];digest?:boolean;alerts?:boolean;tasks?:DeskTask[];city?:string;used?:Record<string,number>};
+export type AccountSettings={layoutHistory?:{at:number;layout:Layout}[];spaces?:SpacesState;desk?:DeskData;appearance?:Partial<Preferences>;search?:Partial<SearchSettings>;layout?:Partial<Layout>;wallpaper?:string};
 export const todoRoot='/api/workbench/opentodo/';
 export const settingsPath='/api/workbench/preferences';
 const tasks=new WeakMap<WorkbenchView,Promise<AccountSettings>>();

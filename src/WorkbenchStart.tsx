@@ -41,15 +41,20 @@ export type PagePreview={
 };
 
 export function PagePreviewStage({preview,backdrop}:{preview?:PagePreview;backdrop?:string}){
-  const cols=Math.max(4,Math.min(7,preview?.columns||7));
-  const items=(preview?.items??[]).slice(0,21);
+  const cols=Math.max(4,Math.min(10,preview?.columns||7));
+  const items=(preview?.items??[]).slice(0,28);
+  const maxRow=Math.max(4,Math.min(6,items.reduce((m,it)=>Math.max(m,(it.row??1)+(it.rowSpan??1)-1),4)));
   return <div className="desk-overview-stage" aria-hidden="true" style={backdrop?{'--desk-stage-bg':backdrop} as React.CSSProperties:undefined}>
     <div className="desk-overview-bar"><span/></div>
-    {items.length>0?<div className="desk-overview-grid" style={{'--mini-cols':cols} as React.CSSProperties}>
+    {items.length>0?<div className="desk-overview-grid" style={{'--mini-cols':cols,'--mini-rows':maxRow} as React.CSSProperties}>
       {items.map(item=>{
+        const spanC=Math.min(item.colSpan,cols);
+        const spanR=Math.min(item.rowSpan,maxRow);
+        const col=item.col?Math.min(item.col,Math.max(1,cols-spanC+1)):undefined;
+        const row=item.row&&item.row<=maxRow?Math.min(item.row,Math.max(1,maxRow-spanR+1)):undefined;
         const style:React.CSSProperties={
-          gridColumn:item.col?`${Math.min(item.col,cols)} / span ${Math.min(item.colSpan,cols)}`:`span ${Math.min(item.colSpan,cols)}`,
-          gridRow:item.row?`${Math.min(item.row,4)} / span ${Math.min(item.rowSpan,4)}`:`span ${Math.min(item.rowSpan,4)}`,
+          gridColumn:col?`${col} / span ${spanC}`:`span ${spanC}`,
+          gridRow:row?`${row} / span ${spanR}`:`span ${spanR}`,
         };
         if(item.kind==='widget'){
           const kind=item.widgetKind;
@@ -247,7 +252,7 @@ export function PageDots({names,current,choose,dragging,target,add,reorder,menu,
       {add&&<button type="button" className="desk-overview-card desk-overview-add" tabIndex={-1} aria-hidden="true" title="新增页面"
         onClick={()=>{clearDismiss();overview.current?.hidePopover?.();setOverviewFlag(false);add();}}>
         <div className="desk-overview-stage desk-overview-stage-add"><Plus size={22} strokeWidth={1.8}/></div>
-        <div className="desk-overview-meta"><span className="desk-overview-title">新建页面</span></div>
+        <div className="desk-overview-meta"><span className="desk-overview-title">新增分页</span></div>
       </button>}
         </div>
         {edges.right&&<button type="button" className="desk-overview-nav desk-overview-nav-next" tabIndex={-1} aria-label="向右查看更多分页"

@@ -9,7 +9,7 @@ import Calendar from './WorkbenchCalendar';
 import {createPortal,flushSync} from 'react-dom';
 import {memo, useEffect, useLayoutEffect, useMemo, useRef, useState} from 'react';
 import SectionIcon from './SectionIcon';
-import {BookMarked,Trash2,Pencil,Plus,Image,Shuffle,ThumbsDown,Settings,FolderPlus,Folder as FolderIcon,Star,Tag,LayoutGrid,RefreshCw} from 'lucide-react';
+import {BookMarked,Trash2,Pencil,Plus,Image,Shuffle,ThumbsDown,Settings,FolderPlus,Folder as FolderIcon,Star,Tag,LayoutGrid,RefreshCw,Layers} from 'lucide-react';
 import WorkbenchToolActions, {ToolIcon,WorkbenchToolEditor,type WorkbenchChanges, type WorkbenchTool as Tool} from './WorkbenchToolActions';
 import WorkbenchEditor, {showWorkbenchMenu,useWorkbenchLongPress} from './WorkbenchEditor';
 import {externalLinkTarget} from './externalLinks';
@@ -18,7 +18,7 @@ import useWorkbenchDrag, {gridSlots,type WorkbenchDrop} from './useWorkbenchDrag
 import {showSiteToast} from './SiteToast';
 import {TaskEditor} from './WorkbenchTasks';
 import {DeskLauncher,Status,useStudio,WidgetBody,WidgetCard,widgetIcons} from './WorkbenchStudio';
-import {todoRoot,deskId,saveBookmarkIcon,savedBookmarkIconUrl,refreshBookmarkIcons,saveSettings,widgets,type Bookmark,type Widget,type Folder,type Layout} from './workbenchPreferences';
+import {todoRoot,deskId,saveBookmarkIcon,savedBookmarkIconUrl,refreshBookmarkIcons,saveSettings,widgets,spaceNames,type SpaceName,type Bookmark,type Widget,type Folder,type Layout} from './workbenchPreferences';
 import {clearBookmarkIconFail,useBookmarkIconSync} from './workbenchBookmarkIcons';
 import {FolderCard,folderId} from './WorkbenchFolder';
 import {useDeskPages} from './workbenchSlide';
@@ -146,7 +146,7 @@ function WorkbenchAccess({view}:{view:WorkbenchView}) {
     updateCatalog(current=>current.tools.some(item=>item.id===tool.id)?current:{...current,tools:[...current.tools,tool]});
   };
   const tools: Tool[] = [...catalog.tools];
-  return <WorkbenchDirectory openingSeed={openingSeed} key={settingsRevision} view={view} tools={tools} groups={catalog.groups ?? [...new Set(catalog.tools.map(tool => tool.group))]}
+  return <WorkbenchDirectory openingSeed={openingSeed} remoteRevision={settingsRevision} view={view} tools={tools} groups={catalog.groups ?? [...new Set(catalog.tools.map(tool => tool.group))]}
     save={catalog.canManage ? save : undefined} saveGroup={catalog.canManage ? saveGroup : undefined}
     createTool={catalog.canManage ? createTool : undefined}/>;
 }
@@ -159,6 +159,9 @@ function singleLevel(folders:Folder[]){
   if(!inner.size)return folders;
   const expand=(id:string):string[]=>byId.get(id)?.items.flatMap(expand)??[id];
   return folders.filter(f=>!inner.has(f.id)).map(f=>({...f,items:expand(f.id)}));
+}
+function normalizeLayout(partial?:Partial<Layout>):Layout{
+  return {positions:{},bookmarks:[],widgets:[],pins:[],aliases:{},groups:[],tools:[],assignments:{},sizes:{},...partial,folders:singleLevel(partial?.folders??[])};
 }
 
 function folderPreviewLayout(size?:string){
@@ -269,13 +272,13 @@ function bookmarkIcon(url:string,known:Map<string,string>){
 const DeskGrid=memo(({render}:{parked:boolean;layout:Layout;render:()=>React.ReactNode})=>render(),
   (before,after)=>before.parked&&after.parked&&before.layout===after.layout);
 
-function WorkbenchDirectory({openingSeed,view,tools:shared,groups,save,saveGroup,createTool}: {openingSeed:number;view:WorkbenchView;tools: Tool[]; groups: string[]; save?: SaveTool; saveGroup?: SaveGroup; createTool?: CreateTool}) {
+function WorkbenchDirectory({openingSeed,remoteRevision,view,tools:shared,groups,save,saveGroup,createTool}: {openingSeed:number;remoteRevision:number;view:WorkbenchView;tools: Tool[]; groups: string[]; save?: SaveTool; saveGroup?: SaveGroup; createTool?: CreateTool}) {
   const recentKey='deskflow-last:'+view.accountId;
   const [recent,setRecent]=useState(()=>{try{return sessionStorage.getItem(recentKey);}catch{return null;}});
   const search=useSearchSettings(view);
   const studio=useStudio(view,!!saveGroup);
   const [launcher,launch]=useState<string|null>(null);
-  const [capture,startCapture]=useState('');
+  const [capture,startCapture]=useState<{text:string;description?:string}|null>(null);
 
   const [picker,pick]=useState(false);
   const [alias,editAlias]=useState<Tool>();
@@ -291,13 +294,29 @@ function WorkbenchDirectory({openingSeed,view,tools:shared,groups,save,saveGroup
         e.preventDefault();launch('');
       }
     }
+    const onInspectTask=(event:Event)=>{
+      const taskId=(event as CustomEvent<string>).detail;
+      if(taskId)studio.inspect(taskId);
+    };
+    const onTaskFromMsg=(event:Event)=>{
+      const detail=(event as CustomEvent<{text?:string;description?:string}>).detail;
+      if(detail?.text)startCapture({text:detail.text,description:detail.description});
+    };
     document.addEventListener('keydown',key);
-    return ()=>document.removeEventListener('keydown',key);
-  },[]);
+    window.addEventListener('desk-inspect-task',onInspectTask);
+    window.addEventListener('desk-create-task-from-message',onTaskFromMsg);
+    return ()=>{
+      document.removeEventListener('keydown',key);
+      window.removeEventListener('desk-inspect-task',onInspectTask);
+      window.removeEventListener('desk-create-task-from-message',onTaskFromMsg);
+    };
+  },[studio]);
 
   const [moving,setMoving]=useState<Tool>();
+  const [movingPageItem,setMovingPageItem]=useState<{id:string;title:string}>();
   const [addingFolder,setAddingFolder]=useState(false);
   const [selected,select]=useState(view.group??'');
+  const [activeSpace,setActiveSpace]=useState<SpaceName>(()=>(view.catalog?.preferences?.spaces?.active as SpaceName)||'办公');
 
   const [layout,setLayout]=useState<Layout>(()=>{
     const remote=view.catalog?.preferences?.layout;
@@ -307,8 +326,8 @@ function WorkbenchDirectory({openingSeed,view,tools:shared,groups,save,saveGroup
       if(!localStorage.getItem(key))localStorage.setItem(key,view.accountId);
       legacy=localStorage.getItem(key)===view.accountId;
     }catch{/* No local storage. */}
-    return {positions:{},bookmarks:[],widgets:[],pins:[],aliases:{},...remote,assignments:remote?.assignments??(legacy?readGroups(shared):{}),groups:remote?.groups??(legacy?readOrder(orderKey):[]),
-      tools:remote?.tools??(legacy?readOrder(toolOrderKey):[]),sizes:remote?.sizes??{},folders:singleLevel(remote?.folders??[])};
+    return normalizeLayout({...remote,assignments:remote?.assignments??(legacy?readGroups(shared):{}),groups:remote?.groups??(legacy?readOrder(orderKey):[]),
+      tools:remote?.tools??(legacy?readOrder(toolOrderKey):[]),sizes:remote?.sizes??{},folders:remote?.folders??[]});
   });
   const selection=useCardSelection();
   const [importOpen,importLinks]=useState(false);
@@ -339,6 +358,7 @@ function WorkbenchDirectory({openingSeed,view,tools:shared,groups,save,saveGroup
   const {assignments,groups:order,tools:toolOrder,sizes,folders}=layout;
   const initialLayout=useRef(layout);
   const history=useRef<Layout[]>([]);
+  const redoStack=useRef<Layout[]>([]);
   const [undoStamp,offerUndo]=useState(0);
   useEffect(()=>{
     if(!undoStamp)return;
@@ -348,15 +368,26 @@ function WorkbenchDirectory({openingSeed,view,tools:shared,groups,save,saveGroup
   function undo(){
     const previous=history.current.pop();
     offerUndo(0);
-    if(previous)void commit(previous,false).catch(()=>showSiteToast({type:'error',text:'撤销未同步，请重试。'}));
+    if(previous){
+      redoStack.current=[...redoStack.current.slice(-11),layoutRef.current];
+      void commit(previous,false).catch(()=>showSiteToast({type:'error',text:'撤销未同步，请重试。'}));
+    }
+  }
+  function redo(){
+    const next=redoStack.current.pop();
+    if(next){
+      history.current=[...history.current.slice(-11),layoutRef.current];
+      void commit(next,false).catch(()=>showSiteToast({type:'error',text:'重做未同步，请重试。'}));
+    }
   }
   useEffect(()=>{
     function key(e:KeyboardEvent){
-      if(!e.defaultPrevented&&!e.isComposing&&!document.querySelector('dialog[open],.workbench-tool-menu:popover-open')&&
-        (e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='z'&&!e.shiftKey&&history.current.length&&
-        !(e.target as Element)?.closest?.('input,textarea,dialog,[contenteditable]')){
-        e.preventDefault();undo();
-      }
+      if(e.defaultPrevented||e.isComposing||document.querySelector('dialog[open],.workbench-tool-menu:popover-open')||
+        (e.target as Element)?.closest?.('input,textarea,dialog,[contenteditable]'))return;
+      if(!(e.metaKey||e.ctrlKey))return;
+      const k=e.key.toLowerCase();
+      if(k==='z'&&!e.shiftKey&&history.current.length){e.preventDefault();undo();}
+      else if(((k==='z'&&e.shiftKey)||k==='y')&&redoStack.current.length){e.preventDefault();redo();}
     }
     document.addEventListener('keydown',key);
     return ()=>document.removeEventListener('keydown',key);
@@ -365,10 +396,10 @@ function WorkbenchDirectory({openingSeed,view,tools:shared,groups,save,saveGroup
     const before=layoutRef.current;
     if(remember){
       history.current=[...history.current.slice(-11),before];
+      redoStack.current=[];
       offerUndo(performance.now());
     }
-    const next={...layoutRef.current,...patch};
-    next.folders=singleLevel(next.folders);
+    const next=normalizeLayout({...layoutRef.current,...patch});
     if(next.positions&&patch.folders){
       next.positions={...next.positions};
       for(const folder of next.folders)for(const id of folder.items)delete next.positions[id];
@@ -377,8 +408,8 @@ function WorkbenchDirectory({openingSeed,view,tools:shared,groups,save,saveGroup
     try{await saveSettings(view,{layout:next});}
     catch(e){
       if(layoutRef.current===next){
-        history.current=[];offerUndo(0);
-        const previous={...initialLayout.current,...view.catalog?.preferences?.layout};
+        history.current=[];redoStack.current=[];offerUndo(0);
+        const previous=normalizeLayout({...initialLayout.current,...view.catalog?.preferences?.layout});
         layoutRef.current=previous;setLayout(previous);
       }
       throw e;
@@ -575,19 +606,21 @@ function WorkbenchDirectory({openingSeed,view,tools:shared,groups,save,saveGroup
   const toolIds = [...new Set([...toolOrder.filter(id => toolsById.has(id)), ...toolsById.keys()])];
   const current=groupNames.includes(selected)?selected:groupNames[0];
   function removeBookmarks(ids:Set<string>,folderList=folders){
+    const clean=<T,>(map:Record<string,T>)=>Object.fromEntries(Object.entries(map).filter(([id])=>!ids.has(id)));
     return {
       bookmarks:bookmarks.filter(b=>!ids.has(b.id)),
       tools:toolIds.filter(id=>!ids.has(id)),
       pins:pins.filter(id=>!ids.has(id)),
       folders:folderList.map(f=>({...f,items:f.items.filter(id=>!ids.has(id))})),
+      positions:clean(layout.positions??{}),
+      sizes:clean(sizes),
+      assignments:clean(assignments),
+      aliases:clean(aliases),
     };
   }
   async function removeBookmarksBatch(ids:Set<string>){
-    const patch=removeBookmarks(ids);
-    const clean=<T,>(map:Record<string,T>)=>Object.fromEntries(Object.entries(map).filter(([id])=>!ids.has(id)));
     try{
-      await commit({...patch,positions:clean(layout.positions??{}),sizes:clean(sizes),
-        assignments:clean(assignments),aliases:clean(aliases)});
+      await commit(removeBookmarks(ids));
     }catch(e){
       showSiteToast({type:'error',text:'书签未删除，请重试。'});
       throw e;
@@ -622,13 +655,97 @@ function WorkbenchDirectory({openingSeed,view,tools:shared,groups,save,saveGroup
   const forGroup=(name:string)=>visibleTools.filter(({id,group})=>(assignments[id]||group)===name);
   const folderGroups=new Map(folders.flatMap(f=>f.items.map(id=>[id,assignments[f.id]||f.group] as const)));
   const bookmarkPage=({id,group}:{id:string;group:string})=>folderGroups.get(id)||assignments[id]||group;
+  const savedSpaces=(Object.keys(view.catalog?.preferences?.spaces?.saved??{}) as SpaceName[]).filter(s=>spaceNames.includes(s));
+  const removedDefaultGroups=groups.filter(g=>layout.removedGroups?.includes(g));
+  async function restoreGroup(name:string){
+    await commit({removedGroups:(layout.removedGroups??[]).filter(n=>n!==name),groups:[...groupNames,name]});
+    choose(name);
+    showSiteToast({type:'success',text:'已恢复分页「'+name+'」'});
+  }
+  async function restoreHistoryLayout(target:Layout){
+    await commit(normalizeLayout(target),true);
+    showSiteToast({type:'success',text:'已恢复到所选布局版本，可撤销'});
+  }
+  function downloadText(filename:string,content:string,mime:string){
+    const blob=new Blob([content],{type:mime});
+    const url=URL.createObjectURL(blob);
+    const link=document.createElement('a');
+    link.href=url;link.download=filename;link.click();
+    setTimeout(()=>URL.revokeObjectURL(url),1000);
+  }
+  function exportJson(){
+    const payload={
+      version:1,
+      exportedAt:new Date().toISOString(),
+      space:activeSpace,
+      appearance:view.catalog?.preferences?.appearance??{},
+      layout:layoutRef.current,
+      search:view.catalog?.preferences?.search??{},
+    };
+    downloadText('deskflow-backup-'+new Date().toISOString().slice(0,10)+'.json',JSON.stringify(payload,null,2),'application/json;charset=utf-8');
+    showSiteToast({type:'success',text:'已导出工作台配置 JSON'});
+  }
+  function exportHtml(){
+    const esc=(s:string)=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]!));
+    const byGroup=new Map<string,Bookmark[]>();
+    for(const b of bookmarks){
+      const g=bookmarkPage(b);
+      byGroup.set(g,[...(byGroup.get(g)??[]),b]);
+    }
+    const body=[...byGroup.entries()].map(([g,list])=>
+      `    <DT><H3>${esc(g)}</H3>\n    <DL><p>\n${list.map(b=>`        <DT><A HREF="${esc(b.url)}">${esc(b.title)}</A>`).join('\n')}\n    </DL><p>`
+    ).join('\n');
+    const html=`<!DOCTYPE NETSCAPE-Bookmark-file-1>\n<META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=UTF-8">\n<TITLE>DeskFlow Bookmarks</TITLE>\n<H1>DeskFlow Bookmarks</H1>\n<DL><p>\n${body}\n</DL><p>\n`;
+    downloadText('deskflow-bookmarks-'+new Date().toISOString().slice(0,10)+'.html',html,'text/html;charset=utf-8');
+    showSiteToast({type:'success',text:`已导出 ${bookmarks.length} 条书签 HTML`});
+  }
+  async function importJson(file:File){
+    try{
+      if(file.size>2*1024*1024)throw Error('配置文件超过 2 MB 上限。');
+      const parsed=JSON.parse(await file.text()) as {layout?:Partial<Layout>;appearance?:Partial<typeof wallpaper.prefs>};
+      if(!parsed||typeof parsed!=='object'||(!parsed.layout&&!parsed.appearance))throw Error('无法识别的配置文件格式。');
+      const nextLayout=parsed.layout?normalizeLayout(parsed.layout):undefined;
+      if(nextLayout){
+        if(!saveGroup&&nextLayout.widgets?.length)nextLayout.widgets=nextLayout.widgets.filter(w=>!['服务','设备状态'].includes(w.kind));
+        history.current=[...history.current.slice(-11),layoutRef.current];
+        redoStack.current=[];
+        offerUndo(performance.now());
+      }
+      const saved=await saveSettings(view,{...(nextLayout?{layout:nextLayout}:{}),...(parsed.appearance?{appearance:parsed.appearance}:{})});
+      if(saved.layout){layoutRef.current=normalizeLayout(saved.layout);setLayout(layoutRef.current);}
+      if(saved.appearance)wallpaper.syncAppearance(saved.appearance);
+      showSiteToast({type:'success',text:'工作台配置已导入'});
+    }catch(e){showSiteToast({type:'error',text:(e as Error).message||'导入配置失败，请检查文件格式。'});}
+  }
+  const capacityRef=useRef(7);
+  async function switchSpace(target:SpaceName){
+    if(target===activeSpace)return;
+    const prevSpaces=view.catalog?.preferences?.spaces;
+    const currentSnapshot={appearance:view.catalog?.preferences?.appearance??wallpaper.prefs,layout:layoutRef.current,group:current};
+    const nextSaved={...(prevSpaces?.saved??{}),[activeSpace]:currentSnapshot};
+    const loaded=nextSaved[target];
+    const nextLayout=loaded?.layout?normalizeLayout(loaded.layout):layoutRef.current;
+    const nextAppearance=loaded?.appearance??view.catalog?.preferences?.appearance??wallpaper.prefs;
+    try{
+      const saved=await saveSettings(view,{
+        spaces:{active:target,saved:nextSaved},
+        layout:nextLayout,
+        appearance:nextAppearance,
+      });
+      setActiveSpace(target);
+      if(saved.layout){layoutRef.current=normalizeLayout(saved.layout);setLayout(layoutRef.current);}
+      wallpaper.syncAppearance(saved.appearance);
+      if(loaded?.group)select(loaded.group);
+      history.current=[];redoStack.current=[];offerUndo(0);
+      showSiteToast({type:'success',text:'已切换到「'+target+'」空间'});
+    }catch{showSiteToast({type:'error',text:'切换空间失败，请重试。'});}
+  }
   const wallpaper=useWallpaper(view,openingSeed,!!saveGroup,search,current,{
     names:groupNames,layout,
     bookmarkCount:name=>bookmarks.filter(b=>bookmarkPage(b)===name).length,
     ordered(names,deleteFrom){
       const removed=groupNames.filter(name=>!names.includes(name));
       if(!removed.length)return {...layout,groups:names};
-      // Shared catalog pages stay intact for other accounts. Move only this account's placements.
       const destination=names[0];
       const deleted=new Set(bookmarks.filter(b=>{
         const name=bookmarkPage(b);
@@ -654,9 +771,12 @@ function WorkbenchDirectory({openingSeed,view,tools:shared,groups,save,saveGroup
         widgets:blocks.map(block=>removed.includes(block.group)?{...block,group:destination,position:undefined}:block)};
     },
     apply(next){
-      layoutRef.current=next;
-      setLayout(next);
-      select(next.groups.includes(current)?current:next.groups[0]);
+      history.current=[...history.current.slice(-11),layoutRef.current];
+      redoStack.current=[];
+      offerUndo(performance.now());
+      layoutRef.current=normalizeLayout(next);
+      setLayout(layoutRef.current);
+      select(layoutRef.current.groups.includes(current)?current:layoutRef.current.groups[0]);
     },
     preview(name){
       const cards=forGroup(name);
@@ -670,7 +790,7 @@ function WorkbenchDirectory({openingSeed,view,tools:shared,groups,save,saveGroup
     },
     pagePreview(name):PagePreview{
       const groupTools=forGroup(name);
-      const cols=7;
+      const cols=capacityRef.current||7;
       const widgetPos=new Map(blocks.map(b=>[b.id,b.position]));
       const savedPositions=layout.positions??{};
       const items=groupTools.map(tool=>{
@@ -694,13 +814,19 @@ function WorkbenchDirectory({openingSeed,view,tools:shared,groups,save,saveGroup
       });
       return {name,count:groupTools.length,columns:cols,items};
     },
+    spaces:{active:activeSpace,saved:savedSpaces,switchTo:switchSpace},
+    history:{items:view.catalog?.preferences?.layoutHistory??[],restore:restoreHistoryLayout},
+    removedDefaultGroups,
+    restoreGroup,
+    backup:{exportJson,exportHtml,importJson},
     rename:saveGroup?openGroup:undefined,
     organize:()=>selection.set(new Set()),
     importButton:<button type="button" disabled={!current} onClick={()=>importLinks(true)}><BookMarked size={16}/>导入书签</button>,
     nasImport:view.catalog?.integrations?.docker?()=>{if(current)void importNasApps()}:undefined,
   },<dl id="desk-shortcuts" className="desk-shortcuts">
       <div className="desk-desktop-only"><dt>搜索工作台</dt><dd><kbd>⌘ / Ctrl</kbd> <kbd>K</kbd></dd></div>
-      <div className="desk-desktop-only"><dt>撤销布局</dt><dd><kbd>⌘ / Ctrl</kbd> <kbd>Z</kbd></dd></div>
+      <div className="desk-desktop-only"><dt>撤销 / 重做布局</dt><dd><kbd>⌘ / Ctrl</kbd> <kbd>Z</kbd> / <kbd>⇧Z</kbd></dd></div>
+      <div className="desk-desktop-only"><dt>弹窗快捷提交</dt><dd><kbd>⌘ / Ctrl</kbd> <kbd>Enter</kbd></dd></div>
       <div className="desk-desktop-only"><dt>搜索网页</dt><dd><kbd>/</kbd></dd></div>
       <div className="desk-desktop-only"><dt>添加书签</dt><dd>从浏览器拖到桌面</dd></div>
       <div className="desk-desktop-only"><dt>批量整理</dt><dd><kbd>Shift</kbd> 点击或框选</dd></div>
@@ -710,6 +836,17 @@ function WorkbenchDirectory({openingSeed,view,tools:shared,groups,save,saveGroup
       <div className="desk-touch-only"><dt>移动卡片</dt><dd>长按卡片</dd></div>
       <div className="desk-touch-only"><dt>切换分页</dt><dd>左右滑动或点底部圆点</dd></div>
     </dl>);
+  const lastRemoteRevision=useRef(remoteRevision);
+  useEffect(()=>{
+    if(remoteRevision===lastRemoteRevision.current)return;
+    lastRemoteRevision.current=remoteRevision;
+    const remote=view.catalog?.preferences;
+    if(!remote)return;
+    if(remote.layout){layoutRef.current=normalizeLayout(remote.layout);setLayout(layoutRef.current);}
+    if(remote.appearance)wallpaper.syncAppearance(remote.appearance);
+    if(remote.desk)studio.syncDesk(remote.desk);
+    if(remote.spaces?.active)setActiveSpace(remote.spaces.active);
+  },[remoteRevision]);
   const {prefs}=wallpaper;
   const {light,headerLight,cardInk,cardLight}=useSurface(prefs,directory);
   const {resolved}=useAppearance();
@@ -727,18 +864,23 @@ function WorkbenchDirectory({openingSeed,view,tools:shared,groups,save,saveGroup
     const record=(slot?:{columns?:number})=>{
       if(slot?.columns&&slot.columns>=2&&slot.columns<=12)counts.set(slot.columns,(counts.get(slot.columns)??0)+1);
     };
-    for(const slot of Object.values(positions))record(slot);
-    for(const block of blocks)record(block.position);
+    const pageIds=new Set(forGroup(current).map(t=>t.id));
+    for(const id of pageIds)record(positionFor(id));
+    if(!counts.size){
+      for(const slot of Object.values(positions))record(slot);
+      for(const block of blocks)record(block.position);
+    }
     let best=0,bestCount=0;
     for(const [cols,count] of counts){
       if(count>bestCount||(count===bestCount&&cols>best)){best=cols;bestCount=count;}
     }
     return best;
-  },[prefs.columns,positions,blocks]);
+  },[prefs.columns,positions,blocks,current,visibleTools,assignments]);
   const {fit,capacity,cellWidth}=useGrid(directory,prefs.columns,prefs.gap,prefs.align,preferredCols);
-  const grid=(list:Tool[])=>fit(list.reduce((count,t)=>count+(parseInt(sizes[t.id])||1),0));
-  useEffect(()=>{view.group=current;},[view,current]);
+  capacityRef.current=capacity||7;
   const sizeFor=(id:string)=>sizes[id]||(toolsById.get(id)?.revision==='widget'?'2x2':'1x1');
+  const grid=(list:Tool[])=>fit(list.reduce((count,t)=>count+(parseInt(sizeFor(t.id))||1),0));
+  useEffect(()=>{view.group=current;},[view,current]);
   function placeCard(id:string,group:string,position?:WorkbenchDrop['slot'],size=sizeFor(id),snapshot?:typeof positions){
     const [w,h]=size.split('x').map(Number);
     const slot=position&&{...position,column:Math.min(position.column,Math.max(1,position.columns-w+1))};
@@ -880,20 +1022,18 @@ function WorkbenchDirectory({openingSeed,view,tools:shared,groups,save,saveGroup
       select(name);return;
     }
     if (previous === null || groups.includes(previous)) await saveGroup!(name, previous);
-    if (previous !== null && Object.values(assignments).includes(previous)) {
-      const next = Object.fromEntries(Object.entries(assignments).map(([id, group]) => [id, group === previous ? name : group]));
-      persistAssignments(next);
-    }
     if(previous){
-      if(folders.some(f=>f.group===previous)||blocks.some(b=>b.group===previous)||bookmarks.some(b=>b.group===previous))persist({
-        bookmarks:bookmarks.map(b=>b.group===previous?{...b,group:name}:b),
-        folders:folders.map(f=>f.group===previous?{...f,group:name}:f),
-        widgets:blocks.map(b=>b.group===previous?{...b,group:name}:b)
-      });
+      const patch:Partial<Layout>={};
+      if(Object.values(assignments).includes(previous))
+        patch.assignments=Object.fromEntries(Object.entries(assignments).map(([id, group]) => [id, group === previous ? name : group]));
+      if(folders.some(f=>f.group===previous))patch.folders=folders.map(f=>f.group===previous?{...f,group:name}:f);
+      if(blocks.some(b=>b.group===previous))patch.widgets=blocks.map(b=>b.group===previous?{...b,group:name}:b);
+      if(bookmarks.some(b=>b.group===previous))patch.bookmarks=bookmarks.map(b=>b.group===previous?{...b,group:name}:b);
+      if(order.includes(previous))patch.groups=order.map(group => group === previous ? name : group);
+      if(Object.keys(patch).length)await commit(patch);
       await wallpaper.renamePage(previous,name);
     }
     choose(name);
-    if (previous !== null && order.includes(previous)) persistOrder(order.map(group => group === previous ? name : group));
   };
   function openMenu(previous: string | null, x: number, y: number, restore?: HTMLElement) {
     groupMenuOrigin.current=restore??directory.current;
@@ -987,6 +1127,7 @@ function WorkbenchDirectory({openingSeed,view,tools:shared,groups,save,saveGroup
     const group = (title ?? card)?.closest<HTMLElement>('[data-workbench-group]')?.dataset.workbenchGroup;
     if(!event.altKey&&!event.ctrlKey&&!event.metaKey&&
       (event.key==='ArrowLeft'||event.key==='ArrowRight')){
+      if(event.target.closest('.desk-widget-body'))return;
       event.preventDefault();turn(event.key==='ArrowLeft'?-1:1);return;
     }
     const vertical = event.key === 'ArrowUp' || event.key === 'ArrowDown';
@@ -1032,15 +1173,15 @@ function WorkbenchDirectory({openingSeed,view,tools:shared,groups,save,saveGroup
     </div></div></WorkbenchEditor>}
     {studio.desk.tasks?.filter(t=>t.id===studio.selected).map(task=><TaskEditor view={view} refresh={studio.refreshTasks} key={task.id} draft={{...task,task}} connected={studio.connected}
       close={()=>studio.inspect(undefined)} save={async({task:_,newId:__,...patch})=>studio.saveTasks(studio.desk.tasks!.map(t=>t.id===task.id?{...t,...patch}:t),task.id)}/>)}
-    {capture&&<TaskEditor view={view} draft={{text:capture}} connected={studio.connected}
-      close={()=>startCapture('')} save={async({task:_,newId,...value})=>{
+    {capture&&<TaskEditor view={view} draft={{text:capture.text,description:capture.description}} connected={studio.connected}
+      close={()=>startCapture(null)} save={async({task:_,newId,...value})=>{
         const existing=studio.desk.tasks??[];
         if(existing.filter(t=>!studio.connected||!t.done).length>=300)throw Error('待办已满，请先清理');
         const id=newId??deskId();
         return studio.saveTasks([{...value,id,done:false},...existing],id);
       }}/>}
-    {launcher!==null&&<DeskLauncher create={text=>{launch(null);startCapture(text);}} initial={launcher} studio={studio} current={current} names={groupNames} close={()=>launch(null)}
-      choose={choose} aliases={aliases}
+    {launcher!==null&&<DeskLauncher create={text=>{launch(null);startCapture({text});}} initial={launcher} studio={studio} current={current} names={groupNames} close={()=>launch(null)}
+      choose={choose} aliases={aliases} activeSpace={activeSpace} switchSpace={sp=>void switchSpace(sp)} randomWallpaper={()=>void wallpaper.random()}
       tools={tools.map(t=>({...t,group:assignments[t.id]||t.group}))}
       openTool={openTool}
       organize={(ids,name)=>{
@@ -1070,6 +1211,11 @@ function WorkbenchDirectory({openingSeed,view,tools:shared,groups,save,saveGroup
     {!!undoStamp&&!selection.selected&&<button type="button" className="desk-undo" onClick={undo}>撤销</button>}
     <div className="wrap desk-body">
       <div className="desk-head">
+        {(activeSpace!=='办公'||savedSpaces.length>1)&&<div className="desk-space-bar">
+          <button type="button" className="desk-space-chip" title="切换工作空间" onClick={()=>wallpaper.open('基础设置')}>
+            <Layers size={12} aria-hidden="true"/>{activeSpace}
+          </button>
+        </div>}
         <div className="desk-category" data-workbench-group={current}>
           {current&&<h1 key={current} className="workbench-group-title" tabIndex={0} aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"
             onKeyDown={event=>{if(saveGroup&&event.key==='Enter')openGroup(current);}}
@@ -1202,10 +1348,10 @@ function WorkbenchDirectory({openingSeed,view,tools:shared,groups,save,saveGroup
               if(widget){
                 const rawSize=sizes[tool.id]||'2x2';
                 const effectiveSize=mobileCompact&&rawSize.startsWith('1x')?'2x'+rawSize.slice(2):rawSize;
-                return <WidgetCard capacity={capacity} position={position} key={tool.id} id={tool.id} kind={widget.kind} size={effectiveSize}
+                return <WidgetCard capacity={capacity} position={position} mobileFull={mobileCompact} key={tool.id} id={tool.id} kind={widget.kind} size={effectiveSize}
                   dragging={preview?.item.id===tool.id} insert={!preview?.target?.slot&&preview?.target?.card===tool.id?preview.target.before?'before':'after':undefined}
-                  resize={resize} remove={()=>removeWidget(tool.id)}>
-                  <WidgetBody ask={launch} id={tool.id} drafts={taskDrafts} active={!peer} kind={widget.kind} studio={studio} tools={tools} pins={pins}/>
+                  resize={resize} remove={()=>removeWidget(tool.id)} onMovePage={groupNames.length>1?()=>setMovingPageItem({id:tool.id,title:widget.kind}):undefined}>
+                  <WidgetBody ask={launch} id={tool.id} drafts={taskDrafts} active={!peer} kind={widget.kind} studio={studio} tools={tools} pins={pins} unpin={pid=>persist({pins:pins.filter(x=>x!==pid)})}/>
                 </WidgetCard>;
               }
               const editBookmarkAction=(bookmarkTool:Tool)=><button type="button" onClick={e=>{
@@ -1214,10 +1360,10 @@ function WorkbenchDirectory({openingSeed,view,tools:shared,groups,save,saveGroup
                 if(found)editBookmark({bookmark:found,group:name});
               }}><Pencil size={16}/>编辑</button>;
               if(folder)return <FolderCard cellWidth={cellWidth} position={position} capacity={capacity} size={sizes[tool.id]||'1x1'} resize={resize}
-                groupNames={groupNames}
+                groupNames={groupNames} onMovePage={groupNames.length>1?()=>setMovingPageItem({id:tool.id,title:folder.name}):undefined}
                 renderPreview={t=><ToolCardContent tool={t} recent={recent===t.id}/>}
                 renderItem={t=>
-                <WorkbenchToolActions tool={t} groups={groups} currentGroup={name} extra={<>
+                <WorkbenchToolActions hdIcons={view.catalog?.integrations?.hdIcons} tool={t} groups={groups} currentGroup={name} extra={<>
                   <button type="button" onClick={e=>{
                     e.currentTarget.closest<HTMLElement>('[popover]')?.hidePopover();
                     moveTool(t.id,{group:name});
@@ -1226,6 +1372,15 @@ function WorkbenchDirectory({openingSeed,view,tools:shared,groups,save,saveGroup
                     e.currentTarget.closest<HTMLElement>('[popover]')?.hidePopover();
                     setFolderEdit({tool:t,group:name});
                   }}><Pencil size={16}/>编辑</button>}
+                  <button type="button" onClick={e=>{
+                    e.currentTarget.closest<HTMLElement>('[popover]')?.hidePopover();
+                    persist({pins:pins.includes(t.id)?pins.filter(id=>id!==t.id):[...pins,t.id]});
+                  }}><Star size={16} fill={pins.includes(t.id)?'currentColor':'none'}/>{pins.includes(t.id)?'取消收藏':'加入收藏'}</button>
+                  <button type="button" onClick={e=>{e.currentTarget.closest<HTMLElement>('[popover]')?.hidePopover();editAlias(t);}}><Tag size={16}/>设置别名</button>
+                  {t.revision==='bookmark'&&<button type="button" className="workbench-menu-danger" onClick={e=>{
+                    e.currentTarget.closest<HTMLElement>('[popover]')?.hidePopover();
+                    persist(removeBookmarks(new Set([t.id])));
+                  }}><Trash2 size={16}/>移除书签</button>}
                 </>}>{renderCard(t,true)}</WorkbenchToolActions>} key={tool.id} folder={folder} folders={folders} lookup={toolsById}
                 update={next=>commit({folders:next})} releaseTo={async (itemId,target)=>{
                   if(target.folderId&&foldersById.has(target.folderId)&&target.folderId!==folder.id){
@@ -1288,10 +1443,16 @@ function WorkbenchDirectory({openingSeed,view,tools:shared,groups,save,saveGroup
                 const groupChanged = changes && changes.group !== name;
                 await save(source, changes && !groupChanged ? {...changes,group:source.group} : changes);
                 if (groupChanged) choose(changes.group);
-                if ((groupChanged||!changes) && (assignments[source.id]||positions[source.id])) {
+                if ((groupChanged||!changes) && (assignments[source.id]||positions[source.id]||!changes)) {
                   const next = {...assignments};
                   delete next[source.id];
-                  persist({assignments:next,...placeCard(source.id,name)});
+                  if(!changes){
+                    const nextSizes={...sizes};delete nextSizes[source.id];
+                    const nextAliases={...aliases};delete nextAliases[source.id];
+                    persist({assignments:next,sizes:nextSizes,aliases:nextAliases,pins:pins.filter(p=>p!==source.id),
+                      folders:folders.map(f=>f.items.includes(source.id)?{...f,items:f.items.filter(i=>i!==source.id)}:f),
+                      ...placeCard(source.id,name)});
+                  }else persist({assignments:next,...placeCard(source.id,name)});
                 }
               }:undefined}>{card}</WorkbenchToolActions>;
             })}
@@ -1349,9 +1510,21 @@ function WorkbenchDirectory({openingSeed,view,tools:shared,groups,save,saveGroup
       <ChoiceField label="目标位置" name="choice" value=""
         options={destinations.map(d=>[d.key,d.label])}/>
     </WorkbenchEditor>}
+    {movingPageItem&&<WorkbenchEditor title="移动到分页" subject={movingPageItem.title} close={()=>setMovingPageItem(undefined)} done="已移动"
+      save={async fields=>{
+        const targetGroup=String(fields.get('page'));
+        if(!targetGroup||!groupNames.includes(targetGroup)||targetGroup===current)throw Error('请选择目标分页。');
+        const patch=movePatch(movingPageItem.id,{group:targetGroup});
+        if(!patch)throw Error('无法移动该项目。');
+        await commit(patch);
+        choose(targetGroup);
+      }}>
+      <ChoiceField label="目标分页" name="page" value="" options={groupNames.filter(g=>g!==current).map(g=>[g,g])}/>
+    </WorkbenchEditor>}
     {addingFolder&&<WorkbenchEditor title="新建文件夹" close={()=>setAddingFolder(false)} done="文件夹已创建" save={async fields=>{
       const name=String(fields.get('folder')).trim();
       if(!name)throw Error('请输入文件夹名称。');
+      if(folders.length>=200)throw Error('文件夹数量已达 200 个上限。');
       await commit({folders:[...folders,{id:folderId(),name,group:current,items:[]}]});
     }}><label>文件夹名称<input name="folder" maxLength={32} defaultValue="文件夹" required/></label></WorkbenchEditor>}
     {importOpen&&<Bookmarks view={view} group={current} layout={layout} existing={tools.map(t=>({...t,group:assignments[t.id]||t.group}))}

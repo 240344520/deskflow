@@ -8,14 +8,14 @@ import {artPoster} from './workbench-scenes/art';
 import {useEffect,useLayoutEffect,useRef,useState,useSyncExternalStore,type CSSProperties} from 'react';
 import {PagePreviewStage,type PagePreview} from './WorkbenchStart';
 import {useAppearance} from './Appearance';
-import {Palette,Upload,ChevronLeft,ChevronRight,BookMarked,Keyboard,History,Play,Shuffle,Maximize2,Heart,Eye,EyeOff,Trash2,PanelsTopLeft,Image,SlidersHorizontal,Search,Check,RotateCcw,GripVertical,ChevronUp,ChevronDown,Server} from 'lucide-react';
+import {Palette,Upload,Download,Layers,ChevronLeft,ChevronRight,BookMarked,Keyboard,History,Play,Shuffle,Maximize2,Heart,Eye,EyeOff,Trash2,PanelsTopLeft,Image,SlidersHorizontal,Search,Check,RotateCcw,GripVertical,ChevronUp,ChevronDown,Server} from 'lucide-react';
 import WorkbenchEditor from './WorkbenchEditor';
 import {colors,colorNames,defaults,dynamicScenes,staticScenes,readPreferences,validMacId,wallpaperFile,type Preferences,type SceneChoice} from './workbench-scenes/preferences';
 import {startScene} from './workbench-scenes/runtime';
 import './workbench-scenes/scenes.css';
 import prismLicense from './workbench-scenes/react-bits-Prism.txt?raw';
 import {EngineFields,readEngineFields,type useSearchSettings} from './WorkbenchSearch';
-import {saveSettings,settingsPath,type Layout} from './workbenchPreferences';
+import {saveSettings,settingsPath,spaceNames,type SpaceName,type Layout} from './workbenchPreferences';
 import type {WorkbenchView} from './workbenchView';
 import RangeInput from './RangeInput';
 import {showSiteToast} from './SiteToast';
@@ -334,7 +334,16 @@ function useSceneImage(p:Preferences,src:string,video:boolean,items:MacScene[]|u
   return waiting&&!preview?previous.current:{prefs:p,src,video,image:visible,node,empty:false};
 }
 export function useWallpaper(view:WorkbenchView,openingSeed:number,canManage:boolean,search:ReturnType<typeof useSearchSettings>,group:string,
-  pages:{rename?:(name:string|null)=>void;organize:()=>void;importButton:React.ReactNode;nasImport?:()=>void;names:string[];layout:Layout;bookmarkCount:(name:string)=>number;ordered:(names:string[],deleteFrom:ReadonlySet<string>)=>Layout;apply:(next:Layout)=>void;preview:(name:string)=>React.ReactNode;pagePreview?:(name:string)=>PagePreview},
+  pages:{
+    rename?:(name:string|null)=>void;organize:()=>void;importButton:React.ReactNode;nasImport?:()=>void;
+    names:string[];layout:Layout;bookmarkCount:(name:string)=>number;
+    ordered:(names:string[],deleteFrom:ReadonlySet<string>)=>Layout;apply:(next:Layout)=>void;
+    preview:(name:string)=>React.ReactNode;pagePreview?:(name:string)=>PagePreview;
+    spaces?:{active:SpaceName;saved:SpaceName[];switchTo:(space:SpaceName)=>Promise<void>};
+    history?:{items:{at:number;layout:Layout}[];restore:(item:Layout)=>Promise<void>};
+    removedDefaultGroups?:string[];restoreGroup?:(name:string)=>Promise<void>;
+    backup?:{exportJson:()=>void;exportHtml:()=>void;importJson:(file:File)=>Promise<void>};
+  },
   extras?:React.ReactNode){
   const [order,setOrder]=useState<string[]|null>(null);
   const [deleteFrom,setDeleteFrom]=useState(new Set<string>());
@@ -403,6 +412,11 @@ export function useWallpaper(view:WorkbenchView,openingSeed:number,canManage:boo
     allChoices;
   const choices=scopedPool.length?scopedPool:allChoices;
   const {live:cycled,pick,active,pending:cyclePending}=useCycle(saved,key,openingSeed,choices,!canManage||!!macItems,excluded,cloud);
+  function syncAppearance(remote?:Partial<Preferences>){
+    const next=readPreferences(key,remote);
+    setSaved(next);
+    pick();
+  }
   const live={...cycled};
   const selected=draft??live;
   const prefs=selected.scene==='mac'&&!canManage?{...selected,scene:defaults.scene}:selected;
@@ -487,7 +501,7 @@ export function useWallpaper(view:WorkbenchView,openingSeed:number,canManage:boo
   const sourceWidth=activeMacItem?.videoWidth??activeMacItem?.width??0;
   const original=playing&&activeMacItem?.originalVideo&&(!upgraded||fitsQuality(effectiveQuality,sourceWidth));
   const stream=!playing?'':!macItems?'pending':upgraded?effectiveQuality:original?'source':activeMacItem?.motion||effectiveMacId.startsWith('air-')?'legacy-'+effectiveQuality:'';
-  return {prefs:shown.prefs,open,random,dislike:()=>random(shown.prefs),renamePage,
+  return {prefs:shown.prefs,open,random,dislike:()=>random(shown.prefs),renamePage,syncAppearance,
     background:<>
       <Wallpaper key={(shown.empty?'pending:':'')+shown.prefs.scene+(shown.prefs.scene==='mac'?(shown.prefs.macVideo?effectiveMacId+':video':shown.prefs.macId):shown.src)+stream+(original?':original':'')} {...shown} original={!!original} macId={effectiveMacId} stream={stream} fail={()=>setError('当前设备无法显示该背景，请换一张壁纸。')}/>
       {!draft&&error&&<p className="desk-warning" role="status">{error}</p>}
@@ -523,6 +537,18 @@ export function useWallpaper(view:WorkbenchView,openingSeed:number,canManage:boo
           </div>
           <p className="desk-desktop-only">从浏览器书签栏拖到桌面，或导入浏览器导出的 HTML 文件。</p>
           {dirty&&<small>请先保存设置，再批量整理。</small>}
+          {pages.backup&&<>
+            <strong>备份与迁移</strong>
+            <div className="desk-settings-actions">
+              <button type="button" onClick={pages.backup.exportHtml}><Download size={15}/>导出书签 HTML</button>
+              <button type="button" onClick={pages.backup.exportJson}><Download size={15}/>导出工作台配置</button>
+              <label className="desk-import-json-btn"><Upload size={15}/>导入配置 JSON<input type="file" accept="application/json,.json" hidden onChange={e=>{
+                const file=e.target.files?.[0];e.target.value='';
+                if(file)void pages.backup!.importJson(file);
+              }}/></label>
+            </div>
+            <small>支持将个人书签导出为通用浏览器 HTML，或完整备份布局、组件与外观设置。</small>
+          </>}
         </div>}
         {section==='快捷操作'&&<div className="desk-pane desk-fields"><strong>快捷操作</strong>{extras}</div>}
         {section==='NAS 应用导入'&&<div className="desk-pane desk-fields">
@@ -584,8 +610,38 @@ export function useWallpaper(view:WorkbenchView,openingSeed:number,canManage:boo
             getPreview={name=>pages.pagePreview?.(name)}
             onReorder={next=>setOrder(next)}
             onRemove={name=>setOrder(visiblePages.filter(n=>n!==name))}/>
+          {!!pages.removedDefaultGroups?.length&&pages.restoreGroup&&<div className="desk-hidden-groups">
+            <strong>已隐藏的默认分页</strong>
+            <div className="desk-hidden-group-pills">
+              {pages.removedDefaultGroups.map(name=><button key={name} type="button" disabled={dirty} onClick={()=>void pages.restoreGroup!(name)}>+ 恢复「{name}」</button>)}
+            </div>
+          </div>}
+          {!!pages.history?.items.length&&<details className="desk-layout-history">
+            <summary><History size={15}/>布局历史版本（最近 {pages.history.items.length} 次）</summary>
+            <ul>
+              {pages.history.items.map((item,i)=><li key={item.at+'-'+i}>
+                <span>
+                  <b>{new Date(item.at).toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit'})}</b>
+                  <small>{(item.layout.groups?.length||0)} 页 · {(item.layout.bookmarks?.length||0)} 书签 · {(item.layout.widgets?.length||0)} 组件</small>
+                </span>
+                <button type="button" className="btn btn-white" disabled={dirty} onClick={()=>{close();void pages.history!.restore(item.layout);}}>恢复此版本</button>
+              </li>)}
+            </ul>
+          </details>}
         </div>}
         <div className="desk-pane desk-fields desk-basics" hidden={section!=='基础设置'}>
+          {pages.spaces&&<div className="desk-space-panel">
+            <div className="desk-section-head">
+              <strong><Layers size={15}/>工作空间</strong>
+              <small>按场景保存独立布局与壁纸</small>
+            </div>
+            <div className="desk-space-pills" role="group" aria-label="切换工作空间">
+              {spaceNames.map(sp=><button key={sp} type="button" aria-pressed={pages.spaces!.active===sp} disabled={dirty}
+                onClick={()=>{if(sp!==pages.spaces!.active){close();void pages.spaces!.switchTo(sp);}}}>
+                {sp}{pages.spaces!.saved.includes(sp)&&sp!==pages.spaces!.active&&<i className="desk-space-saved" aria-hidden="true"/>}
+              </button>)}
+            </div>
+          </div>}
           <div className="desk-section-head">
             <strong>桌面布局</strong>
             <button type="button" className="desk-section-reset" onClick={e=>showPreview(e.currentTarget)}>
