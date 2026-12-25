@@ -376,7 +376,7 @@ export function TaskEditor({view,draft,close,save,connected,remember,tasks=[],fi
       {dates.map(({at,label,text:subject,deadline})=>{
         const lead=suggestedOffset(at,deadline,subject);
         const value=localTime(at),selected=value===when;
-        const singleAdopt=dates.length===1&&(!draft.task||(!draft.remindAt&&!draft.recurrence));
+        const singleAdopt=dates.length===1;
         const existing=tasks.find(t=>t.id!==draft.task?.id&&t.remindAt===at&&(t.text===subject||splitIds.includes(t.id)));
         const exists=existing&&!incomplete.has(existing.id);
         const applyDate=()=>{
