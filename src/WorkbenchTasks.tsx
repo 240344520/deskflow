@@ -132,6 +132,7 @@ export function TaskEditor({view,draft,close,save,connected,remember,tasks=[],fi
   const [adding,setAdding]=useState(false);
   const [incomplete,setIncomplete]=useState<Set<string>>(()=>new Set());
   const [timeVal,setTimeVal]=useState<TaskTimeValue>(()=>initialTimeValue(draft,calendarDay));
+  const [timeEdited,setTimeEdited]=useState(false);
   const [cycle,setCycle]=useState<NonNullable<DeskTask['cycle']>>(draft.cycle??{});
   const [inToday,setInToday]=useState(()=>!draft.remindAt&&(!draft.task||!!draft.memo||!!draft.date&&draft.date<=todayStr));
   const [priority,rank]=useState(draft.priority??4);
@@ -160,6 +161,7 @@ export function TaskEditor({view,draft,close,save,connected,remember,tasks=[],fi
   function applyTimeChange(next:TaskTimeValue){
     const prevMode=timeVal.mode;
     setTimeVal(next);
+    setTimeEdited(next.mode!=='none');
     if(next.lunar!==!!cycle.lunar)setCycle(c=>({...c,lunar:next.lunar,anchor:undefined}));
     if(next.mode==='none'){
       setInToday(true);
@@ -180,8 +182,13 @@ export function TaskEditor({view,draft,close,save,connected,remember,tasks=[],fi
   };
   const [split,setSplit]=useState<{id:string;title:string;body:string;pending:typeof files.pending}>();
   const [splitIds,setSplitIds]=useState<string[]>([]);
-  const replaced=!!split&&!!finishSplit&&!adding&&!incomplete.size&&timeVal.mode==='none'&&!draft.remindAt&&!draft.date&&!recurrence&&
-    split.title===text&&split.body===description&&split.pending===files.pending&&tasks.some(t=>t.id===split.id&&!t.done&&t.description===description&&t.remindAt);
+  const parentUnscheduled=!timeEdited&&!draft.remindAt&&!recurrence&&(
+    timeVal.mode==='none'||(!!draft.task&&timeVal.mode==='allDay'&&timeVal.date===(draft.date||'')&&!timeVal.endDate)
+  );
+  const activeSplits=tasks.filter(t=>splitIds.includes(t.id)&&!t.done&&t.remindAt);
+  const replaced=!!split&&!!finishSplit&&!adding&&!incomplete.size&&parentUnscheduled&&
+    split.body===description&&split.pending===files.pending&&activeSplits.length>0&&
+    activeSplits.some(t=>(t.description??'')===description);
   const quick=connected&&!calendarDay&&!draft.task&&timeVal.mode==='none'?quickReminder(text,Date.now()):undefined;
   const when=timeVal.mode==='single'||timeVal.mode==='range'?timeVal.start:'';
   const allDayBase=timeVal.mode==='allDay'&&timeVal.date?`${timeVal.date}T09:00`:'';
@@ -365,10 +372,11 @@ export function TaskEditor({view,draft,close,save,connected,remember,tasks=[],fi
     </div>
     {!!dates.length&&<section className="task-dates" aria-labelledby="task-dates-heading">
       <h3 id="task-dates-heading">从详情识别到 {dates.length} 条提醒</h3>
+      {replaced&&<p className="task-dates-note">已拆出 {activeSplits.length} 条独立提醒，点「完成拆分」或关闭将自动{draft.task?'移除原待办':'清理当前草稿'}。</p>}
       {dates.map(({at,label,text:subject,deadline})=>{
         const lead=suggestedOffset(at,deadline,subject);
         const value=localTime(at),selected=value===when;
-        const singleNew=!draft.task&&dates.length===1;
+        const singleAdopt=dates.length===1&&(!draft.task||(!draft.remindAt&&!draft.recurrence));
         const existing=tasks.find(t=>t.id!==draft.task?.id&&t.remindAt===at&&(t.text===subject||splitIds.includes(t.id)));
         const exists=existing&&!incomplete.has(existing.id);
         const applyDate=()=>{
@@ -377,6 +385,7 @@ export function TaskEditor({view,draft,close,save,connected,remember,tasks=[],fi
             return;
           }
           setTimeVal({mode:'single',date:value.slice(0,10),endDate:'',start:value,end:'',lunar:!!cycle.lunar});
+          setTimeEdited(true);
           setEditingCustom(null);setOffsets([lead]);
         };
         return <div key={at} data-selected={selected||undefined}>
@@ -385,8 +394,8 @@ export function TaskEditor({view,draft,close,save,connected,remember,tasks=[],fi
             <span><b>{label} · {subject}</b><small>事项 {value.slice(5).replace('T',' ')}{!selected&&(' · '+(lead?'提前 '+lead+' 分钟':'到点提醒'))}</small></span>
           </button>
           {selected&&<span className="task-date-selected"><CheckCircle2 size={14} aria-hidden="true"/>已选</span>}
-          {!selected&&singleNew&&!existing&&<button type="button" onClick={applyDate}>采用时间</button>}
-          {!selected&&addReminder&&(!singleNew||!!existing)&&<button type="button" aria-live="polite" disabled={adding} title={exists?"打开已创建的提醒":undefined} onClick={async()=>{
+          {!selected&&singleAdopt&&!existing&&<button type="button" onClick={applyDate}>采用时间</button>}
+          {!selected&&addReminder&&(!singleAdopt||!!existing)&&<button type="button" aria-live="polite" disabled={adding} title={exists?"打开已创建的提醒":undefined} onClick={async()=>{
             if(exists){setRelated(existing);return;}
             setAdding(true);
             try{
