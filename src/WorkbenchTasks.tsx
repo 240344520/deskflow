@@ -179,6 +179,7 @@ export function TaskEditor({view,draft,close,save,connected,remember,tasks=[],fi
     setText(title);describe(body);remember?.(title,body);
   };
   const [split,setSplit]=useState<{id:string;title:string;body:string;pending:typeof files.pending}>();
+  const [splitIds,setSplitIds]=useState<string[]>([]);
   const replaced=!!split&&!!finishSplit&&!adding&&!incomplete.size&&timeVal.mode==='none'&&!draft.remindAt&&!draft.date&&!recurrence&&
     split.title===text&&split.body===description&&split.pending===files.pending&&tasks.some(t=>t.id===split.id&&!t.done&&t.description===description&&t.remindAt);
   const quick=connected&&!calendarDay&&!draft.task&&timeVal.mode==='none'?quickReminder(text,Date.now()):undefined;
@@ -235,6 +236,10 @@ export function TaskEditor({view,draft,close,save,connected,remember,tasks=[],fi
     if(!title)throw Error('请填写标题。');
     if(calendarDay&&when&&!when.startsWith(calendarDay))throw Error('请选择 '+calendarDay+' 当天的事项时间。');
     if(recurrence&&!remindAt&&!nextDate)throw Error('设置重复前，请先选择事项时间。');
+    if(!draft.task&&remindAt&&splitIds.length){
+      const dup=tasks.find(t=>splitIds.includes(t.id)&&!t.done&&t.remindAt===remindAt&&(t.description??'').trim()===description.trim());
+      if(dup)throw Error('该时间已通过「创建提醒」建好，如需保留其他时间请先修改时间，或直接取消关闭。');
+    }
     if(!await save({...draft,reminderOffsets,snoozeAt,...plan,newId:files.id,text:title,description:description.trim()?description:undefined,remindAt,habit:recurrence?draft.habit:undefined,priority:priority===4?undefined:priority,recurrence:recurrence||undefined,date:nextDate,memo:!remindAt&&!nextDate&&inToday||undefined}))throw Error('未保存，请核对最新清单后重试。');
     await files.upload();
   }}>
@@ -363,23 +368,31 @@ export function TaskEditor({view,draft,close,save,connected,remember,tasks=[],fi
       {dates.map(({at,label,text:subject,deadline})=>{
         const lead=suggestedOffset(at,deadline,subject);
         const value=localTime(at),selected=value===when;
-        const existing=tasks.find(t=>t.id!==draft.task?.id&&t.remindAt===at&&t.text===subject);
+        const singleNew=!draft.task&&dates.length===1;
+        const existing=tasks.find(t=>t.id!==draft.task?.id&&t.remindAt===at&&(t.text===subject||splitIds.includes(t.id)));
         const exists=existing&&!incomplete.has(existing.id);
+        const applyDate=()=>{
+          if(exists){
+            showSiteToast({type:'info',text:'该时间已单独创建为提醒，点击右侧「已创建」可查看。'});
+            return;
+          }
+          setTimeVal({mode:'single',date:value.slice(0,10),endDate:'',start:value,end:'',lunar:!!cycle.lunar});
+          setEditingCustom(null);setOffsets([lead]);
+        };
         return <div key={at} data-selected={selected||undefined}>
-          <button type="button" aria-pressed={selected} onClick={()=>{
-            setTimeVal({mode:'single',date:value.slice(0,10),endDate:'',start:value,end:'',lunar:!!cycle.lunar});
-            setEditingCustom(null);setOffsets([lead]);
-          }}>
+          <button type="button" aria-pressed={selected} onClick={applyDate}>
             <Clock3 size={17} aria-hidden="true"/>
             <span><b>{label} · {subject}</b><small>事项 {value.slice(5).replace('T',' ')}{!selected&&(' · '+(lead?'提前 '+lead+' 分钟':'到点提醒'))}</small></span>
           </button>
           {selected&&<span className="task-date-selected"><CheckCircle2 size={14} aria-hidden="true"/>已选</span>}
-          {!selected&&addReminder&&<button type="button" aria-live="polite" disabled={adding} title={exists?"打开已创建的提醒":undefined} onClick={async()=>{
+          {!selected&&singleNew&&!existing&&<button type="button" onClick={applyDate}>采用时间</button>}
+          {!selected&&addReminder&&(!singleNew||!!existing)&&<button type="button" aria-live="polite" disabled={adding} title={exists?"打开已创建的提醒":undefined} onClick={async()=>{
             if(exists){setRelated(existing);return;}
             setAdding(true);
             try{
               const item=existing??{id:deskId(),text:subject,description,remindAt:at,reminderOffsets:lead?[lead]:undefined,done:false};
               if(!existing&&!await addReminder(item))return;
+              setSplitIds(old=>old.includes(item.id)?old:[...old,item.id]);
               try{
                 await files.upload(item.id);
                 setSplit({id:item.id,title:text,body:description,pending:files.pending});

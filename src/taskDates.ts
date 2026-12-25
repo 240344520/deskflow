@@ -11,7 +11,7 @@ export function taskDates(body:string,now=Date.now(),title=""){
   const dates:{label:string;text:string;at:number;deadline:boolean}[]=[];
   const today=new Date(now+8*3600000);
   body=body.replace(/(\d)\s+(?=[年月日号点])/g,'$1').replace(/([年月])\s+(?=\d)/g,'$1');
-  const pattern=/(?:(\d{4})年)?(\d{1,2})月(\d{1,2})[日号]?(?:\s*([至到~～—-])\s*(?:(\d{1,2})月)?(\d{1,2})[日号]?)?\s*(上午|早上|下午|晚上|中午)?\s*(?:(\d{1,2})(?:[:：](\d{2})|点(半|\d{1,2}分?)?))?\s*(以前|之前|前(?!往))?/g;
+  const pattern=/(?:(\d{4})年)?(\d{1,2})月(\d{1,2})[日号]?(?:\s*([至到~～—-])\s*(?:(\d{1,2})月)?(\d{1,2})[日号]?)?(?:\s*[（(]?(?:星期|礼拜|周)[一二三四五六日天][）)]?)?\s*(上午|早上|下午|晚上|中午)?\s*(?:(\d{1,2})(?:[:：](\d{2})|点(半|\d{1,2}分?)?))?\s*(以前|之前|前(?!往))?/g;
   for(const match of body.matchAll(pattern)){
     const [raw,y,m,d,,m2,d2,period,h,mm,part,before]=match;
     const left=body.slice(Math.max(0,match.index-48),match.index).split(/[。；;，,\n]/).pop()!;
@@ -37,7 +37,7 @@ export function taskDates(body:string,now=Date.now(),title=""){
       }
       const at=+time-8*3600000;
       if(at<=now||dates.some(x=>x.at===at))continue;
-      const text=context.replace(/于\s+/,'').replace(/^[一二三四五六七八九十]+、/,'').replace(/[：:于在从\s]+$/,'').trim().slice(0,40)||'日程';
+      const text=context.replace(/于\s+/,'').replace(/^(?:[一二三四五六七八九十]+|\d+)[、.．]\s*/,'').replace(/[：:于在从\s]+$/,'').trim().slice(0,40)||'日程';
       if(dates.length>=30)break;
       dates.push({at,deadline,text,label:(date.getUTCMonth()+1)+'月'+date.getUTCDate()+'日'+(before?'前':'')});
     }
