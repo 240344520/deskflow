@@ -320,6 +320,7 @@ deskflow/
 ├── scripts/notify.mjs    # 命令行消息推送脚本
 ├── config/               # 多设备监控配置示例
 ├── docs/screenshots/     # README 全场景界面预览图
+├── DESIGN_SYSTEM.md      # UI 视觉标尺、4px 间距 Token 与共享交互原语规范
 ├── Dockerfile            # 多阶段轻量镜像构建
 └── docker-compose.yml    # 一键容器编排
 ```
