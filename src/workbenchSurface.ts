@@ -119,10 +119,11 @@ export function useSurface(p:Preferences,root:RefObject<HTMLDivElement|null>){
     };
   },[sample,id,p.autoContrast,p.brightness,p.transparency,root]);
   const gradTopWeight=p.scene==='gradient'?Math.max(0,Math.min(1,0.5-0.4*Math.cos(p.angle*Math.PI/180))):0.5;
+  const sceneFallback=p.scene==='cloud'?190:p.scene==='aurora'?solid(sceneChrome.aurora):80;
   const color=p.scene==='color'?solid(p.color):p.scene==='gradient'?(solid(p.color)+solid(p.endColor))/2:
-    id===sample?.id?sample.mean:p.scene==='cloud'?190:80;
+    id===sample?.id?sample.mean:sceneFallback;
   const topColor=p.scene==='color'?solid(p.color):p.scene==='gradient'?solid(p.color)*gradTopWeight+solid(p.endColor)*(1-gradTopWeight):
-    id===sample?.id?sample.topMean:p.scene==='cloud'?190:80;
+    id===sample?.id?sample.topMean:sceneFallback;
   const light=p.autoContrast&&color*p.brightness/100>158;
   const headerLight=p.autoContrast&&topColor*p.brightness/100>158;
   const chromeColor=(()=>{
@@ -177,7 +178,7 @@ export function useGrid(root:RefObject<HTMLDivElement|null>,columns:number,gap:n
     if(!area)return;
     const observer=new ResizeObserver(([entry])=>{
       const desktopFine=matchMedia('(min-width:1000px) and (hover:hover) and (pointer:fine)').matches;
-      const base=columns?Math.min(innerWidth*.38,200):desktopFine?228:
+      const base=columns?Math.min(innerWidth*.38,164):desktopFine?228:
         Math.max(132,Math.min(176,innerWidth*.25));
       const width=entry.contentRect.width;
       let capacity=!columns&&innerWidth<=340?2:Math.max(1,Math.min(columns||12,Math.floor((width+gap)/(gap+base))));

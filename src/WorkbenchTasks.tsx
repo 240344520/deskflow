@@ -152,7 +152,7 @@ export function TaskEditor({view,draft,close,save,connected,remember,tasks=[],fi
     setEditingCustom(cur=>cur===index?null:cur);
   }
   const [offsets,setOffsets]=useState<number[]>(()=>{
-    if(draft.allDay){
+    if(draft.allDay||(!draft.remindAt&&draft.date)){
       if(draft.remindAt&&draft.reminderOffsets?.length!==0)return draft.reminderOffsets??[0];
       return [];
     }
@@ -731,7 +731,7 @@ export default function Tasks({view,id:widgetId,drafts,visible,tasks,save,postpo
     {connected&&<button type="button" title="添加带提醒的待办" aria-label="设置提醒" disabled={full} className="desk-quick-alarm" onClick={()=>edit(entry)}><Bell size={16}/>{quick&&<time>{reminderText(quick.remindAt,now)}</time>}</button>}
     <button type="button" aria-label="添加待办" disabled={full||!entry.text.trim()} onClick={()=>{void submit(entry);field.current?.focus();}}><Send size={18}/></button>
   </div>;
-  const completed=deleted?.completion?tasks.find(t=>t.id===deleted.task.id&&t.done&&t.completedAt===deleted.completion):undefined;
+  const completed=deleted?.completion?tasks.find(t=>t.id===deleted.task.id&&t.done):undefined;
   const undo=deleted&&(deleted.completion?!!completed:!full&&!tasks.some(t=>t.id===deleted.task.id))&&
     <button type="button" className="desk-task-undo" onClick={()=>{
       const items=tasks.filter(t=>t!==completed);

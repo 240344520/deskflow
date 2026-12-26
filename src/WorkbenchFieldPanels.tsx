@@ -217,12 +217,11 @@ function TimeSelectBox({title,dayLabel,value,scrollHint,open,onOpenChange,onChan
             if(parsed!==null){setText(parsed);onChange(parsed);}
             onOpenChange(false);
           }else if(e.key==='Escape'){
-            e.stopPropagation();
-            onOpenChange(false);
+            if(open){e.preventDefault();e.stopPropagation();onOpenChange(false);}
           }else if(e.key==='ArrowUp'||e.key==='ArrowDown'){
             e.preventDefault();
             const [h,m]=(value||'09:00').split(':').map(Number);
-            const total=((h*60+m)+(e.key==='ArrowUp'?15:-15)+1440)%1440;
+            const total=((h*60+m)+(e.key==='ArrowDown'?15:-15)+1440)%1440;
             const next=`${pad2(Math.floor(total/60))}:${pad2(total%60)}`;
             setText(next);onChange(next);
           }
@@ -296,8 +295,12 @@ export function TaskTimePanel({value,fixedDay,onChange,close}:TaskTimeProps&{clo
       const prevDur=Math.round((+new Date(`${endDay}T${endClock}`)- +new Date(`${startDay}T${startClock}`))/60000);
       if(prevDur>0){
         const shifted=shiftDateTime(startDay,next,prevDur);
-        if(!fixedDay)setEndDay(shifted.day);
-        setEndClock(shifted.clock);
+        if(fixedDay){
+          setEndClock(shifted.day!==startDay?'23:59':shifted.clock);
+        }else{
+          setEndDay(shifted.day);
+          setEndClock(shifted.clock);
+        }
       }
     }
     setStartClock(next);

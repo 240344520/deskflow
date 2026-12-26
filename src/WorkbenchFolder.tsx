@@ -141,7 +141,7 @@ export function FolderCard({capacity,cellWidth,position,size,resize,folder,folde
       if(menu.current)showWorkbenchMenu(menu.current,box.left,box.bottom);
     }}>
     {typeof children==='function'?children(display):children}{grip}
-    <div ref={menu} popover="manual" className="workbench-tool-menu" role="group" aria-label={folder.name+'的操作'}>
+    <div ref={menu} id={'desk-folder-menu-'+folder.id} popover="manual" className="workbench-tool-menu" role="group" aria-label={folder.name+'的操作'}>
       <CardSizes touchOnly size={size} choose={option=>{open(undefined);resize(option);}}/>
       <button type="button" onClick={()=>open('open')}><FolderOpen size={16}/>打开文件夹</button>
       {onMovePage&&groupNames.length>1&&<button type="button" className="desk-touch-action" onClick={()=>{menu.current?.hidePopover();onMovePage();}}><Layers size={16}/>移动到分页…</button>}

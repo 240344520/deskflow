@@ -68,11 +68,11 @@ export function PagePreviewStage({preview,backdrop}:{preview?:PagePreview;backdr
         if(item.kind==='folder'){
           const icons=(item.folderIcons??[]).slice(0,4);
           return <div key={item.id} className="desk-mini-tile desk-mini-folder" style={style}>
-            {icons.length>0?icons.map((src,i)=><img key={i} src={src} alt="" loading="lazy" decoding="async"/>):<span className="desk-mini-dot"/>}
+            {icons.length>0?icons.map((src,i)=><img key={i} src={src} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={e=>{e.currentTarget.style.display='none';}}/>):<span className="desk-mini-dot"/>}
           </div>;
         }
         return <div key={item.id} className="desk-mini-tile desk-mini-tool" style={style}>
-          {item.icon?<img src={item.icon} alt="" loading="lazy" decoding="async"/>:<span className="desk-mini-dot"/>}
+          {item.icon?<img src={item.icon} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={e=>{e.currentTarget.style.display='none';}}/>:<span className="desk-mini-dot"/>}
           <span className="desk-mini-lines"><i/><i/></span>
         </div>;
       })}
@@ -87,6 +87,7 @@ export function PageDots({names,current,choose,dragging,target,add,reorder,menu,
     if(open)document.body.dataset.deskOverviewOpen='true';
     else delete document.body.dataset.deskOverviewOpen;
   };
+  useEffect(()=>()=>{delete document.body.dataset.deskOverviewOpen;},[]);
   const context=(name:string)=>(event:React.MouseEvent)=>{
     event.preventDefault();event.stopPropagation();
     clearDismiss();

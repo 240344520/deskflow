@@ -24,7 +24,7 @@ export function Field({label,text,content,date,panelWidth,compact,color,disabled
   const anchor=useRef<HTMLButtonElement>(null);
   const [parent,setParent]=useState<Element|null>(null);
   const open=trigger['aria-expanded'];
-  useLayoutEffect(()=>setParent(anchor.current!.closest('.desk-field-popup,dialog')),[]);
+  useLayoutEffect(()=>setParent(anchor.current!.closest('.desk-field-popup,dialog')??document.body),[]);
   useLayoutEffect(()=>{
     if(!open)return;
     const button=anchor.current!,popup=menu.current!;
@@ -45,6 +45,7 @@ export function Field({label,text,content,date,panelWidth,compact,color,disabled
     const start=button.getBoundingClientRect();
     const scroll=(event:Event)=>{
       if(popup.contains(event.target as Node))return;
+      if(popup.contains(document.activeElement)){place();return;}
       const rect=button.getBoundingClientRect();
       if(date&&rect.top>=0&&rect.bottom<=innerHeight){place();return;}
       if(Math.abs(rect.top-start.top)>1||Math.abs(rect.left-start.left)>1)popup.hidePopover();

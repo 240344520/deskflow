@@ -149,6 +149,7 @@ export default function Calendar({studio,active}:{studio:ReturnType<typeof useSt
       if(!previewItems.length)return null;
       const showBelow=hoverDay.top<180;
       const left=Math.max(150,Math.min(window.innerWidth-150,hoverDay.left));
+      const portalHost=document.querySelector('dialog[open]')??document.body;
       return createPortal(<div className="desk-calendar-preview" role="tooltip"
         style={{left,top:showBelow?hoverDay.bottom+8:hoverDay.top-8,transform:showBelow?'translate(-50%,0)':'translate(-50%,-100%)'}}>
         <div className="desk-cal-pv-head">
@@ -158,9 +159,9 @@ export default function Calendar({studio,active}:{studio:ReturnType<typeof useSt
         </div>
         <ul>{previewItems.slice(0,5).map(item=><li key={item.key} data-kind={item.kind}><i aria-hidden="true"/><span>{item.text}</span>{item.tag&&<small>{item.tag}</small>}</li>)}</ul>
         {previewItems.length>5&&<p>还有 {previewItems.length-5} 项，点击查看全部</p>}
-      </div>,document.body);
+      </div>,portalHost);
     })()}
-    {date&&<WorkbenchEditor browse title={dayTitle} titleAction={<span className="desk-task-meta">{days.find(d=>d.date===date)?.full}</span>} close={()=>pick(undefined)} save={async()=>{}} done="">
+    {date&&<WorkbenchEditor browse title={dayTitle} titleAction={<span className="desk-task-meta">{days.find(d=>d.date===date)?.full}</span>} close={()=>{pick(undefined);}} save={async()=>{}} done="">
       <div className="desk-agenda">
         <nav className="desk-week" aria-label="选择日期">
           <div><button type="button" aria-label="上一周" onClick={()=>selectDay(offsetDay(-7))}><ChevronLeft size={16}/></button>

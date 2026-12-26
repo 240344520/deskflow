@@ -19,10 +19,23 @@ export function taskDates(body:string,now=Date.now(),title=""){
     const context=(left.trim()+' '+right).trim();
     const deadline=!!before||/截止|截至|最晚|提交|上交|报送|交付|交稿|交齐|交回|到期/.test(context);
     if(!deadline&&!h&&!/会议|开会|参会|述职|汇报|培训|面试|答辩|评审|报到|出发|预约|考试|联欢|见面|活动/.test(context))continue;
-    let hour=Number(h??9);
+    const defaultHour=period==='下午'?14:period==='晚上'?19:period==='中午'?12:9;
+    let hour=h!==undefined?Number(h):defaultHour;
     const min=Number(mm??(part==='半'?30:part?.replace('分','')||0));
-    if(hour>23||min>59||period&&(!h||hour>12||hour===0))continue;
-    if(period)hour=hour%12+(/下午|晚上|中午/.test(period)?12:0);
+    if(hour>23||min>59)continue;
+    if(period&&h!==undefined){
+      if(period==='中午'){
+        if(hour>=1&&hour<=4)hour+=12;
+        else if(hour<11||hour>14)continue;
+      }else if(period==='下午'||period==='晚上'){
+        if(hour===0)continue;
+        if(hour<12)hour+=12;
+        else if(hour===12&&period==='晚上')hour=23;
+      }else if(period==='上午'||period==='早上'){
+        if(hour>12)continue;
+        if(hour===12)hour=0;
+      }
+    }
     const year=y?Number(y):today.getUTCFullYear()+(today.getUTCMonth()>=9&&+m<=3?1:0);
     const start=new Date(Date.UTC(year,+m-1,+d,hour,min));
     if(start.getUTCMonth()!==+m-1||start.getUTCDate()!==+d)continue;
@@ -49,7 +62,7 @@ export function taskDates(body:string,now=Date.now(),title=""){
     for(const item of dates){
       let subject=item.text;
       if(subject.startsWith(topic))subject=subject.slice(topic.length).replace(/^[：:\s]+/,'');
-      if(!subject||topic.endsWith(subject)){item.text=topic.slice(0,160);continue;}
+      if(!subject||topic.endsWith(subject)||topic.includes(subject)){item.text=topic.slice(0,160);continue;}
       const prefix=topic.length>40?Array.from(topic).slice(0,36).join('')+'…':topic;
       item.text=prefix+' · '+subject;
     }

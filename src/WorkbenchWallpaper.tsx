@@ -102,7 +102,7 @@ function same(a:SceneChoice,b:SceneChoice){
 }
 function wallpaperKey(s:SceneChoice,custom?:string){
   switch(s.scene){
-    case 'mac':return 'mac:'+s.macId;
+    case 'mac':return 'mac:'+s.macId+(s.macVideo?':video':'');
     case 'custom':return 'custom:'+(custom??'local');
     case 'color':return 'color:'+s.color.toLowerCase();
     case 'gradient':return 'gradient:'+s.color.toLowerCase()+':'+s.endColor.toLowerCase()+':'+s.angle;
@@ -481,7 +481,7 @@ export function useWallpaper(view:WorkbenchView,openingSeed:number,canManage:boo
     initial.current=JSON.stringify(prefs);markEngine(false);showIndex(menu);
     setWallOpened(!menu&&(tab??section)==='壁纸设置');
     setOrder(remove&&pages.names.length>1?pages.names.filter(n=>n!==remove):null);setDeleteFrom(new Set());setSection(tab??section);setDraft(prefs);setError('');};
-  const change:Change=patch=>{if(patch.scene||patch.macId!==undefined||patch.macVideo!==undefined||patch.color!==undefined)setError('');setDraft({...prefs,...patch});};
+  const change:Change=patch=>{setError('');setDraft({...prefs,...patch});};
   const remote=cloud&&!pending?settingsPath+'/'+cloud:'';
   const starred=prefs.favorites.some(s=>same(s,prefs));
   async function renamePage(previous:string,name:string){

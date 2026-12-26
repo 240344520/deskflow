@@ -427,9 +427,9 @@ function WorkbenchDirectory({openingSeed,remoteRevision,view,tools:shared,groups
       const map=await refreshBookmarkIcons(view,list.map(b=>b.url));
       if(!map.size){showSiteToast({type:'info',text:'暂无可更新的图标'});return;}
       let changed=0;
-      const original=new Set(list);
+      const targetIds=new Set(list.map(b=>b.id));
       const next=(layoutRef.current.bookmarks??[]).map(b=>{
-        if(!original.has(b)||b.icon)return b;
+        if(!targetIds.has(b.id))return b;
         const icon=map.get(b.url);
         if(!icon||icon===b.icon)return b;
         changed++;return {...b,icon};

@@ -32,7 +32,7 @@ export function useDeskPages(names:string[],current:string,select:(name:string)=
   useLayoutEffect(()=>{
     function scroll(e:WheelEvent){
       if(held||names.length<2||e.ctrlKey||e.shiftKey||e.defaultPrevented||!(e.target instanceof Element)||
-        !e.target.closest('.workbench-page,.site-header')||e.target.closest('dialog,[popover],input,textarea,select,[contenteditable=true],.desk-dots,.desk-search')||
+        !e.target.closest('.workbench-page,.site-header')||e.target.closest('dialog,[popover],input,textarea,select,[contenteditable=true],.desk-dots,.desk-search,.desk-note-tabs,.desk-task-tabs,.desk-music-queue')||
         document.querySelector('dialog[open],.workbench-tool-menu:popover-open'))return;
       const dx=e.deltaX*(e.deltaMode===1?16:e.deltaMode===2?innerWidth:1);
       if(!dx||Math.abs(e.deltaX)<1.25*Math.abs(e.deltaY))return;

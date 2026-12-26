@@ -140,7 +140,9 @@ export function TaskMenu({task,actions,showButton=true}:{showButton?:boolean;tas
   const {menu,trigger,panel}=useWorkbenchMenu();
   const later=(minutes?:number)=>{
     const at=minutes?(Math.floor(Date.now()/60000)+minutes)*60000:tomorrowAtNine();
-    actions.change(task.remindAt?{snoozeAt:at}:{done:false,date:undefined,memo:undefined,remindAt:at});
+    actions.change(task.remindAt
+      ?{snoozeAt:at,snoozedFrom:task.remindAt}
+      :{done:false,date:undefined,memo:undefined,allDay:undefined,duration:undefined,remindAt:at});
   };
   return <>
     {showButton&&<button type="button" className="desk-task-more" {...trigger} aria-label={'更多操作 · '+task.text}

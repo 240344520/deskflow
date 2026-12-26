@@ -721,7 +721,7 @@ body:has(.desk-pages[data-choosing=true],.workbench-directory[data-selecting]) :
 .desk-sample{display:grid;grid-template-columns:30% 1fr;gap:20px;margin-bottom:12px;align-items:center}
 .desk-sample>div:first-child{border-radius:12px;height:84px;overflow:hidden;background-size:cover}
 .desk-sample img{width:100%;height:100%;object-fit:cover}
-.desk-scene iframe{position:absolute;inset:0;width:100%;height:100%;border:0;pointer-events:none}
+:is(.desk-scene,.desk-live) iframe{position:absolute;inset:0;width:100%;height:100%;border:0;pointer-events:none}
 .desk-sample>div+div{display:grid;gap:6px}
 .desk-libraries{display:flex;border-radius:10px;background:color-mix(in srgb,var(--muted) 8%,transparent);padding:3px;margin-bottom:10px}
 .desk-picker .desk-libraries button{display:flex;align-items:center;justify-content:center;gap:5px;flex:1;min-width:0;padding:7px 4px;border-radius:8px;white-space:nowrap}
@@ -1250,8 +1250,8 @@ a.workbench-card>.desk-status{position:absolute;right:10px;top:10px;margin:0}
 .desk-widget-body :is(input,textarea,[contenteditable=true]){user-select:text;-webkit-user-select:text}
 :where(.desk-widget:is([data-widget=待办],[data-widget=日历],[data-widget=设备状态])) .desk-widget-body :is(div,form,label),
 .desk-widget-body > :is(form,label){display:flex;align-items:center;justify-content:space-between;gap:6px;overflow-wrap:anywhere}
-.desk-widget :is(a,button,input){font:inherit;color:inherit;background:transparent;border:0;cursor:pointer;border-radius:8px;-webkit-tap-highlight-color:transparent}
-.desk-widget button{padding:3px 6px}
+:where(.desk-widget) :where(a,button,input){font:inherit;color:inherit;background:transparent;border:0;cursor:pointer;border-radius:8px;-webkit-tap-highlight-color:transparent}
+:where(.desk-widget button){padding:3px 6px}
 .desk-widget .desk-calendar [aria-current=date]{background:var(--desk-inner-hover)}
 @media(hover:hover) and (pointer:fine){
  .desk-widget button:hover{background:var(--desk-inner-hover)}
@@ -1320,13 +1320,13 @@ a.workbench-card>.desk-status{position:absolute;right:10px;top:10px;margin:0}
 @media(prefers-reduced-motion:no-preference){
   .desk-height::before{transition:width .15s,opacity .15s}
 }
-.desk-widget-body .desk-inbox{text-align:left}
-.desk-widget-body .desk-inbox b{font-size:23px}
-.desk-widget-body .desk-inbox span{display:block;margin-top:8px}
+:where(.desk-widget-body .desk-inbox){text-align:left}
+:where(.desk-widget-body .desk-inbox b){font-size:23px}
+:where(.desk-widget-body .desk-inbox span){display:block;margin-top:8px}
 .desk-widget .desk-calendar{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;font-size:12px;line-height:15px}
 .desk-widget .desk-calendar span{border-radius:8px}
 .desk-home{display:flex;flex-wrap:wrap;gap:6px}
-.desk-home a{background:#ffffff25;padding:6px 9px}
+:where(.desk-home a){background:#ffffff25;padding:6px 9px}
 .desk-settings-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .desk-settings-actions button{min-height:42px;justify-content:center}
 .desk-shortcuts{margin:0;padding:8px 14px;border-radius:12px;background:var(--field-fill);font-size:13px}
@@ -1478,7 +1478,8 @@ a.workbench-card>.desk-status{position:absolute;right:10px;top:10px;margin:0}
 }
 .desk-board .desk-capture>button:not(:last-child){margin-block:4px}
 .workbench-directory:not([data-card-light=true]) .desk-widget .desk-capture{--field-focus:#a9cbfa}
-.desk-capture button,.desk-task-list button{flex:none;justify-content:center;padding:0;width:26px;height:26px}
+.desk-capture button,.desk-task-list button:not(.desk-task-retry){flex:none;justify-content:center;padding:0;width:26px;height:26px}
+.desk-task-list .desk-task-retry{display:inline-flex;align-items:center;gap:4px;width:auto;height:auto;padding:2px 8px;border-radius:999px;background:var(--desk-inner-bg);font-size:12px;font-weight:550;white-space:nowrap}
 .desk-capture button.desk-quick-alarm:has(time){width:auto;display:flex;align-items:center;gap:4px;font-size:11px;font-weight:600;color:var(--task-ok);padding-inline:4px}
 .desk-task-list{overflow:auto;overscroll-behavior:contain;scrollbar-width:none;flex:1;min-height:0}
 .desk-task-empty{display:flex;align-items:center;justify-content:center;gap:7px;height:100%;opacity:.72}
@@ -3035,7 +3036,7 @@ dialog.page-media-editor.workbench-tool-editor .desk-task-form .desk-task-descri
 dialog.page-media-editor .desk-field-popup:has(.ttp-shell){
   overflow:visible;max-height:none;padding:16px;border-radius:18px;
 }
-@media(max-height:540px){
+@media(max-height:620px){
   dialog.page-media-editor .desk-field-popup:has(.ttp-shell){
     overflow:auto;max-height:calc(100dvh - 16px);overscroll-behavior:contain;
   }
@@ -3304,7 +3305,7 @@ dialog.page-media-editor .repeat-panel .cycle-stepper input{
 @container (max-height:110px){
   .desk-inbox-list{display:none}
 }
-@container (min-height:150px){
+@container (min-height:112px){
   .desk-inbox-latest{display:none}
   .desk-inbox-count b{font-size:20px}
 }
@@ -3424,6 +3425,7 @@ dialog.page-media-editor .repeat-panel .cycle-stepper input{
 
 /* 7. Mobile Touch Comfort & Safe-Area Polish */
 @media(max-width:700px),(pointer:coarse){
+  .desk-pages[data-choosing=false] .desk-dots button,
   .desk-dots button{position:relative}
   .desk-dots button::after{content:"";position:absolute;inset:-8px}
   .workbench-tool-editor:has(.desk-task-form) .page-media-editor-footer .btn{min-height:44px;height:44px}
@@ -3431,4 +3433,7 @@ dialog.page-media-editor .repeat-panel .cycle-stepper input{
     padding-bottom:calc(18px + env(safe-area-inset-bottom,0px));
   }
   .desk-batch{bottom:calc(max(16px,env(safe-area-inset-bottom,0px)) + 54px)}
+  .desk-fav-remove{opacity:.9;pointer-events:auto;width:24px;height:24px}
+  .ttp-clock-clear,.ttp-clock-caret{min-width:32px;min-height:32px}
+  .desk-collection{padding-bottom:calc(88px + env(safe-area-inset-bottom,0px))}
 }
