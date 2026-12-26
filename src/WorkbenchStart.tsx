@@ -1,7 +1,15 @@
 import {useEffect,useRef,useState} from 'react';
 import {ChevronLeft,ChevronRight,Settings,Plus} from 'lucide-react';
 
-export function Clock({seconds,onFocusMode}:{seconds:boolean;onFocusMode?:()=>void}){
+function greetingFor(hour:number){
+  if(hour<6)return '夜深了';
+  if(hour<11)return '早上好';
+  if(hour<14)return '中午好';
+  if(hour<18)return '下午好';
+  return '晚上好';
+}
+
+export function Clock({seconds,onFocusMode,pendingCount,overdueCount}:{seconds:boolean;onFocusMode?:()=>void;pendingCount?:number;overdueCount?:number}){
   const [now,setNow]=useState(()=>new Date());
   useEffect(()=>{
     let timer:number;
@@ -16,11 +24,19 @@ export function Clock({seconds,onFocusMode}:{seconds:boolean;onFocusMode?:()=>vo
     return ()=>{clearTimeout(timer);document.removeEventListener('visibilitychange',tick);};
   },[seconds]);
   const label=now.toTimeString().slice(0,seconds?8:5);
-  return <time className="desk-clock" dateTime={label} aria-label={onFocusMode?`${label}，双击进入全屏专注模式`:label}
-    title={onFocusMode?'双击进入全屏番茄专注模式':undefined}
-    style={onFocusMode?{cursor:'pointer'}:undefined}
-    onDoubleClick={onFocusMode}>{[...label].map((char,i)=>
-    <span key={i} className={char===':'?'desk-colon':undefined} aria-hidden="true">{char}</span>)}</time>;
+  const greet=greetingFor(now.getHours());
+  const hint=typeof pendingCount==='number'
+    ?(overdueCount&&overdueCount>0?`${greet} · ${overdueCount} 项逾期 / ${pendingCount} 项待办`:pendingCount>0?`${greet} · ${pendingCount} 项待办`:`${greet} · 今日待办已清空`)
+    :`${greet} · 双击时钟进入专注`;
+  return <div className="desk-clock-stack">
+    <time className="desk-clock" dateTime={label} aria-label={onFocusMode?`${label}，双击进入全屏专注模式`:label}
+      title={onFocusMode?'双击进入全屏番茄专注模式':undefined}
+      style={onFocusMode?{cursor:'pointer'}:undefined}
+      onDoubleClick={onFocusMode}>{[...label].map((char,i)=>
+      <span key={i} className={char===':'?'desk-colon':undefined} aria-hidden="true">{char}</span>)}</time>
+    {onFocusMode?<button type="button" className="desk-greeting" onClick={onFocusMode} title="点击进入全屏番茄专注模式">{hint}</button>
+      :<span className="desk-greeting">{hint}</span>}
+  </div>;
 }
 
 export type PagePreviewItem={

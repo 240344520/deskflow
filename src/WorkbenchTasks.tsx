@@ -9,6 +9,7 @@ import {TaskHistory,TaskMenu,VoiceCapture,dayOf,dayKey} from './WorkbenchTaskExt
 import {Check,CheckCircle2,Clock3,ArrowUpRight,CalendarDays,Send,Repeat2,AlarmClock,ArrowRightLeft,Bell,ListChecks,Columns3,GripVertical,Plus,RefreshCw,Undo2,History} from 'lucide-react';
 import {useProgressBar} from 'react-aria';
 import {quickReminder} from './workbenchTaskTime';
+import {burstConfetti} from './workbenchMotionFx';
 import WorkbenchEditor,{showWorkbenchMenu,useWorkbenchLongPress} from './WorkbenchEditor';
 import {showSiteToast} from './SiteToast';
 import type {WorkbenchView} from './workbenchView';
@@ -796,7 +797,7 @@ export default function Tasks({view,id:widgetId,drafts,visible,tasks,save,postpo
         onContextMenu={e=>{if(hold.claimContext()){e.preventDefault();e.stopPropagation();}else menu(e);}} draggable={connected} onDragStart={e=>{
           e.dataTransfer.setData('application/x-desk-task',task.id);e.dataTransfer.effectAllowed='move';e.stopPropagation();
         }}>
-        <input type="checkbox" aria-label={task.text} checked={task.done} onChange={()=>move(task,task.done?'待办':'已完成')}/>
+        <input type="checkbox" aria-label={task.text} checked={task.done} onChange={e=>{if(!task.done){const r=e.currentTarget.getBoundingClientRect();burstConfetti(r.left+r.width/2,r.top+r.height/2);}move(task,task.done?'待办':'已完成');}}/>
         <button type="button" className="desk-task-detail" onClick={()=>edit({...task,task})}>
           {task.priority===1&&<Star size={13} className="planner-mark" aria-label="重要"/>}
           {task.recurrence&&<Repeat2 size={13} aria-label="重复任务"/>}

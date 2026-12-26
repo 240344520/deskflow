@@ -6,13 +6,14 @@ import DeviceStatus,{type DevicePanel} from './WorkbenchDeviceStatus';
 import {
   Ellipsis,Trash2,StickyNote,CalendarDays,CloudSun,Server,Monitor,Heart,ListChecks,Bell,
   Sun,Cloud,CloudRain,CloudSnow,CloudLightning,CloudFog,Wind,Droplets,Thermometer,MapPin,
-  RefreshCw,Plus,Copy,Check,ListPlus,X,Layers,History,Shuffle,
+  RefreshCw,Plus,Copy,Check,ListPlus,X,Layers,History,Shuffle,Eye,Pencil,Hourglass,
 } from 'lucide-react';
+import {burstConfetti} from './workbenchMotionFx';
 import {useAccount} from './WorkspaceProvider';
 import WorkbenchEditor,{showWorkbenchMenu,useWorkbenchMenu,useWorkbenchLongPress} from './WorkbenchEditor';
 import {showSiteToast} from './SiteToast';
 import Tasks from './WorkbenchTasks';
-import {laneOf,deskId,saveSettings,settingsPath,type DeskData,type DeskNote,type DeskTask,type WidgetPosition,type Widget} from './workbenchPreferences';
+import {laneOf,deskId,saveSettings,settingsPath,type DeskCountdown,type DeskData,type DeskNote,type DeskTask,type WidgetPosition,type Widget} from './workbenchPreferences';
 import {ToolIcon,type WorkbenchTool as Tool} from './WorkbenchToolActions';
 import type {WorkbenchView} from './workbenchView';
 
@@ -424,17 +425,58 @@ function Note({studio}:{studio:Studio}){
       setCopied(true);setTimeout(()=>setCopied(false),1500);
     }catch{showSiteToast({type:'error',text:'复制失败，请手动复制。'});}
   }
+  const [previewMode,setPreviewMode]=useState(false);
+  function renderInline(line:string){
+    const parts:ReactNode[]=[];
+    const regex=/(\*\*[^*]+\*\*|`[^`]+`|https?:\/\/[^\s)]+)/g;
+    let last=0,m:RegExpExecArray|null,idx=0;
+    while((m=regex.exec(line))!==null){
+      if(m.index>last)parts.push(line.slice(last,m.index));
+      const token=m[0];
+      if(token.startsWith('**'))parts.push(<strong key={idx++}>{token.slice(2,-2)}</strong>);
+      else if(token.startsWith('`'))parts.push(<code key={idx++}>{token.slice(1,-1)}</code>);
+      else parts.push(<a key={idx++} href={token} target="_blank" rel="noopener noreferrer">{token}</a>);
+      last=regex.lastIndex;
+    }
+    if(last<line.length)parts.push(line.slice(last));
+    return parts;
+  }
+  function toggleChecklistLine(lineIndex:number,e:React.ChangeEvent<HTMLInputElement>){
+    const lines=activeNote.text.split(/\r?\n/);
+    const line=lines[lineIndex];
+    if(!line)return;
+    const checked=e.target.checked;
+    if(checked){const r=e.target.getBoundingClientRect();burstConfetti(r.left+r.width/2,r.top+r.height/2);}
+    lines[lineIndex]=line.replace(/^(\s*[-*]\s*)\[([ xX])\]/,`$1[${checked?'x':' '}]`);
+    const nextNotes=notes.map(n=>n.id===activeNote.id?{...n,text:lines.join('\n'),updatedAt:Date.now()}:n);
+    setNotes(nextNotes);commitNotes(nextNotes);
+  }
   return <div className="desk-note-wrap">
     <div className="desk-note-tabs" role="tablist" aria-label="便签列表">
       {notes.map((n,i)=><button key={n.id} type="button" role="tab" aria-selected={n.id===activeNote.id}
         onClick={()=>{if(pending.current)commitNotes(notes);setActiveId(n.id);}}>{noteLabel(n.text,i)}</button>)}
       {notes.length<8&&<button type="button" className="desk-note-add" aria-label="新建便签" title="新建便签" onClick={addNote}><Plus size={12}/></button>}
     </div>
-    <textarea value={activeNote.text} aria-label="工作台便签" placeholder="随手记点灵感、清单或临时片段…" maxLength={4000}
-      onBlur={()=>{if(pending.current)commitNotes(notes);}} onChange={e=>updateText(e.target.value)}/>
+    {previewMode?<div className="desk-note-preview">
+      {activeNote.text.trim()?activeNote.text.split(/\r?\n/).map((line,i)=>{
+        const chk=/^\s*[-*]\s*\[([ xX])\]\s*(.*)$/.exec(line);
+        if(chk){
+          const done=chk[1].toLowerCase()==='x';
+          return <label key={i} className="desk-note-check" data-done={done||undefined}>
+            <input type="checkbox" checked={done} onChange={e=>toggleChecklistLine(i,e)}/>
+            <span>{renderInline(chk[2])}</span>
+          </label>;
+        }
+        return line.trim()?<div key={i}>{renderInline(line)}</div>:<div key={i} style={{height:6}}/>;
+      }):<span className="desk-widget-muted">暂无内容，点击编辑开始记录（支持 - [ ] 清单、**加粗**、链接）</span>}
+    </div>:<textarea value={activeNote.text} aria-label="工作台便签" placeholder="随手记点灵感、清单或临时片段…（支持 - [ ] 勾选清单）" maxLength={4000}
+      onBlur={()=>{if(pending.current)commitNotes(notes);}} onChange={e=>updateText(e.target.value)}/>}
     <div className="desk-note-foot">
       <small>{activeNote.text.length}/4000</small>
       <div className="desk-note-actions">
+        <button type="button" aria-pressed={previewMode} title={previewMode?'切换编辑模式':'切换 Markdown 清单预览'} onClick={()=>{if(pending.current)commitNotes(notes);setPreviewMode(v=>!v);}}>
+          {previewMode?<><Pencil size={12}/>编辑</>:<><Eye size={12}/>预览</>}
+        </button>
         <button type="button" className="desk-widget-mini-btn" disabled={!activeNote.text.trim()} title="复制内容" aria-label="复制便签" onClick={()=>void copyNote()}>
           {copied?<Check size={13}/>:<Copy size={13}/>}
         </button>
@@ -449,7 +491,53 @@ function Note({studio}:{studio:Studio}){
   </div>;
 }
 
-export const widgetIcons={天气:CloudSun,日历:CalendarDays,待办:ListChecks,服务:Server,设备状态:Monitor,消息:Bell,收藏:Heart,便签:StickyNote};
+function CountdownWidget({studio}:{studio:Studio}){
+  const items=studio.desk.countdowns??[];
+  const [title,setTitle]=useState('');
+  const [date,setDate]=useState('');
+  const now=new Date();
+  const year=now.getFullYear();
+  const yearStart=new Date(year,0,1).getTime();
+  const yearEnd=new Date(year+1,0,1).getTime();
+  const yearPct=Math.min(100,Math.max(0,Math.round(((now.getTime()-yearStart)/(yearEnd-yearStart))*100)));
+  const monthStart=new Date(year,now.getMonth(),1).getTime();
+  const monthEnd=new Date(year,now.getMonth()+1,1).getTime();
+  const monthPct=Math.min(100,Math.max(0,Math.round(((now.getTime()-monthStart)/(monthEnd-monthStart))*100)));
+  const todayMid=new Date(year,now.getMonth(),now.getDate()).getTime();
+  function add(e:React.FormEvent){
+    e.preventDefault();
+    const t=title.trim().slice(0,60);
+    if(!t||!/^\d{4}-\d\d-\d\d$/.test(date))return;
+    const next:DeskCountdown[]=[...items,{id:'cd-'+deskId(),title:t,date}].slice(0,12);
+    studio.change({countdowns:next});
+    setTitle('');setDate('');
+  }
+  return <div className="desk-countdown-wrap">
+    <div className="desk-progress-bars">
+      <div className="desk-progress-row"><div><span>{year} 年度进度</span><span>{yearPct}%</span></div><div className="desk-progress-track"><i style={{width:`${yearPct}%`}}/></div></div>
+      <div className="desk-progress-row"><div><span>{now.getMonth()+1} 月进度</span><span>{monthPct}%</span></div><div className="desk-progress-track"><i style={{width:`${monthPct}%`}}/></div></div>
+    </div>
+    <div className="desk-countdown-list">
+      {items.length?items.map(item=>{
+        const target=Date.parse(item.date+'T00:00:00');
+        const diff=Math.round((target-todayMid)/86400000);
+        const label=diff>0?`还有 ${diff} 天`:diff===0?'就是今天 🎉':`已过 ${Math.abs(diff)} 天`;
+        return <div key={item.id} className="desk-countdown-item">
+          <strong title={`${item.title} · ${item.date}`}>{item.title}</strong>
+          <span className="desk-countdown-days">{label}</span>
+          <button type="button" className="desk-countdown-del" aria-label={`移除 ${item.title}`} onClick={()=>studio.change({countdowns:items.filter(x=>x.id!==item.id)})}><X size={12}/></button>
+        </div>;
+      }):<span className="desk-widget-muted">在下方添加重要日期或目标里程碑</span>}
+    </div>
+    {items.length<12&&<form className="desk-countdown-form" onSubmit={add}>
+      <input value={title} onChange={e=>setTitle(e.target.value)} placeholder="里程碑名称" maxLength={60} aria-label="倒数日名称"/>
+      <input type="date" value={date} onChange={e=>setDate(e.target.value)} aria-label="目标日期"/>
+      <button type="submit" disabled={!title.trim()||!date}>添加</button>
+    </form>}
+  </div>;
+}
+
+export const widgetIcons={天气:CloudSun,日历:CalendarDays,待办:ListChecks,服务:Server,设备状态:Monitor,消息:Bell,收藏:Heart,便签:StickyNote,倒数日:Hourglass};
 type WidgetCardProps={
  capacity:number; position?:WidgetPosition; mobileFull?:boolean;
  id:string;kind:Widget;size:string;resize:(size:string)=>void;remove:()=>void;onMovePage?:()=>void;
@@ -576,6 +664,7 @@ export function WidgetBody({kind,studio,tools,pins,unpin,id,drafts,active}:{ask?
     消息:()=><Messages active={active}/>,
     日历:()=><Calendar studio={studio} active={active}/>,
     便签:()=><Note studio={studio}/>,
+    倒数日:()=><CountdownWidget studio={studio}/>,
     待办:()=><Tasks view={studio.view} calendar={()=>studio.setAgenda(true)} id={id} drafts={drafts} visible={active} native={studio.native} tasks={studio.desk.tasks??[]} save={studio.saveTasks} postpone={studio.postponeTasks} refresh={studio.refreshTasks} sync={studio.sync} connected={studio.connected}/>,
     天气:()=><Weather studio={studio} active={active}/>,
     设备状态:()=>studio.manager?<DeviceStatus details={details} setDetails={setDetails} active={active} tools={tools}/>:<span>仅管理员可查看设备状态</span>,

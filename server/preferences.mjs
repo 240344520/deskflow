@@ -131,7 +131,7 @@ const fields = {
       id: v => id(v) && v.startsWith('widget-'),
       group: title,
       position: p => slot(p) && p.column <= p.columns,
-      kind: v => ['消息', '收藏', '待办', '日历', '服务', '设备状态', '天气', '便签'].includes(v),
+      kind: v => ['消息', '收藏', '待办', '日历', '服务', '设备状态', '天气', '便签', '倒数日'].includes(v),
     }, ['id', 'group', 'kind']), 100),
   }),
   desk: shape({
@@ -139,6 +139,7 @@ const fields = {
     city: v => v === '' || title(v),
     note: v => typeof v === 'string' && v.length <= 4000,
     notes: list(named({ id, text: v => typeof v === 'string' && v.length <= 4000, updatedAt: range(0, 9999999999999) }, ['id', 'text']), 12),
+    countdowns: list(named({ id, title: v => typeof v === 'string' && !!v.trim() && v.length <= 60, date: v => typeof v === 'string' && /^\d{4}-\d\d-\d\d$/.test(v), color: hex }, ['id', 'title', 'date']), 12),
     digest: boolean,
     alerts: boolean,
     tasks: validTasks,

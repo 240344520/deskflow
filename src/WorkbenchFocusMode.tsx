@@ -1,6 +1,7 @@
 import {useEffect,useRef,useState} from 'react';
-import {CheckCircle2,CloudRain,Flame,Pause,Play,RotateCcw,VolumeX,X} from 'lucide-react';
+import {CheckCircle2,CloudRain,Flame,Maximize2,Minimize2,Pause,Play,RotateCcw,VolumeX,X} from 'lucide-react';
 import type {DeskTask} from './workbenchPreferences';
+import {burstConfetti} from './workbenchMotionFx';
 
 const PRESETS=[15,25,45] as const;
 const STATS_KEY='desk-focus-stats-v1';
@@ -79,8 +80,11 @@ function createAmbientNoise(){
   };
 }
 
-export default function WorkbenchFocusMode({tasks,onCompleteTask,onClose}:{
+export default function WorkbenchFocusMode({tasks,minimized=false,onMinimize,onExpand,onCompleteTask,onClose}:{
   tasks:DeskTask[];
+  minimized?:boolean;
+  onMinimize?:()=>void;
+  onExpand?:()=>void;
   onCompleteTask?:(task:DeskTask)=>void;
   onClose:()=>void;
 }){
@@ -117,6 +121,7 @@ export default function WorkbenchFocusMode({tasks,onCompleteTask,onClose}:{
           if(!finishedRef.current){
             finishedRef.current=true;
             playGentleChime();
+            burstConfetti();
             setStats(bumpStats(minutes));
           }
           return 0;
@@ -128,19 +133,39 @@ export default function WorkbenchFocusMode({tasks,onCompleteTask,onClose}:{
   },[running,minutes]);
 
   useEffect(()=>{
+    if(minimized)return;
     const onKey=(e:KeyboardEvent)=>{
-      if(e.key==='Escape'){e.preventDefault();onClose();}
+      if(e.key==='Escape'){e.preventDefault();if(running&&onMinimize)onMinimize();else onClose();}
       else if(e.key===' '&&(e.target as HTMLElement)?.tagName!=='BUTTON'){e.preventDefault();setRunning(r=>!r);}
     };
     window.addEventListener('keydown',onKey);
     return ()=>window.removeEventListener('keydown',onKey);
-  },[onClose]);
+  },[minimized,running,onMinimize,onClose]);
 
   const mm=String(Math.floor(remaining/60)).padStart(2,'0');
   const ss=String(remaining%60).padStart(2,'0');
 
+  if(minimized){
+    return <div className="desk-focus-mini" role="region" aria-label="番茄专注迷你浮条" data-running={running||undefined}>
+      <button type="button" className="desk-focus-mini-time" onClick={onExpand} title="点击展开全屏专注">
+        <Flame size={14}/><span>{mm}:{ss}</span>
+      </button>
+      <button type="button" aria-label={running?'暂停专注':'继续专注'} onClick={()=>{if(remaining===0)setRemaining(minutes*60);setRunning(r=>!r);}}>
+        {running?<Pause size={14}/>:<Play size={14}/>}
+      </button>
+      <button type="button" aria-label={noise?'关闭柔雨白噪音':'开启柔雨白噪音'} data-active={noise||undefined} onClick={()=>setNoise(n=>!n)}>
+        {noise?<VolumeX size={14}/>:<CloudRain size={14}/>}
+      </button>
+      {onExpand&&<button type="button" aria-label="展开全屏" onClick={onExpand}><Maximize2 size={13}/></button>}
+      <button type="button" aria-label="结束专注" onClick={onClose}><X size={14}/></button>
+    </div>;
+  }
+
   return <div className="desk-focus-overlay" role="dialog" aria-modal="true" aria-label="全屏番茄专注模式">
-    <button type="button" className="desk-focus-exit" onClick={onClose} aria-label="退出专注模式"><X size={18}/>退出专注</button>
+    <div className="desk-focus-top-actions">
+      {onMinimize&&<button type="button" className="desk-focus-exit" onClick={onMinimize} aria-label="最小化到悬浮条"><Minimize2 size={16}/>最小化</button>}
+      <button type="button" className="desk-focus-exit" onClick={onClose} aria-label="退出专注模式"><X size={18}/>退出专注</button>
+    </div>
     <div className="desk-focus-center">
       <div className="desk-focus-clock">{nowText}</div>
       {stats.count>0&&<div className="desk-focus-stats"><Flame size={14}/>今日已完成 {stats.count} 个番茄 · 共 {stats.minutes} 分钟</div>}
@@ -161,7 +186,7 @@ export default function WorkbenchFocusMode({tasks,onCompleteTask,onClose}:{
       </div>
       {activeTask&&<div className="desk-focus-task">
         <span>当前聚焦：{activeTask.text}</span>
-        {onCompleteTask&&<button type="button" onClick={()=>onCompleteTask(activeTask)}><CheckCircle2 size={15}/>完成</button>}
+        {onCompleteTask&&<button type="button" onClick={e=>{const r=e.currentTarget.getBoundingClientRect();burstConfetti(r.left+r.width/2,r.top);onCompleteTask(activeTask);}}><CheckCircle2 size={15}/>完成</button>}
       </div>}
     </div>
   </div>;

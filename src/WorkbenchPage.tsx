@@ -28,6 +28,7 @@ import {useWallpaper} from './WorkbenchWallpaper';
 import ResourceEmptyState from './ResourceEmptyState';
 import {clearWorkbenchView,workbenchView,type WorkbenchCatalog,type WorkbenchView} from './workbenchView';
 import {useGrid,useSurface} from './workbenchSurface';
+import {attachGlassSpotlight} from './workbenchMotionFx';
 import './workbench.css';
 import './workbench-widgets.css';
 const LazyFocusMode = lazy(() => import('./WorkbenchFocusMode'));
@@ -64,7 +65,7 @@ function readOrder(key: string): string[] {
 
 const widgetHints:Record<Widget,string>={
   消息:'最近通知',收藏:'常用入口',待办:'清单与看板',日历:'日程与节假日',
-  服务:'服务可用性',设备状态:'资源占用',天气:'城市天气',便签:'随手记录',
+  服务:'服务可用性',设备状态:'资源占用',天气:'城市天气',便签:'随手记录',倒数日:'年度进度与里程碑',
 };
 
 export default function WorkbenchPage() {
@@ -332,8 +333,13 @@ function WorkbenchDirectory({openingSeed,remoteRevision,view,tools:shared,groups
       tools:remote?.tools??(legacy?readOrder(toolOrderKey):[]),sizes:remote?.sizes??{},folders:remote?.folders??[]});
   });
   const selection=useCardSelection();
-  const [focusOpen,setFocusOpen]=useState(false);
+  const [focusMode,setFocusMode]=useState<'closed'|'full'|'mini'>('closed');
   const [shortcutsOpen,setShortcutsOpen]=useState(false);
+  useEffect(()=>{
+    const el=directory.current;
+    if(!el)return;
+    return attachGlassSpotlight(el);
+  },[]);
   useEffect(()=>{
     const onQuestionKey=(e:KeyboardEvent)=>{
       if(e.key!=='?'||e.metaKey||e.ctrlKey||e.altKey)return;
@@ -1154,7 +1160,12 @@ function WorkbenchDirectory({openingSeed,remoteRevision,view,tools:shared,groups
     }
   }}>
     {wallpaper.background}
-    {focusOpen&&<Suspense fallback={null}><LazyFocusMode tasks={studio.desk.tasks??[]} onCompleteTask={task=>{void studio.saveTasks((studio.desk.tasks??[]).map(t=>t.id===task.id?{...t,done:true,doneAt:Date.now()}:t),task.id);showSiteToast({type:'success',text:'已完成：'+task.text});}} onClose={()=>setFocusOpen(false)}/></Suspense>}
+    {focusMode!=='closed'&&<Suspense fallback={null}><LazyFocusMode tasks={studio.desk.tasks??[]}
+      minimized={focusMode==='mini'}
+      onMinimize={()=>setFocusMode('mini')}
+      onExpand={()=>setFocusMode('full')}
+      onCompleteTask={task=>{void studio.saveTasks((studio.desk.tasks??[]).map(t=>t.id===task.id?{...t,done:true,doneAt:Date.now()}:t),task.id);showSiteToast({type:'success',text:'已完成：'+task.text});}}
+      onClose={()=>setFocusMode('closed')}/></Suspense>}
     {shortcutsOpen&&<Suspense fallback={null}><LazyShortcuts onClose={()=>setShortcutsOpen(false)}/></Suspense>}
     {studio.agenda&&<WorkbenchEditor browse title="日历" done="" save={async()=>{}} close={()=>{
       studio.setAgenda(false);
@@ -1209,7 +1220,9 @@ function WorkbenchDirectory({openingSeed,remoteRevision,view,tools:shared,groups
             onClick={()=>{if(saveGroup&&matchMedia('(pointer:coarse)').matches)openGroup(current);}}
             title={current}>{current}</h1>}
         </div>
-        <Clock seconds={wallpaper.prefs.seconds} onFocusMode={()=>setFocusOpen(true)}/>
+        <Clock seconds={wallpaper.prefs.seconds} onFocusMode={()=>setFocusMode('full')}
+          pendingCount={(studio.desk.tasks??[]).filter(t=>!t.done).length}
+          overdueCount={(studio.desk.tasks??[]).filter(t=>!t.done&&((t.remindAt&&!t.allDay&&t.remindAt<=Date.now())||(t.date&&t.date<new Date().toLocaleDateString('sv-SE')))).length}/>
         <DeskSettings open={()=>wallpaper.open()}/>
       </div>
       <DeskSearch tasks={studio.desk.tasks} used={studio.desk.used} key={view.accountId} view={view} settings={search} ask={launch} aliases={aliases}
