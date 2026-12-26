@@ -295,6 +295,54 @@
   .desk-cal-compact-info{display:grid;gap:3px;min-width:0;flex:1}
   .desk-cal-compact-info strong{font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
   .desk-cal-compact-info small{font-size:12px;opacity:.76}
+
+  /* 10. Fullscreen Pomodoro Focus Mode & Calendar Task Drop */
+  .desk-focus-overlay{
+    position:fixed;inset:0;z-index:1180;display:grid;place-items:center;padding:24px;
+    background:rgb(15 23 42/.48);backdrop-filter:blur(26px) saturate(140%);-webkit-backdrop-filter:blur(26px) saturate(140%);
+    color:#fff;
+  }
+  .desk-focus-exit{
+    position:fixed;top:22px;right:24px;display:inline-flex;align-items:center;gap:6px;
+    padding:8px 16px;border-radius:999px;border:1px solid rgb(255 255 255/.22);
+    background:rgb(255 255 255/.12);color:#fff;font:inherit;font-size:13px;font-weight:550;cursor:pointer;
+  }
+  .desk-focus-exit:hover{background:rgb(255 255 255/.22)}
+  .desk-focus-center{display:grid;justify-items:center;gap:18px;text-align:center;max-width:520px;width:100%}
+  .desk-focus-clock{font-size:clamp(22px,3vw,30px);opacity:.72;font-variant-numeric:tabular-nums;letter-spacing:.04em}
+  .desk-focus-timer{font-size:clamp(68px,14vw,124px);font-weight:650;line-height:1;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+  .desk-focus-presets{display:flex;gap:8px}
+  .desk-focus-presets button{
+    padding:6px 14px;border-radius:999px;border:1px solid rgb(255 255 255/.2);
+    background:rgb(255 255 255/.08);color:#fff;font:inherit;font-size:13px;cursor:pointer;
+  }
+  .desk-focus-presets button[data-active=true]{background:#fff;color:#0f172a;font-weight:600}
+  .desk-focus-controls{display:flex;align-items:center;gap:12px}
+  .desk-focus-primary{
+    display:inline-flex;align-items:center;gap:8px;padding:12px 28px;border-radius:999px;border:0;
+    background:#fff;color:#0f172a;font:inherit;font-size:15px;font-weight:650;cursor:pointer;
+  }
+  .desk-focus-secondary{
+    display:inline-flex;align-items:center;gap:6px;padding:12px 18px;border-radius:999px;
+    border:1px solid rgb(255 255 255/.24);background:rgb(255 255 255/.1);color:#fff;font:inherit;font-size:14px;cursor:pointer;
+  }
+  .desk-focus-task{
+    margin-top:8px;display:inline-flex;align-items:center;gap:12px;max-width:100%;
+    padding:10px 16px;border-radius:14px;background:rgb(255 255 255/.12);border:1px solid rgb(255 255 255/.18);
+    font-size:14px;
+  }
+  .desk-focus-task span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .desk-focus-task button{
+    flex:none;display:inline-flex;align-items:center;gap:5px;padding:5px 12px;border-radius:999px;border:0;
+    background:#22c55e;color:#fff;font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;
+  }
+  .desk-calendar button[data-task-drop=true]{
+    outline:2px solid var(--blue,#3b82f6);outline-offset:-2px;background:color-mix(in srgb,var(--blue,#3b82f6) 24%,transparent)!important;
+  }
+  .desk-task-inline-input{
+    flex:1;min-width:0;border:1px solid var(--blue,#3b82f6);border-radius:6px;padding:2px 7px;
+    background:var(--desk-inner-hover);color:inherit;font:inherit;font-size:13px;outline:none;
+  }
 }
 
 @layer wb-mobile {

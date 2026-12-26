@@ -7,7 +7,7 @@ import {ChoiceField} from './WorkbenchChoiceField';
 import Bookmarks,{BookmarkEditor,bookmarkDropTypes,bookmarkTitle,checkBookmarkCapacity,dropped,droppedChromeTitle} from './WorkbenchBookmarks';
 import Calendar from './WorkbenchCalendar';
 import {createPortal,flushSync} from 'react-dom';
-import {memo, useEffect, useLayoutEffect, useMemo, useRef, useState} from 'react';
+import {lazy, memo, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState} from 'react';
 import SectionIcon from './SectionIcon';
 import {BookMarked,Trash2,Pencil,Plus,Image,Shuffle,ThumbsDown,Settings,FolderPlus,Folder as FolderIcon,Star,Tag,LayoutGrid,RefreshCw} from 'lucide-react';
 import WorkbenchToolActions, {ToolIcon,WorkbenchToolEditor,type WorkbenchChanges, type WorkbenchTool as Tool} from './WorkbenchToolActions';
@@ -30,6 +30,7 @@ import {clearWorkbenchView,workbenchView,type WorkbenchCatalog,type WorkbenchVie
 import {useGrid,useSurface} from './workbenchSurface';
 import './workbench.css';
 import './workbench-widgets.css';
+const LazyFocusMode = lazy(() => import('./WorkbenchFocusMode'));
 
 const storageKey = 'deskflow-groups';
 const orderKey = 'deskflow-group-order';
@@ -330,6 +331,7 @@ function WorkbenchDirectory({openingSeed,remoteRevision,view,tools:shared,groups
       tools:remote?.tools??(legacy?readOrder(toolOrderKey):[]),sizes:remote?.sizes??{},folders:remote?.folders??[]});
   });
   const selection=useCardSelection();
+  const [focusOpen,setFocusOpen]=useState(false);
   const [importOpen,importLinks]=useState(false);
   const [nasPreset,setNasPreset]=useState<{url:string;title:string;folder?:string;icon?:string}[]|null>(null);
   async function importNasApps(){
@@ -1138,6 +1140,7 @@ function WorkbenchDirectory({openingSeed,remoteRevision,view,tools:shared,groups
     }
   }}>
     {wallpaper.background}
+    {focusOpen&&<Suspense fallback={null}><LazyFocusMode tasks={studio.desk.tasks??[]} onCompleteTask={task=>{void studio.saveTasks((studio.desk.tasks??[]).map(t=>t.id===task.id?{...t,done:true,doneAt:Date.now()}:t),task.id);showSiteToast({type:'success',text:'已完成：'+task.text});}} onClose={()=>setFocusOpen(false)}/></Suspense>}
     {studio.agenda&&<WorkbenchEditor browse title="日历" done="" save={async()=>{}} close={()=>{
       studio.setAgenda(false);
       const url=new URL(location.href);
@@ -1191,7 +1194,7 @@ function WorkbenchDirectory({openingSeed,remoteRevision,view,tools:shared,groups
             onClick={()=>{if(saveGroup&&matchMedia('(pointer:coarse)').matches)openGroup(current);}}
             title={current}>{current}</h1>}
         </div>
-        <Clock seconds={wallpaper.prefs.seconds}/>
+        <Clock seconds={wallpaper.prefs.seconds} onFocusMode={()=>setFocusOpen(true)}/>
         <DeskSettings open={()=>wallpaper.open()}/>
       </div>
       <DeskSearch tasks={studio.desk.tasks} used={studio.desk.used} key={view.accountId} view={view} settings={search} ask={launch} aliases={aliases}

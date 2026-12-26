@@ -1,7 +1,7 @@
 import {useEffect,useRef,useState} from 'react';
 import {ChevronLeft,ChevronRight,Settings,Plus} from 'lucide-react';
 
-export function Clock({seconds}:{seconds:boolean}){
+export function Clock({seconds,onFocusMode}:{seconds:boolean;onFocusMode?:()=>void}){
   const [now,setNow]=useState(()=>new Date());
   useEffect(()=>{
     let timer:number;
@@ -16,7 +16,10 @@ export function Clock({seconds}:{seconds:boolean}){
     return ()=>{clearTimeout(timer);document.removeEventListener('visibilitychange',tick);};
   },[seconds]);
   const label=now.toTimeString().slice(0,seconds?8:5);
-  return <time className="desk-clock" dateTime={label} aria-label={label}>{[...label].map((char,i)=>
+  return <time className="desk-clock" dateTime={label} aria-label={onFocusMode?`${label}，双击进入全屏专注模式`:label}
+    title={onFocusMode?'双击进入全屏番茄专注模式':undefined}
+    style={onFocusMode?{cursor:'pointer'}:undefined}
+    onDoubleClick={onFocusMode}>{[...label].map((char,i)=>
     <span key={i} className={char===':'?'desk-colon':undefined} aria-hidden="true">{char}</span>)}</time>;
 }
 
