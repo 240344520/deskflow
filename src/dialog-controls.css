@@ -236,7 +236,7 @@ dialog.page-media-editor .desk-field-popup,.desk-field-popup{
   --field-ring:rgb(75 150 255 / .24);
 }
 :root[data-focus-input=keyboard]{--field-focus-size:2px}
-:root body :is(input:where(:not([type]),[type=text],[type=search],[type=email],[type=password],[type=url],[type=tel],[type=number],[type=date],[type=time],[type=datetime-local]),textarea,select,.desk-choice):focus:not(:where(.desk-capture *,.account-nickname *,.hd-picker-search *,.site-lock-code *,[data-site-search-input])){
+:root body :is(input:where(:not([type]),[type=text],[type=search],[type=email],[type=password],[type=url],[type=tel],[type=number],[type=date],[type=time],[type=datetime-local]),textarea,select,.desk-choice):focus:not(:where(.desk-capture *,.account-nickname *,.hd-picker-search *,.site-lock-code *,.site-cmd-input-row *,[data-site-search-input])){
   --field-line:var(--field-focus);
   border-color:var(--field-line);
   caret-color:var(--field-line);
