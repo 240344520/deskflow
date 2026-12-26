@@ -695,15 +695,24 @@ function WorkbenchDirectory({openingSeed,remoteRevision,view,tools:shared,groups
     setTimeout(()=>URL.revokeObjectURL(url),1000);
   }
   function exportJson(){
+    const {notes,note,countdowns,city}=studio.desk;
+    const desk={
+      ...(notes?.length?{notes}:{}),
+      ...(note?{note}:{}),
+      ...(countdowns?.length?{countdowns}:{}),
+      ...(city?{city}:{}),
+    };
     const payload={
-      version:1,
+      version:2,
       exportedAt:new Date().toISOString(),
       appearance:view.catalog?.preferences?.appearance??{},
       layout:layoutRef.current,
       search:view.catalog?.preferences?.search??{},
+      desk,
     };
     downloadText('deskflow-backup-'+new Date().toISOString().slice(0,10)+'.json',JSON.stringify(payload,null,2),'application/json;charset=utf-8');
-    showSiteToast({type:'success',text:'已导出工作台配置 JSON'});
+    const summary=[`${bookmarks.length} 条书签`,notes?.length?`${notes.length} 条便签`:'',countdowns?.length?`${countdowns.length} 个倒数日`:''].filter(Boolean).join('、');
+    showSiteToast({type:'success',text:`已导出工作台配置（含 ${summary}）`});
   }
   function exportHtml(){
     const esc=(s:string)=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]!));
@@ -722,8 +731,12 @@ function WorkbenchDirectory({openingSeed,remoteRevision,view,tools:shared,groups
   async function importJson(file:File){
     try{
       if(file.size>2*1024*1024)throw Error('配置文件超过 2 MB 上限。');
-      const parsed=JSON.parse(await file.text()) as {layout?:Partial<Layout>;appearance?:Partial<typeof wallpaper.prefs>};
-      if(!parsed||typeof parsed!=='object'||(!parsed.layout&&!parsed.appearance))throw Error('无法识别的配置文件格式。');
+      const parsed=JSON.parse(await file.text()) as {
+        layout?:Partial<Layout>;
+        appearance?:Partial<typeof wallpaper.prefs>;
+        desk?:Pick<typeof studio.desk,'notes'|'note'|'countdowns'|'city'>;
+      };
+      if(!parsed||typeof parsed!=='object'||(!parsed.layout&&!parsed.appearance&&!parsed.desk))throw Error('无法识别的配置文件格式。');
       const nextLayout=parsed.layout?normalizeLayout(parsed.layout):undefined;
       if(nextLayout){
         if(!saveGroup&&nextLayout.widgets?.length)nextLayout.widgets=nextLayout.widgets.filter(w=>!['服务','设备状态'].includes(w.kind));
@@ -731,10 +744,19 @@ function WorkbenchDirectory({openingSeed,remoteRevision,view,tools:shared,groups
         redoStack.current=[];
         offerUndo(performance.now());
       }
+      const deskPatch:Partial<typeof studio.desk>={};
+      if(parsed.desk&&typeof parsed.desk==='object'){
+        if(Array.isArray(parsed.desk.notes))deskPatch.notes=parsed.desk.notes.slice(0,20);
+        if(typeof parsed.desk.note==='string')deskPatch.note=parsed.desk.note.slice(0,4000);
+        if(Array.isArray(parsed.desk.countdowns))deskPatch.countdowns=parsed.desk.countdowns.slice(0,12);
+        if(typeof parsed.desk.city==='string')deskPatch.city=parsed.desk.city.slice(0,40);
+      }
+      const hasDesk=Object.keys(deskPatch).length>0;
       const saved=await saveSettings(view,{...(nextLayout?{layout:nextLayout}:{}),...(parsed.appearance?{appearance:parsed.appearance}:{})});
       if(saved.layout){layoutRef.current=normalizeLayout(saved.layout);setLayout(layoutRef.current);}
       if(saved.appearance)wallpaper.syncAppearance(saved.appearance);
-      showSiteToast({type:'success',text:'工作台配置已导入'});
+      if(hasDesk)studio.change(deskPatch);
+      showSiteToast({type:'success',text:hasDesk?'已导入布局、书签、外观与便签/倒数日（待办不受影响）':'工作台配置已导入'});
     }catch(e){showSiteToast({type:'error',text:(e as Error).message||'导入配置失败，请检查文件格式。'});}
   }
   const capacityRef=useRef(7);

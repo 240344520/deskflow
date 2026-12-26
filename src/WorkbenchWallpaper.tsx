@@ -546,7 +546,7 @@ export function useWallpaper(view:WorkbenchView,openingSeed:number,canManage:boo
                 if(file)void pages.backup!.importJson(file);
               }}/></label>
             </div>
-            <small>支持将个人书签导出为通用浏览器 HTML，或完整备份布局、组件与外观设置。</small>
+            <small>支持将个人书签导出为通用浏览器 HTML，或完整备份布局、组件、外观、便签与倒数日设置（不含待办与密钥）。</small>
           </>}
         </div>}
         {section==='快捷操作'&&<div className="desk-pane desk-fields"><strong>快捷操作</strong>{extras}</div>}

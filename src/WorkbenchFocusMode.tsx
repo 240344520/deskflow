@@ -2,6 +2,7 @@ import {useEffect,useRef,useState} from 'react';
 import {CheckCircle2,CloudRain,Flame,Maximize2,Minimize2,Pause,Play,RotateCcw,VolumeX,X} from 'lucide-react';
 import type {DeskTask} from './workbenchPreferences';
 import {burstConfetti} from './workbenchMotionFx';
+import {claimAudioChannel,onAudioChannelConflict} from './siteAudioBus';
 
 const PRESETS=[15,25,45] as const;
 const STATS_KEY='desk-focus-stats-v1';
@@ -107,8 +108,10 @@ export default function WorkbenchFocusMode({tasks,minimized=false,onMinimize,onE
 
   useEffect(()=>{
     if(!noise){stopNoiseRef.current?.();stopNoiseRef.current=null;return;}
+    claimAudioChannel('focus-noise',{isAmbient:true});
     try{stopNoiseRef.current=createAmbientNoise();}catch{setNoise(false);}
-    return ()=>{stopNoiseRef.current?.();stopNoiseRef.current=null;};
+    const off=onAudioChannelConflict('focus-noise',()=>setNoise(false));
+    return ()=>{off();stopNoiseRef.current?.();stopNoiseRef.current=null;};
   },[noise]);
 
   useEffect(()=>{
