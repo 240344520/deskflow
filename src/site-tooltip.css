@@ -1,5 +1,22 @@
-.site-tooltip{position:fixed;inset:auto;margin:0;z-index:1200;pointer-events:none;width:max-content;max-width:calc(100vw - 24px);padding:8px 13px;border:0;border-radius:999px;background:#171717;color:#fff;font:500 12px/1.4 Arial,"PingFang SC",sans-serif;box-shadow:0 6px 22px #0002;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.site-tooltip{
+  position:fixed;inset:auto;margin:0;z-index:1200;pointer-events:none;
+  width:max-content;max-width:calc(100vw - 24px);padding:7px 12px;border:1px solid rgb(255 255 255/.12);
+  border-radius:999px;background:rgb(20 24 31/.92);color:#fff;
+  backdrop-filter:blur(12px) saturate(140%);-webkit-backdrop-filter:blur(12px) saturate(140%);
+  font:500 12px/1.4 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;
+  box-shadow:0 4px 12px rgb(0 0 0/.14),0 10px 24px rgb(0 0 0/.18);
+  text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  opacity:1;
+  transition:opacity .15s cubic-bezier(.22,1,.36,1),transform .15s cubic-bezier(.22,1,.36,1),left .14s cubic-bezier(.22,1,.36,1),top .14s cubic-bezier(.22,1,.36,1);
+}
+@starting-style{
+  .site-tooltip:not([data-warm="true"]){opacity:0;transform:translate(-50%,-88%) scale(.95)}
+  .site-tooltip[data-below="true"]:not([data-warm="true"]){opacity:0;transform:translate(-50%,-12%) scale(.95)}
+}
 .site-tooltip::backdrop{background:transparent;pointer-events:none}
+@media(prefers-reduced-motion:reduce){
+  .site-tooltip{transition:none}
+}
 
 /* Dialog-owned overlays stay hidden; shared editor icon hints use the root tooltip. */
 :is(dialog,[role="dialog"],[role="alertdialog"],[aria-modal="true"],[popover]:not(#site-tooltip)) [role="tooltip"]{display:none!important}

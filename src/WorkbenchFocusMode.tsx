@@ -3,6 +3,8 @@ import {CheckCircle2,CloudRain,Flame,Maximize2,Minimize2,Pause,Play,RotateCcw,Vo
 import type {DeskTask} from './workbenchPreferences';
 import {burstConfetti} from './workbenchMotionFx';
 import {claimAudioChannel,onAudioChannelConflict} from './siteAudioBus';
+import {CraftBarChart,IconMorph,RollingDigits} from './uiCraft';
+import {playUiSound} from './uiSounds';
 
 const PRESETS=[15,25,45] as const;
 const STATS_KEY='desk-focus-stats-v1';
@@ -50,6 +52,7 @@ function bumpStats(addMinutes:number):{today:FocusStats;history:FocusHistory}{
   const next={date:today,count:cur.count+1,minutes:cur.minutes+addMinutes};
   const hist=readHistory();
   hist[today]={count:next.count,minutes:next.minutes};
+  // Keep last 30 days only
   const keep=new Set(Array.from({length:30},(_,i)=>dateKey(-i)));
   for(const k of Object.keys(hist))if(!keep.has(k))delete hist[k];
   try{
@@ -162,10 +165,10 @@ export default function WorkbenchFocusMode({tasks,targetTaskId,minimized=false,o
 
   useEffect(()=>{
     if(sound==='off'){stopNoiseRef.current?.();stopNoiseRef.current=null;return;}
-    claimAudioChannel('focus-noise',{isAmbient:true});
+    claimAudioChannel('focus-noise',{allowAmbient:true});
     try{stopNoiseRef.current=createAmbientNoise(sound);}catch{setSound('off');}
-    const off=onAudioChannelConflict('focus-noise',()=>setSound('off'));
-    return ()=>{off();stopNoiseRef.current?.();stopNoiseRef.current=null;};
+    const unsub=onAudioChannelConflict('focus-noise',()=>setSound('off'),{isAmbient:true});
+    return ()=>{unsub();stopNoiseRef.current?.();stopNoiseRef.current=null;};
   },[sound]);
 
   useEffect(()=>{
@@ -219,10 +222,15 @@ export default function WorkbenchFocusMode({tasks,targetTaskId,minimized=false,o
   const weekBars=Array.from({length:7},(_,i)=>{
     const key=dateKey(i-6);
     const entry=history[key];
-    return {key,label:key.slice(8),minutes:entry?.minutes??0,count:entry?.count??0,isToday:i===6};
+    return {
+      key,
+      label:i===6?'今':key.slice(8),
+      value:entry?.minutes??0,
+      detail:`${key}：${entry?.count??0} 个番茄 · ${entry?.minutes??0} 分钟`,
+      highlight:i===6,
+    };
   });
-  const maxWeek=Math.max(25,...weekBars.map(b=>b.minutes));
-  const hasWeekData=weekBars.some(b=>b.minutes>0);
+  const hasWeekData=weekBars.some(b=>b.value>0);
 
   const mm=String(Math.floor(remaining/60)).padStart(2,'0');
   const ss=String(remaining%60).padStart(2,'0');
@@ -232,13 +240,13 @@ export default function WorkbenchFocusMode({tasks,targetTaskId,minimized=false,o
   if(minimized){
     return <div className="desk-focus-mini" role="region" aria-label="番茄专注迷你浮条" data-running={running||undefined}>
       <button type="button" className="desk-focus-mini-time" onClick={onExpand} title="点击展开全屏专注">
-        <Flame size={14}/><span>{mm}:{ss}</span>
+        <Flame size={14}/><RollingDigits value={`${mm}:${ss}`} className="craft-rolling-compact"/>
       </button>
       <button type="button" aria-label={running?'暂停专注':'继续专注'} onClick={()=>{if(remaining===0)setRemaining(minutes*60);setRunning(r=>!r);}}>
-        {running?<Pause size={14}/>:<Play size={14}/>}
+        <IconMorph iconKey={running?'pause':'play'}>{running?<Pause size={14}/>:<Play size={14}/>}</IconMorph>
       </button>
       <button type="button" aria-label={`切换白噪音（当前：${soundLabel}）`} title={`白噪音：${soundLabel}（点击切换）`} data-active={sound!=='off'||undefined} onClick={cycleSound}>
-        <SoundIcon size={14}/>
+        <IconMorph iconKey={sound}><SoundIcon size={14}/></IconMorph>
       </button>
       {onExpand&&<button type="button" aria-label="展开全屏" onClick={onExpand}><Maximize2 size={13}/></button>}
       <button type="button" aria-label="结束专注" onClick={onClose}><X size={14}/></button>
@@ -253,7 +261,7 @@ export default function WorkbenchFocusMode({tasks,targetTaskId,minimized=false,o
     <div className="desk-focus-center">
       <div className="desk-focus-clock">{nowText}</div>
       {stats.count>0&&<div className="desk-focus-stats"><Flame size={14}/>今日已完成 {stats.count} 个番茄 · 共 {stats.minutes} 分钟</div>}
-      <div className="desk-focus-timer" aria-live="off">{mm}:{ss}</div>
+      <div className="desk-focus-timer" aria-live="off"><RollingDigits value={`${mm}:${ss}`}/></div>
       <div className="desk-focus-presets" role="group" aria-label="专注时长">
         {PRESETS.map(p=><button key={p} type="button" data-active={minutes===p||undefined}
           onClick={()=>{setRunning(false);setMinutes(p);setRemaining(p*60);}}>{p} 分钟</button>)}
@@ -265,9 +273,10 @@ export default function WorkbenchFocusMode({tasks,targetTaskId,minimized=false,o
       <div className="desk-focus-controls">
         <button type="button" className="desk-focus-primary" onClick={()=>{
           if(remaining===0)setRemaining(minutes*60);
+          playUiSound('tick',{volume:0.6});
           setRunning(r=>!r);
-        }}>{running?<><Pause size={18}/>暂停</>:<><Play size={18}/>{remaining===minutes*60?'开始专注':'继续专注'}</>}</button>
-        <button type="button" className="desk-focus-secondary" aria-label="重置倒计时" onClick={()=>{setRunning(false);setRemaining(minutes*60);}}><RotateCcw size={16}/>重置</button>
+        }}><IconMorph iconKey={running?'pause':'play'}>{running?<Pause size={18}/>:<Play size={18}/>}</IconMorph>{running?'暂停':remaining===minutes*60?'开始专注':'继续专注'}</button>
+        <button type="button" className="desk-focus-secondary" aria-label="重置倒计时" onClick={()=>{playUiSound('wisp',{volume:0.55});setRunning(false);setRemaining(minutes*60);}}><RotateCcw size={16}/>重置</button>
       </div>
       <div className="desk-focus-sounds" role="group" aria-label="环境白噪音">
         {SOUNDSCAPES.map(item=><button key={item.id} type="button" data-active={sound===item.id||undefined} aria-pressed={sound===item.id}
@@ -276,15 +285,10 @@ export default function WorkbenchFocusMode({tasks,targetTaskId,minimized=false,o
           {item.label}
         </button>)}
       </div>
-      {hasWeekData&&<div className="desk-focus-week" aria-label="近 7 日专注记录">
-        {weekBars.map(bar=><div key={bar.key} className="desk-focus-bar-col" data-today={bar.isToday||undefined} title={`${bar.key}：${bar.count} 个番茄 · ${bar.minutes} 分钟`}>
-          <span className="desk-focus-bar-track"><i style={{height:`${Math.max(bar.minutes>0?14:4,Math.round((bar.minutes/maxWeek)*100))}%`}}/></span>
-          <small>{bar.isToday?'今':bar.label}</small>
-        </div>)}
-      </div>}
+      {hasWeekData&&<CraftBarChart data={weekBars} label="近 7 日专注记录"/>}
       {activeTask&&<div className="desk-focus-task">
         <span>当前聚焦：{activeTask.text}</span>
-        {onCompleteTask&&<button type="button" onClick={e=>{const r=e.currentTarget.getBoundingClientRect();burstConfetti(r.left+r.width/2,r.top);onCompleteTask(activeTask);}}><CheckCircle2 size={15}/>完成</button>}
+        {onCompleteTask&&<button type="button" onClick={e=>{const r=e.currentTarget.getBoundingClientRect();burstConfetti(r.left+r.width/2,r.top);playUiSound('landed',{volume:0.75});onCompleteTask(activeTask);}}><CheckCircle2 size={15}/>完成</button>}
       </div>}
     </div>
   </div>;

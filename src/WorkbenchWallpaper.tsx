@@ -19,6 +19,18 @@ import {saveSettings,settingsPath,type Layout} from './workbenchPreferences';
 import type {WorkbenchView} from './workbenchView';
 import RangeInput from './RangeInput';
 import {showSiteToast} from './SiteToast';
+import {LiquidToggle} from './uiCraft';
+import {isUiSoundsEnabled,onUiSoundsChange,setUiSoundsEnabled} from './uiSounds';
+
+function UiSoundToggle(){
+  const [on,setOn]=useState(isUiSoundsEnabled);
+  useEffect(()=>onUiSoundsChange(setOn),[]);
+  return <LiquidToggle
+    checked={on}
+    onChange={next=>{setOn(next);setUiSoundsEnabled(next);}}
+    label="微交互触觉音效"
+    description="开关、完成待办与复制时的极轻合成反馈"/>;
+}
 
 const macBase='/api/workbench/wallpapers/';
 const qualities=[['auto','最高'],['8k','8K'],['6k','6K'],['wide','5.6K'],['uhd','4K'],['hd','高清'],['save','省流']] as const;
@@ -638,12 +650,13 @@ export function useWallpaper(view:WorkbenchView,openingSeed:number,canManage:boo
               <Maximize2 size={14}/>预览桌面
             </button>
           </div>
-          <label className="desk-check"><input type="checkbox" checked={prefs.align==='center'} onChange={e=>change({align:e.target.checked?'center':'start'})}/>卡片不足一行时居中</label>
-          <label className="desk-check desk-desktop-only"><input type="checkbox" checked={!!prefs.immersiveHeader} onChange={e=>change({immersiveHeader:e.target.checked})}/><span>沉浸顶栏<em>指针移到顶部时显示导航</em></span></label>
+          <LiquidToggle checked={prefs.align==='center'} onChange={next=>change({align:next?'center':'start'})} label="卡片不足一行时居中"/>
+          <LiquidToggle className="desk-desktop-only" checked={!!prefs.immersiveHeader} onChange={next=>change({immersiveHeader:next})} label="沉浸顶栏" description="指针移到顶部时显示导航"/>
           <strong>标题与时钟</strong>
-          <label className="desk-check"><input type="checkbox" checked={prefs.autoContrast} onChange={e=>change({autoContrast:e.target.checked})}/>自动文字对比度</label>
-          <label className="desk-check"><input type="checkbox" checked={prefs.seconds} onChange={e=>change({seconds:e.target.checked})}/>显示秒数</label>
-          <label className="desk-check"><input type="checkbox" checked={!!prefs.ambientMood} onChange={e=>change({ambientMood:e.target.checked})}/><span>随早晚自动调氛围<em>傍晚微暖、深夜柔和护眼</em></span></label>
+          <LiquidToggle checked={prefs.autoContrast} onChange={next=>change({autoContrast:next})} label="自动文字对比度"/>
+          <LiquidToggle checked={prefs.seconds} onChange={next=>change({seconds:next})} label="显示秒数"/>
+          <LiquidToggle checked={!!prefs.ambientMood} onChange={next=>change({ambientMood:next})} label="随早晚自动调氛围" description="傍晚微暖、深夜柔和护眼"/>
+          <UiSoundToggle/>
           <ColorChoice label="标题颜色" value={prefs.clockColor} onChange={hex=>change({autoContrast:false,clockColor:hex})}/>
           <div className="desk-section-head">
             <strong>卡片与图标</strong>
@@ -655,9 +668,9 @@ export function useWallpaper(view:WorkbenchView,openingSeed:number,canManage:boo
           </div>
           <Sliders {...{prefs,change}} options={cardOptions}/>
           <ColorChoice label="文字颜色" value={prefs.textColor} onChange={hex=>change({autoContrast:false,textColor:hex})}/>
-          <label className="desk-check"><input type="checkbox" checked={prefs.showDescription} onChange={e=>change({showDescription:e.target.checked})}/>显示卡片描述</label>
-          {prefs.showDescription&&<label className="desk-check"><input type="checkbox" checked={!!prefs.hideBookmarkUrl} onChange={e=>change({hideBookmarkUrl:e.target.checked})}/>书签无描述时隐藏网址</label>}
-          <label className="desk-check desk-desktop-only"><input type="checkbox" checked={prefs.hover} onChange={e=>change({hover:e.target.checked})}/>悬停时浮起卡片</label>
+          <LiquidToggle checked={prefs.showDescription} onChange={next=>change({showDescription:next})} label="显示卡片描述"/>
+          {prefs.showDescription&&<LiquidToggle checked={!!prefs.hideBookmarkUrl} onChange={next=>change({hideBookmarkUrl:next})} label="书签无描述时隐藏网址"/>}
+          <LiquidToggle className="desk-desktop-only" checked={prefs.hover} onChange={next=>change({hover:next})} label="悬停时浮起卡片"/>
         </div>
         <div className="desk-pane desk-fields desk-engine-fields" onChange={()=>markEngine(true)} onClick={e=>{if((e.target as Element).closest('[role=option]'))markEngine(true);}} hidden={section!=='搜索引擎'}><EngineFields prefs={search.prefs}/></div>
       </div>

@@ -1,39 +1,22 @@
-// Global site audio bus to coordinate playback across workbench & focus audio sources.
-export type AudioChannelId =
-  | 'news-tts'
-  | 'dudu-speech'
-  | 'workbench-music'
-  | 'media-viewer'
-  | 'focus-noise';
+// Lightweight global audio coordination bus across News TTS, Focus ambient noise,
+// media viewer playback, workbench music widget, and Dudu speech replay.
+export type AudioChannel='news-tts'|'dudu-speech'|'workbench-music'|'media-viewer'|'focus-noise';
 
-interface AudioClaimDetail {
-  channel: AudioChannelId;
-  isAmbient?: boolean;
+const BUS_EVENT='deskflow-audio-claim';
+
+export function claimAudioChannel(channel:AudioChannel,options?:{allowAmbient?:boolean}){
+  if(typeof window==='undefined')return;
+  window.dispatchEvent(new CustomEvent(BUS_EVENT,{detail:{channel,allowAmbient:!!options?.allowAmbient}}));
 }
 
-const EVENT_NAME = 'site:audio-claim';
-
-export function claimAudioChannel(channel: AudioChannelId, options?: { isAmbient?: boolean }) {
-  if (typeof window === 'undefined') return;
-  window.dispatchEvent(
-    new CustomEvent<AudioClaimDetail>(EVENT_NAME, {
-      detail: { channel, isAmbient: options?.isAmbient === true },
-    }),
-  );
-}
-
-export function onAudioChannelConflict(
-  myChannel: AudioChannelId,
-  onPause: (winner: AudioChannelId) => void,
-  options?: { yieldToAmbient?: boolean },
-): () => void {
-  if (typeof window === 'undefined') return () => {};
-  const handler = (event: Event) => {
-    const detail = (event as CustomEvent<AudioClaimDetail>).detail;
-    if (!detail || detail.channel === myChannel) return;
-    if (detail.isAmbient && !options?.yieldToAmbient) return;
-    onPause(detail.channel);
+export function onAudioChannelConflict(myChannel:AudioChannel,pauseFn:()=>void,options?:{isAmbient?:boolean}){
+  if(typeof window==='undefined')return ()=>{};
+  const handler=(event:Event)=>{
+    const detail=(event as CustomEvent<{channel:AudioChannel;allowAmbient?:boolean}>).detail;
+    if(!detail||detail.channel===myChannel)return;
+    if(options?.isAmbient&&detail.allowAmbient)return;
+    pauseFn();
   };
-  window.addEventListener(EVENT_NAME, handler);
-  return () => window.removeEventListener(EVENT_NAME, handler);
+  window.addEventListener(BUS_EVENT,handler);
+  return ()=>window.removeEventListener(BUS_EVENT,handler);
 }

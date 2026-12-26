@@ -1,5 +1,6 @@
 import {useEffect,useRef,useState} from 'react';
 import {ChevronLeft,ChevronRight,Settings,Plus} from 'lucide-react';
+import {RollingDigits} from './uiCraft';
 
 function greetingFor(hour:number){
   if(hour<6)return '夜深了';
@@ -32,8 +33,7 @@ export function Clock({seconds,onFocusMode,pendingCount,overdueCount}:{seconds:b
     <time className="desk-clock" dateTime={label} aria-label={onFocusMode?`${label}，双击进入全屏专注模式`:label}
       title={onFocusMode?'双击进入全屏番茄专注模式':undefined}
       style={onFocusMode?{cursor:'pointer'}:undefined}
-      onDoubleClick={onFocusMode}>{[...label].map((char,i)=>
-      <span key={i} className={char===':'?'desk-colon':undefined} aria-hidden="true">{char}</span>)}</time>
+      onDoubleClick={onFocusMode}><RollingDigits value={label} secondaryFrom={seconds?5:undefined}/></time>
     {onFocusMode?<button type="button" className="desk-greeting" onClick={onFocusMode} title="点击进入全屏番茄专注模式">{hint}</button>
       :<span className="desk-greeting">{hint}</span>}
   </div>;

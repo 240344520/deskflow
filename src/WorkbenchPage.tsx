@@ -28,6 +28,7 @@ import {useWallpaper} from './WorkbenchWallpaper';
 import ResourceEmptyState from './ResourceEmptyState';
 import {clearWorkbenchView,workbenchView,type WorkbenchCatalog,type WorkbenchView} from './workbenchView';
 import {useGrid,useSurface} from './workbenchSurface';
+import {LiquidToggle} from './uiCraft';
 import {attachGlassSpotlight} from './workbenchMotionFx';
 import './workbench.css';
 import './workbench-widgets.css';
@@ -1303,7 +1304,7 @@ function WorkbenchDirectory({openingSeed,remoteRevision,view,tools:shared,groups
           <Icon size={19}/><span>{kind}<small>{widgetHints[kind]}</small></span><Plus size={15}/>
         </button>;
       })}</div>
-      {studio.connected&&<label className="desk-check"><input type="checkbox" checked={!!studio.desk.digest} onChange={e=>studio.change({digest:e.target.checked})}/>每天 9 点汇总今日与逾期待办</label>}
+      {studio.connected&&<LiquidToggle checked={!!studio.desk.digest} onChange={next=>studio.change({digest:next})} label="每天 9 点汇总今日与逾期待办"/>}
     </WorkbenchEditor>}
     <Organizer selection={selection} layout={layout} tools={tools} pages={groupNames} current={current} commit={commit} onDelete={removeBookmarksBatch}/>
     {!!undoStamp&&!selection.selected&&<button type="button" className="desk-undo" onClick={undo}>撤销</button>}

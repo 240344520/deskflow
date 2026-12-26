@@ -526,6 +526,12 @@
   .desk-weather-astro span{display:inline-flex;align-items:center;gap:3px}
   .desk-weather-astro .is-rain{color:#38bdf8;font-weight:600}
   .desk-note-pin-mark{margin-right:3px;opacity:.85;flex:none}
+  .desk-service-controls .craft-toggle-row{flex:1;min-height:26px;gap:8px}
+  .desk-service-controls .craft-toggle-track{width:36px;height:20px;padding:2px}
+  .desk-service-controls .craft-toggle-thumb{width:16px;height:16px}
+  .desk-basics .craft-toggle-row{padding-block:3px}
+  .desk-clock .craft-rolling{align-items:center}
+  .desk-clock .craft-rolling-sep.desk-colon{width:.32em;transform:translateY(-.06em)}
 }
 
 @layer wb-mobile {

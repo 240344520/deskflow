@@ -2,6 +2,7 @@ import './pending-status.css';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import './base.css';
+import './ui-craft.css';
 import './appearance.css';
 import './scrollFeedback';
 import './dialog-standard.css';

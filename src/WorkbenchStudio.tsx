@@ -9,6 +9,7 @@ import {
   RefreshCw,Plus,Copy,Check,Download,ListPlus,Pin,X,Layers,History,Shuffle,Eye,Pencil,Hourglass,
 } from 'lucide-react';
 import {burstConfetti} from './workbenchMotionFx';
+import {LiquidToggle,RollingDigits} from './uiCraft';
 import {useAccount} from './WorkspaceProvider';
 import WorkbenchEditor,{showWorkbenchMenu,useWorkbenchMenu,useWorkbenchLongPress} from './WorkbenchEditor';
 import {showSiteToast} from './SiteToast';
@@ -555,10 +556,11 @@ function CountdownWidget({studio}:{studio:Studio}){
       {items.length?items.map(item=>{
         const target=Date.parse(item.date+'T00:00:00');
         const diff=Math.round((target-todayMid)/86400000);
-        const label=diff>0?`还有 ${diff} 天`:diff===0?'就是今天 🎉':`已过 ${Math.abs(diff)} 天`;
         return <div key={item.id} className="desk-countdown-item">
           <strong title={`${item.title} · ${item.date}`}>{item.title}</strong>
-          <span className="desk-countdown-days">{label}</span>
+          <span className="desk-countdown-days">
+            {diff>0?<>还有 <RollingDigits value={diff} className="craft-rolling-compact"/> 天</>:diff===0?'就是今天 🎉':<>已过 <RollingDigits value={Math.abs(diff)} className="craft-rolling-compact"/> 天</>}
+          </span>
           <button type="button" className="desk-countdown-del" aria-label={`移除 ${item.title}`} onClick={()=>studio.change({countdowns:items.filter(x=>x.id!==item.id)})}><X size={12}/></button>
         </div>;
       }):<span className="desk-widget-muted">在下方添加重要日期或目标里程碑</span>}
@@ -722,7 +724,7 @@ export function WidgetBody({kind,studio,tools,pins,unpin,id,drafts,active}:{ask?
           <progress value={volume.total-volume.free} max={volume.total}/>
         </div>
         <div className="desk-service-controls">
-          <label><input type="checkbox" checked={!!studio.desk.alerts} onChange={e=>studio.change({alerts:e.target.checked})}/>服务异常提醒</label>
+          <LiquidToggle compact checked={!!studio.desk.alerts} onChange={next=>studio.change({alerts:next})} label="服务异常提醒"/>
           <button type="button" className="desk-widget-mini-btn" aria-label="刷新服务状态" title={studio.healthError?'上次刷新失败，点击重试':'刷新服务状态'} onClick={studio.refreshHealth}>
             <RefreshCw size={12} className={studio.healthLoading?'desk-spin':undefined}/>
           </button>

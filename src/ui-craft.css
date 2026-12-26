@@ -1,0 +1,207 @@
+/* Shared UI craft primitives (IconMorph, RollingDigits, LiquidToggle, CraftStatusBar, CraftBarChart)
+ * + site-wide craft polish (tactile 0.96 press feedback, 1px pure neutral image outlines, concentric radii). */
+
+/* 1. Contextual Icon Morph */
+.craft-icon-morph{
+  position:relative;display:inline-flex;align-items:center;justify-content:center;
+  flex:none;line-height:0;
+}
+.craft-icon-morph-inner{
+  display:inline-flex;align-items:center;justify-content:center;line-height:0;
+}
+
+/* 2. Rolling Digits (Odometer) */
+.craft-rolling{
+  display:inline-flex;align-items:baseline;font-variant-numeric:tabular-nums;
+}
+.craft-rolling-col{
+  position:relative;display:inline-block;overflow:hidden;
+  height:1.16em;line-height:1.16em;width:.605em;text-align:center;
+  vertical-align:bottom;
+  -webkit-mask-image:linear-gradient(to bottom,transparent 0%,#000 12%,#000 88%,transparent 100%);
+  mask-image:linear-gradient(to bottom,transparent 0%,#000 12%,#000 88%,transparent 100%);
+}
+.craft-rolling-strip{
+  display:flex;flex-direction:column;will-change:transform;
+  transition:transform .42s cubic-bezier(.22,1,.36,1);
+}
+.craft-rolling-cell{
+  display:block;height:1.16em;line-height:1.16em;flex:none;
+}
+.craft-rolling-static{
+  display:inline-block;width:.605em;text-align:center;
+}
+.craft-rolling-sep{
+  display:inline-block;text-align:center;
+}
+.craft-rolling-secondary{
+  opacity:.74;font-size:.72em;align-self:baseline;
+}
+@media(prefers-reduced-motion:reduce){
+  .craft-rolling-strip{transition:none}
+}
+
+/* Compact inline variant for badges, counters & likes */
+.craft-rolling-compact .craft-rolling-col,
+.craft-rolling-compact .craft-rolling-static{
+  width:.62em;height:1.15em;line-height:1.15em;
+}
+.craft-rolling-compact .craft-rolling-cell{
+  height:1.15em;line-height:1.15em;
+}
+
+/* 3. Liquid Spring Toggle */
+.craft-toggle-row{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  min-height:36px;cursor:pointer;
+}
+.craft-toggle-row[data-disabled]{opacity:.5;cursor:not-allowed}
+.craft-toggle-label{
+  display:grid;gap:2px;flex:1;min-width:0;cursor:inherit;user-select:none;
+  font-size:inherit;font-weight:inherit;color:inherit;
+}
+.craft-toggle-label em{
+  font-style:normal;font-size:12px;opacity:.68;font-weight:400;line-height:1.4;
+}
+.craft-toggle-track{
+  position:relative;flex:none;display:inline-flex;align-items:center;
+  width:42px;height:24px;padding:3px;border:0;border-radius:999px;
+  background:color-mix(in srgb,var(--ink,#0f172a) 18%,transparent);
+  box-shadow:inset 0 1px 2px rgb(0 0 0/.14),0 0 0 1px rgb(255 255 255/.1);
+  cursor:pointer;touch-action:none;
+  transition:background .22s cubic-bezier(.22,1,.36,1),box-shadow .22s cubic-bezier(.22,1,.36,1);
+}
+:root[data-appearance="dark"] .craft-toggle-track{
+  background:rgb(255 255 255/.2);
+  box-shadow:inset 0 1px 3px rgb(0 0 0/.35),0 0 0 1px rgb(255 255 255/.12);
+}
+.craft-toggle-track[data-checked="true"]{
+  background:var(--blue,#0865ed);
+  box-shadow:inset 0 1px 2px rgb(0 0 0/.15),0 0 0 1px color-mix(in srgb,var(--blue,#0865ed) 55%,transparent);
+}
+.craft-toggle-track:focus-visible{
+  outline:2px solid var(--blue,#0865ed);outline-offset:2px;
+}
+.craft-toggle-track:disabled{cursor:not-allowed;opacity:.55}
+.craft-toggle-thumb{
+  display:block;width:18px;height:18px;border-radius:999px;
+  background:linear-gradient(180deg,#ffffff 0%,#f1f5f9 100%);
+  box-shadow:0 1px 3px rgb(0 0 0/.24),0 2px 6px rgb(0 0 0/.12),inset 0 1px 0 rgb(255 255 255/.9);
+  will-change:transform;pointer-events:none;
+}
+.craft-toggle-track:hover .craft-toggle-thumb{
+  box-shadow:0 1px 4px rgb(0 0 0/.28),0 3px 8px rgb(0 0 0/.16),inset 0 1px 0 #fff;
+}
+/* Extended touch target on mobile without changing visual size */
+@media(pointer:coarse){
+  .craft-toggle-track::after{
+    content:"";position:absolute;inset:-8px -4px;
+  }
+}
+
+/* 4. Craft Status Bar (beUI StatusBar inspired) */
+.craft-status-bar{display:grid;gap:7px;margin-top:2px}
+.craft-status-plot{
+  display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:5px;
+  align-items:stretch;height:10px;
+}
+.craft-status-seg{
+  border:0;padding:0;border-radius:999px;cursor:pointer;position:relative;
+  background:rgb(148 163 184/.35);
+  transition:transform .16s cubic-bezier(.22,1,.36,1),filter .16s ease,opacity .16s ease;
+}
+.craft-status-seg::after{content:"";position:absolute;inset:-6px 0}
+.craft-status-seg[data-status="healthy"]{background:#22c55e}
+.craft-status-seg[data-status="syncing"]{background:#38bdf8;animation:craft-pulse 1.6s ease-in-out infinite}
+.craft-status-seg[data-status="degraded"]{background:#f59e0b}
+.craft-status-seg[data-status="offline"]{background:#ef4444}
+.craft-status-plot:has(.craft-status-seg:hover) .craft-status-seg:not(:hover){opacity:.48}
+.craft-status-seg:hover,.craft-status-seg[data-active]{transform:scaleY(1.32);filter:brightness(1.08)}
+.craft-status-seg:focus-visible{outline:2px solid var(--blue,#0865ed);outline-offset:2px}
+.craft-status-caption{
+  display:flex;align-items:center;gap:6px;font-size:11.5px;line-height:1.35;
+  opacity:.82;min-height:16px;font-variant-numeric:tabular-nums;
+}
+.craft-status-caption strong{font-weight:650}
+.craft-status-dot{width:7px;height:7px;border-radius:999px;flex:none;background:#94a3b8}
+.craft-status-dot[data-status="healthy"]{background:#22c55e;box-shadow:0 0 0 3px rgb(34 197 94/.18)}
+.craft-status-dot[data-status="syncing"]{background:#38bdf8;box-shadow:0 0 0 3px rgb(56 189 248/.2)}
+.craft-status-dot[data-status="degraded"]{background:#f59e0b;box-shadow:0 0 0 3px rgb(245 158 11/.2)}
+.craft-status-dot[data-status="offline"]{background:#ef4444;box-shadow:0 0 0 3px rgb(239 68 68/.2)}
+@keyframes craft-pulse{0%,100%{opacity:1}50%{opacity:.48}}
+
+/* 5. Craft Bar Chart (beUI BarChart inspired) */
+.craft-barchart{
+  width:min(360px,100%);padding:12px 14px 10px;border-radius:16px;
+  background:rgb(255 255 255/.06);border:1px solid rgb(255 255 255/.1);
+  display:grid;gap:10px;
+}
+.craft-barchart-head{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  font-size:11.5px;line-height:1.3;
+}
+.craft-barchart-title{opacity:.68;font-weight:600}
+.craft-barchart-readout{font-weight:600;color:#bae6fd;font-variant-numeric:tabular-nums}
+.craft-barchart-bars{
+  display:grid;grid-template-columns:repeat(7,1fr);gap:8px;align-items:end;
+}
+.craft-barchart-col{
+  display:flex;flex-direction:column;align-items:center;gap:5px;
+  border:0;background:transparent;padding:0;color:inherit;cursor:pointer;font:inherit;
+}
+.craft-barchart-col:focus-visible{outline:2px solid #7dd3fc;outline-offset:3px;border-radius:6px}
+.craft-barchart-track{
+  width:100%;max-width:22px;height:48px;border-radius:7px;
+  background:rgb(255 255 255/.09);display:flex;align-items:flex-end;overflow:hidden;
+  transition:background .16s ease;
+}
+.craft-barchart-fill{
+  display:block;width:100%;border-radius:7px;
+  background:linear-gradient(180deg,rgb(125 211 252/.85) 0%,rgb(56 189 248/.48) 100%);
+  transition:filter .16s ease,opacity .16s ease;
+}
+.craft-barchart-col[data-highlight] .craft-barchart-fill{
+  background:linear-gradient(180deg,#bae6fd 0%,#38bdf8 100%);
+}
+.craft-barchart-bars:has(.craft-barchart-col[data-hot]) .craft-barchart-col:not([data-hot]) .craft-barchart-fill{
+  opacity:.42;
+}
+.craft-barchart-col[data-hot] .craft-barchart-track{background:rgb(255 255 255/.16)}
+.craft-barchart-col[data-hot] .craft-barchart-fill{filter:brightness(1.14)}
+.craft-barchart-col small{font-size:11px;opacity:.68;font-variant-numeric:tabular-nums}
+.craft-barchart-col[data-highlight] small,.craft-barchart-col[data-hot] small{opacity:1;font-weight:650}
+
+/* 6. Global Craft Polish (Watermelon UI make-interfaces-feel-better)
+ *    - Tactile 0.96 scale on press for standard action buttons
+ *    - Pure neutral 1px image outlines (no surface color bleed) */
+@media(prefers-reduced-motion:no-preference){
+  .btn:not(:disabled):active,
+  .desk-action:not(:disabled):active,
+  .site-share-btn:not(:disabled):active,
+  .desk-focus-primary:not(:disabled):active,
+  .desk-focus-secondary:not(:disabled):active,
+  .desk-harness-health header button:not(:disabled):active{
+    transform:scale(.96);
+  }
+  .wall-like-btn:active{transform:scale(.96)}
+}
+
+/* Pure neutral 1px outline on preview images & wallpapers (light: pure black 8%, dark: pure white 10%) */
+.desk-wall-select img,
+.desk-sample > div,
+.news-thumb img,
+.wall-card img{
+  outline:1px solid rgb(0 0 0/.08);
+  outline-offset:-1px;
+}
+:root[data-appearance="dark"] .desk-wall-select img,
+:root[data-appearance="dark"] .desk-sample > div,
+:root[data-appearance="dark"] .news-thumb img,
+:root[data-appearance="dark"] .wall-card img{
+  outline-color:rgb(255 255 255/.1);
+}
+
+@media(prefers-reduced-motion:reduce){
+  .craft-status-seg[data-status="syncing"]{animation:none}
+  .craft-status-seg,.craft-toggle-track,.craft-barchart-fill{transition:none}
+}
