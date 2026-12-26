@@ -5,8 +5,8 @@ import Calendar from './WorkbenchCalendar';
 import DeviceStatus,{type DevicePanel} from './WorkbenchDeviceStatus';
 import {
   Ellipsis,Trash2,StickyNote,CalendarDays,CloudSun,Server,Monitor,Heart,ListChecks,Bell,
-  Sun,Cloud,CloudRain,CloudSnow,CloudLightning,CloudFog,Wind,Droplets,Thermometer,MapPin,
-  RefreshCw,Plus,Copy,Check,ListPlus,X,Layers,History,Shuffle,Eye,Pencil,Hourglass,
+  Sun,Cloud,CloudRain,CloudSnow,CloudLightning,CloudFog,Wind,Droplets,Thermometer,MapPin,Sunrise,Sunset,Umbrella,
+  RefreshCw,Plus,Copy,Check,Download,ListPlus,Pin,X,Layers,History,Shuffle,Eye,Pencil,Hourglass,
 } from 'lucide-react';
 import {burstConfetti} from './workbenchMotionFx';
 import {useAccount} from './WorkspaceProvider';
@@ -227,6 +227,7 @@ function Messages({active}:{active:boolean}){
 
 type WeatherInfo={
   name:string;temp:number;apparent:number;humidity:number;wind:number;code:number;
+  sunrise?:string;sunset?:string;uvMax?:number;rainProb?:number;
   daily:{date:string;code:number;max:number;min:number}[];
 };
 function weatherMeta(code:number):{label:string;Icon:typeof Sun;tone:string}{
@@ -252,7 +253,7 @@ function Weather({studio:{desk:{city},change},active}:{studio:Studio;active:bool
       const place=(await get('https://geocoding-api.open-meteo.com/v1/search?count=1&language=zh&name='+encodeURIComponent(target))).results?.[0];
       if(!place){if(!signal?.aborted){setData(undefined);setStatus('notfound');}return;}
       const res=await get('https://api.open-meteo.com/v1/forecast?latitude='+place.latitude+'&longitude='+place.longitude+
-        '&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=4');
+        '&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,uv_index_max,precipitation_probability_max&timezone=auto&forecast_days=4');
       if(signal?.aborted)return;
       last.current={city:target,at:Date.now()};
       const daily=(res.daily?.time??[]).slice(0,4).map((date:string,i:number)=>({
@@ -261,6 +262,10 @@ function Weather({studio:{desk:{city},change},active}:{studio:Studio;active:bool
         max:Math.round(Number(res.daily.temperature_2m_max?.[i]??0)),
         min:Math.round(Number(res.daily.temperature_2m_min?.[i]??0)),
       }));
+      const sunrise=typeof res.daily?.sunrise?.[0]==='string'?res.daily.sunrise[0].slice(11,16):undefined;
+      const sunset=typeof res.daily?.sunset?.[0]==='string'?res.daily.sunset[0].slice(11,16):undefined;
+      const uvMax=typeof res.daily?.uv_index_max?.[0]==='number'?Math.round(res.daily.uv_index_max[0]):undefined;
+      const rainProb=typeof res.daily?.precipitation_probability_max?.[0]==='number'?Math.round(res.daily.precipitation_probability_max[0]):undefined;
       setData({
         name:place.name,
         temp:Math.round(Number(res.current.temperature_2m)),
@@ -268,6 +273,7 @@ function Weather({studio:{desk:{city},change},active}:{studio:Studio;active:bool
         humidity:Math.round(Number(res.current.relative_humidity_2m)),
         wind:Math.round(Number(res.current.wind_speed_10m)),
         code:Number(res.current.weather_code??0),
+        sunrise,sunset,uvMax,rainProb,
         daily,
       });
       setStatus('idle');
@@ -309,6 +315,11 @@ function Weather({studio:{desk:{city},change},active}:{studio:Studio;active:bool
         <span><Droplets size={12}/><b>{data.humidity}%</b></span>
         <span><Wind size={12}/><b>{data.wind} km/h</b></span>
       </div>
+      {(data.sunrise||data.rainProb!==undefined||data.uvMax!==undefined)&&<div className="desk-weather-astro">
+        {data.sunrise&&data.sunset&&<span><Sunrise size={11} aria-hidden="true"/>{data.sunrise} <Sunset size={11} aria-hidden="true"/>{data.sunset}</span>}
+        {data.uvMax!==undefined&&<span>UV {data.uvMax}{data.uvMax>=6?' · 防晒':''}</span>}
+        {data.rainProb!==undefined&&data.rainProb>=30&&<span className="is-rain"><Umbrella size={11} aria-hidden="true"/>降水 {data.rainProb}%</span>}
+      </div>}
       {data.daily.length>1&&<div className="desk-weather-forecast" aria-label="未来天气预报">
         {data.daily.map((d,i)=>{
           const m=weatherMeta(d.code);
@@ -451,10 +462,29 @@ function Note({studio}:{studio:Studio}){
     const nextNotes=notes.map(n=>n.id===activeNote.id?{...n,text:lines.join('\n'),updatedAt:Date.now()}:n);
     setNotes(nextNotes);commitNotes(nextNotes);
   }
+  function togglePin(id:string){
+    const next=notes.map(n=>n.id===id?{...n,pinned:!n.pinned,updatedAt:Date.now()}:n);
+    next.sort((a,b)=>Number(!!b.pinned)-Number(!!a.pinned));
+    setNotes(next);commitNotes(next);
+  }
+  function exportMarkdown(){
+    if(!activeNote.text.trim())return;
+    const title=(activeNote.text.trim().split(/\r?\n/)[0]||'deskflow-note').replace(/[\\/:*?"<>|]/g,'').slice(0,28)||'note';
+    const url=URL.createObjectURL(new Blob([activeNote.text],{type:'text/markdown;charset=utf-8'}));
+    const a=document.createElement('a');a.href=url;a.download=`${title}.md`;a.click();
+    setTimeout(()=>URL.revokeObjectURL(url),1000);
+    showSiteToast({type:'success',text:`已导出 ${title}.md`});
+  }
+  const checklistStats=(()=>{
+    const matches=activeNote.text.match(/^\s*[-*]\s*\[([ xX])\]/gm);
+    if(!matches?.length)return null;
+    const done=matches.filter(m=>/\[[xX]\]/.test(m)).length;
+    return {done,total:matches.length};
+  })();
   return <div className="desk-note-wrap">
     <div className="desk-note-tabs" role="tablist" aria-label="便签列表">
       {notes.map((n,i)=><button key={n.id} type="button" role="tab" aria-selected={n.id===activeNote.id}
-        onClick={()=>{if(pending.current)commitNotes(notes);setActiveId(n.id);}}>{noteLabel(n.text,i)}</button>)}
+        onClick={()=>{if(pending.current)commitNotes(notes);setActiveId(n.id);}}>{n.pinned&&<Pin size={10} className="desk-note-pin-mark" aria-hidden="true"/>}{noteLabel(n.text,i)}</button>)}
       {notes.length<8&&<button type="button" className="desk-note-add" aria-label="新建便签" title="新建便签" onClick={addNote}><Plus size={12}/></button>}
     </div>
     {previewMode?<div className="desk-note-preview">
@@ -472,11 +502,15 @@ function Note({studio}:{studio:Studio}){
     </div>:<textarea value={activeNote.text} aria-label="工作台便签" placeholder="随手记点灵感、清单或临时片段…（支持 - [ ] 勾选清单）" maxLength={4000}
       onBlur={()=>{if(pending.current)commitNotes(notes);}} onChange={e=>updateText(e.target.value)}/>}
     <div className="desk-note-foot">
-      <small>{activeNote.text.length}/4000</small>
+      <small>{checklistStats?`${checklistStats.done}/${checklistStats.total} 清单 · `:''}{activeNote.text.length}/4000</small>
       <div className="desk-note-actions">
+        <button type="button" aria-pressed={!!activeNote.pinned} aria-label={activeNote.pinned?'取消置顶':'置顶此便签'} title={activeNote.pinned?'取消置顶':'置顶到最前'} onClick={()=>togglePin(activeNote.id)}>
+          <Pin size={12}/>
+        </button>
         <button type="button" aria-pressed={previewMode} title={previewMode?'切换编辑模式':'切换 Markdown 清单预览'} onClick={()=>{if(pending.current)commitNotes(notes);setPreviewMode(v=>!v);}}>
           {previewMode?<><Pencil size={12}/>编辑</>:<><Eye size={12}/>预览</>}
         </button>
+        {activeNote.text.trim()&&<button type="button" className="desk-widget-mini-btn" aria-label="导出 Markdown" title="导出为 .md 文件" onClick={exportMarkdown}><Download size={12}/></button>}
         <button type="button" className="desk-widget-mini-btn" disabled={!activeNote.text.trim()} title="复制内容" aria-label="复制便签" onClick={()=>void copyNote()}>
           {copied?<Check size={13}/>:<Copy size={13}/>}
         </button>

@@ -522,6 +522,10 @@
   }
   .desk-quicknote-card footer button.is-primary{background:var(--blue,#0865ed);border-color:transparent;color:#fff}
   .desk-quicknote-card footer button:disabled{opacity:.45;cursor:default}
+  .desk-weather-astro{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:11px;opacity:.82;padding:2px 0 0}
+  .desk-weather-astro span{display:inline-flex;align-items:center;gap:3px}
+  .desk-weather-astro .is-rain{color:#38bdf8;font-weight:600}
+  .desk-note-pin-mark{margin-right:3px;opacity:.85;flex:none}
 }
 
 @layer wb-mobile {
