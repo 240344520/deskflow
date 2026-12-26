@@ -1317,6 +1317,19 @@ function WorkbenchDirectory({openingSeed,remoteRevision,view,tools:shared,groups
             title={current}>{current}</h1>}
         </div>
         <Clock seconds={wallpaper.prefs.seconds} onFocusMode={()=>setFocusMode('full')}
+          onOpenTasks={()=>{
+            const taskWidget=blocks.find(b=>b.kind==='待办');
+            if(taskWidget){
+              if(taskWidget.group&&taskWidget.group!==current)choose(taskWidget.group);
+              requestAnimationFrame(()=>{
+                const el=document.querySelector<HTMLElement>('.desk-tasks');
+                el?.scrollIntoView({behavior:'smooth',block:'center'});
+                el?.querySelector<HTMLElement>('input,button')?.focus({preventScroll:true});
+              });
+            }else{
+              launch('待办 ');
+            }
+          }}
           pendingCount={(studio.desk.tasks??[]).filter(t=>!t.done).length}
           overdueCount={(studio.desk.tasks??[]).filter(t=>!t.done&&((t.remindAt&&!t.allDay&&t.remindAt<=Date.now())||(t.date&&t.date<new Date().toLocaleDateString('sv-SE')))).length}/>
         <DeskSettings open={()=>wallpaper.open()}/>

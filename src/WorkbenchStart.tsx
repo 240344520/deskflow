@@ -10,7 +10,7 @@ function greetingFor(hour:number){
   return '晚上好';
 }
 
-export function Clock({seconds,onFocusMode,pendingCount,overdueCount}:{seconds:boolean;onFocusMode?:()=>void;pendingCount?:number;overdueCount?:number}){
+export function Clock({seconds,onFocusMode,onOpenTasks,pendingCount,overdueCount}:{seconds:boolean;onFocusMode?:()=>void;onOpenTasks?:()=>void;pendingCount?:number;overdueCount?:number}){
   const [now,setNow]=useState(()=>new Date());
   useEffect(()=>{
     let timer:number;
@@ -28,13 +28,15 @@ export function Clock({seconds,onFocusMode,pendingCount,overdueCount}:{seconds:b
   const greet=greetingFor(now.getHours());
   const hint=typeof pendingCount==='number'
     ?(overdueCount&&overdueCount>0?`${greet} · ${overdueCount} 项逾期 / ${pendingCount} 项待办`:pendingCount>0?`${greet} · ${pendingCount} 项待办`:`${greet} · 今日待办已清空`)
-    :`${greet} · 双击时钟进入专注`;
+    :`${greet} · 点击时钟进入专注`;
+  const greetingAction=onOpenTasks??onFocusMode;
   return <div className="desk-clock-stack">
-    <time className="desk-clock" dateTime={label} aria-label={onFocusMode?`${label}，双击进入全屏专注模式`:label}
-      title={onFocusMode?'双击进入全屏番茄专注模式':undefined}
-      style={onFocusMode?{cursor:'pointer'}:undefined}
-      onDoubleClick={onFocusMode}><RollingDigits value={label} secondaryFrom={seconds?5:undefined}/></time>
-    {onFocusMode?<button type="button" className="desk-greeting" onClick={onFocusMode} title="点击进入全屏番茄专注模式">{hint}</button>
+    {onFocusMode?<button type="button" className="desk-clock" aria-label={`${label}，点击进入全屏番茄专注模式`}
+      title="点击进入全屏番茄专注模式" onClick={onFocusMode}>
+      <time dateTime={label}><RollingDigits value={label} secondaryFrom={seconds?5:undefined}/></time>
+    </button>:<time className="desk-clock" dateTime={label}><RollingDigits value={label} secondaryFrom={seconds?5:undefined}/></time>}
+    {greetingAction?<button type="button" className="desk-greeting" onClick={greetingAction}
+      title={onOpenTasks?'定位到待办列表':'点击进入全屏番茄专注模式'}>{hint}</button>
       :<span className="desk-greeting">{hint}</span>}
   </div>;
 }
