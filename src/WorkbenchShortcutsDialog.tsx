@@ -1,4 +1,5 @@
 import {useEffect} from 'react';
+import {createPortal} from 'react-dom';
 import {Keyboard,X} from 'lucide-react';
 
 const SHORTCUTS:[string,string][]=[
@@ -20,7 +21,7 @@ export default function WorkbenchShortcutsDialog({onClose}:{onClose:()=>void}){
     return ()=>window.removeEventListener('keydown',onKey);
   },[onClose]);
 
-  return <div className="desk-shortcuts-backdrop" role="dialog" aria-modal="true" aria-label="工作台快捷键速查" onClick={e=>{if(e.target===e.currentTarget)onClose();}}>
+  return createPortal(<div className="desk-shortcuts-backdrop" role="dialog" aria-modal="true" aria-label="工作台快捷键速查" onClick={e=>{if(e.target===e.currentTarget)onClose();}}>
     <div className="desk-shortcuts-card">
       <header>
         <h2><Keyboard size={18}/>工作台效率快捷键</h2>
@@ -34,5 +35,5 @@ export default function WorkbenchShortcutsDialog({onClose}:{onClose:()=>void}){
       </ul>
       <footer><small>DeskFlow Open-Source Personal Workbench</small></footer>
     </div>
-  </div>;
+  </div>,document.body);
 }

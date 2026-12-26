@@ -1,4 +1,5 @@
 import {useEffect,useRef,useState} from 'react';
+import {createPortal} from 'react-dom';
 import {CheckCircle2,CloudRain,Flame,Maximize2,Minimize2,Pause,Play,RotateCcw,VolumeX,Waves,Wind,X} from 'lucide-react';
 import type {DeskTask} from './workbenchPreferences';
 import {burstConfetti} from './workbenchMotionFx';
@@ -238,7 +239,7 @@ export default function WorkbenchFocusMode({tasks,targetTaskId,minimized=false,o
   const SoundIcon=sound==='brown'?Waves:sound==='wind'?Wind:sound==='rain'?CloudRain:VolumeX;
 
   if(minimized){
-    return <div className="desk-focus-mini" role="region" aria-label="番茄专注迷你浮条" data-running={running||undefined}>
+    return createPortal(<div className="desk-focus-mini" role="region" aria-label="番茄专注迷你浮条" data-running={running||undefined}>
       <button type="button" className="desk-focus-mini-time" onClick={onExpand} title="点击展开全屏专注">
         <Flame size={14}/><RollingDigits value={`${mm}:${ss}`} className="craft-rolling-compact"/>
       </button>
@@ -250,10 +251,11 @@ export default function WorkbenchFocusMode({tasks,targetTaskId,minimized=false,o
       </button>
       {onExpand&&<button type="button" aria-label="展开全屏" onClick={onExpand}><Maximize2 size={13}/></button>}
       <button type="button" aria-label="结束专注" onClick={onClose}><X size={14}/></button>
-    </div>;
+    </div>,document.body);
   }
 
-  return <div className="desk-focus-overlay" role="dialog" aria-modal="true" aria-label="全屏番茄专注模式">
+  return createPortal(<div className="desk-focus-overlay" role="dialog" aria-modal="true" aria-label="全屏番茄专注模式"
+    onClick={e=>{if(e.target===e.currentTarget){if(running&&onMinimize)onMinimize();else onClose();}}}>
     <div className="desk-focus-top-actions">
       {onMinimize&&<button type="button" className="desk-focus-exit" onClick={onMinimize} aria-label="最小化到悬浮条"><Minimize2 size={16}/>最小化</button>}
       <button type="button" className="desk-focus-exit" onClick={onClose} aria-label="退出专注模式"><X size={18}/>退出专注</button>
@@ -291,5 +293,5 @@ export default function WorkbenchFocusMode({tasks,targetTaskId,minimized=false,o
         {onCompleteTask&&<button type="button" onClick={e=>{const r=e.currentTarget.getBoundingClientRect();burstConfetti(r.left+r.width/2,r.top);playUiSound('landed',{volume:0.75});onCompleteTask(activeTask);}}><CheckCircle2 size={15}/>完成</button>}
       </div>}
     </div>
-  </div>;
+  </div>,document.body);
 }

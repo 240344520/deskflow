@@ -271,8 +271,8 @@ html[data-desk-surface="true"] body{background-color:var(--desk-chrome-bg,#18365
 .desk-head,.desk-search{margin-inline:auto;width:min(100%,600px)}
 .desk-head{display:grid;position:relative;grid-template-columns:minmax(0,max-content) auto;justify-content:center;padding-inline:52px;--clock-size:clamp(42px,3.7vw,52px);align-items:center;margin-bottom:25px;color:var(--desk-color-title,white);text-shadow:0 1px 4px #04132b40,0 2px 10px #04132b36}
 .desk-clock{display:flex;align-items:center;font:500 var(--clock-size)/1.16 -apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif;font-variant-numeric:tabular-nums}
-.desk-clock span{width:.605em;text-align:center}
-.desk-clock .desk-colon{width:.32em;transform:translateY(-.06em)}
+.desk-clock>span:not(.craft-rolling){width:.605em;text-align:center}
+.desk-clock .desk-colon,.desk-clock .craft-rolling-sep{width:.32em;transform:translateY(-.06em)}
 .desk-category,.desk-engine{display:flex;align-items:center;min-width:0;position:relative}
 .desk-category{justify-content:flex-end;padding-right:clamp(16px,2vw,28px);margin-right:clamp(16px,2vw,28px)}
 .desk-category:not(:empty)::after{content:"";position:absolute;inset-inline-end:0;height:85%;width:1px;background:#ffffff80}
@@ -2654,7 +2654,7 @@ dialog.workbench-tool-editor .desk-field-popup [role=option][aria-selected=true]
 }
 
 .workbench-tool-editor details.desk-more-engine,.workbench-tool-editor .desk-receipt details{margin:0;padding:0;min-height:0;border:0;background:transparent;box-shadow:none}
-.desk-clock span:nth-child(n+6){opacity:.74;font-size:.72em;align-self:baseline}
+.desk-clock>span:not(.craft-rolling):nth-child(n+6){opacity:.74;font-size:.72em;align-self:baseline}
 @media(prefers-reduced-motion:no-preference){
   .desk-settings svg{transition:rotate .2s var(--wb-ease,ease)}
 }

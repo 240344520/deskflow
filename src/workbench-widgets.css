@@ -1,13 +1,11 @@
 /* ============================================================================
    Workbench Craft Widgets & Mobile Layer
-   Dedicated stylesheet separated from core workbench.css with explicit cascade
-   layers so widget and mobile polish rules deterministically beat base rules.
+   Dedicated stylesheet separated from core workbench.css. Kept unlayered and
+   imported after homepage.css + workbench.css so widget & overlay button
+   backgrounds/borders are never stripped by unlayered global button resets.
    ============================================================================ */
 
-@layer wb-widgets, wb-mobile;
-
-@layer wb-widgets {
-  /* Light-wallpaper inner surface overrides */
+/* Light-wallpaper inner surface overrides */
   .workbench-directory[data-card-light=true] .desk-widget textarea,
   :where(.workbench-directory[data-card-light=true] .desk-home a){background:var(--desk-inner-bg)}
   .workbench-directory[data-card-light=true] .desk-capture{box-shadow:inset 0 0 0 1px var(--desk-inner-border)}
@@ -298,22 +296,25 @@
 
   /* 10. Fullscreen Pomodoro Focus Mode & Calendar Task Drop */
   .desk-focus-overlay{
-    position:fixed;inset:0;z-index:1180;display:grid;place-items:center;padding:24px;
-    background:rgb(15 23 42/.48);backdrop-filter:blur(26px) saturate(140%);-webkit-backdrop-filter:blur(26px) saturate(140%);
+    position:fixed;inset:0;z-index:2000;display:grid;place-items:center;
+    padding:max(72px,env(safe-area-inset-top,0px)) 24px max(28px,env(safe-area-inset-bottom,0px));
+    overflow:auto;overscroll-behavior:contain;
+    background:rgb(14 15 18/.78);backdrop-filter:blur(28px) saturate(140%);-webkit-backdrop-filter:blur(28px) saturate(140%);
     color:#fff;transition:opacity .24s cubic-bezier(.22,1,.36,1),transform .24s cubic-bezier(.22,1,.36,1);
   }
-  .desk-focus-top-actions{position:fixed;top:22px;right:24px;display:flex;align-items:center;gap:8px}
+  .desk-focus-top-actions{position:fixed;top:max(20px,env(safe-area-inset-top,0px));right:max(24px,env(safe-area-inset-right,0px));z-index:2;display:flex;align-items:center;gap:8px}
   .desk-focus-exit{
     display:inline-flex;align-items:center;gap:6px;
     padding:8px 16px;border-radius:999px;border:1px solid rgb(255 255 255/.22);
-    background:rgb(255 255 255/.12);color:#fff;font:inherit;font-size:13px;font-weight:550;cursor:pointer;
+    background:rgb(255 255 255/.14);color:#fff;font:inherit;font-size:13px;font-weight:550;cursor:pointer;
+    backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
   }
-  .desk-focus-exit:hover{background:rgb(255 255 255/.22)}
+  .desk-focus-exit:hover{background:rgb(255 255 255/.24)}
   .desk-focus-mini{
-    position:fixed;right:20px;bottom:84px;z-index:1170;display:inline-flex;align-items:center;gap:4px;
+    position:fixed;right:20px;bottom:84px;z-index:1990;display:inline-flex;align-items:center;gap:4px;
     padding:6px 10px;border-radius:999px;
-    background:rgb(15 23 42/.82);backdrop-filter:blur(18px) saturate(150%);-webkit-backdrop-filter:blur(18px) saturate(150%);
-    border:1px solid rgb(255 255 255/.2);color:#fff;box-shadow:0 12px 32px rgb(0 0 0/.35);
+    background:rgb(24 25 28/.86);backdrop-filter:blur(18px) saturate(150%);-webkit-backdrop-filter:blur(18px) saturate(150%);
+    border:1px solid rgb(255 255 255/.18);color:#fff;box-shadow:0 12px 32px rgb(0 0 0/.35);
     transition:opacity .2s cubic-bezier(.22,1,.36,1),transform .2s cubic-bezier(.22,1,.36,1);
   }
   .desk-focus-mini[data-running=true]{border-color:rgb(251 146 60/.55)}
@@ -428,27 +429,32 @@
   }
   .desk-quick-preview button:hover{opacity:1;background:var(--desk-inner-hover)}
   .desk-shortcuts-backdrop{
-    position:fixed;inset:0;z-index:1190;display:grid;place-items:center;padding:20px;
-    background:rgb(15 23 42/.48);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+    position:fixed;inset:0;z-index:2010;display:grid;place-items:center;padding:20px;
+    background:rgb(0 0 0/.48);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
   }
   .desk-shortcuts-card{
     width:min(520px,100%);border-radius:var(--radius-card,20px);padding:20px;
-    background:color-mix(in srgb,var(--surface,#24262c) 94%,transparent);
-    border:1px solid var(--desk-inner-border,rgb(255 255 255/.14));
-    color:var(--ink,#f2f2f2);box-shadow:0 24px 60px rgb(0 0 0/.38);
+    background:color-mix(in srgb,var(--surface,#fff) 95%,transparent);
+    border:1px solid var(--border,rgb(15 23 42/.12));
+    color:var(--ink,#17273a);box-shadow:0 24px 60px rgb(0 0 0/.28);
+  }
+  :root[data-appearance=dark] .desk-shortcuts-card{
+    background:color-mix(in srgb,#24262c 95%,transparent);
+    border-color:rgb(255 255 255/.14);color:#f2f2f2;
   }
   .desk-shortcuts-card header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
   .desk-shortcuts-card h2{margin:0;display:flex;align-items:center;gap:8px;font-size:16px;font-weight:650}
-  .desk-shortcuts-card header button{width:32px;height:32px;border-radius:999px;border:0;background:var(--desk-inner-bg);color:inherit;display:grid;place-items:center;cursor:pointer}
+  .desk-shortcuts-card header button{width:32px;height:32px;border-radius:999px;border:0;background:var(--surface-soft,rgb(15 23 42/.06));color:inherit;display:grid;place-items:center;cursor:pointer}
   .desk-shortcuts-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
   .desk-shortcuts-list li{
     display:flex;align-items:center;justify-content:space-between;gap:12px;
-    padding:8px 12px;border-radius:10px;background:var(--desk-inner-bg,rgb(255 255 255/.06));font-size:13px;
+    padding:8px 12px;border-radius:10px;background:var(--surface-soft,rgb(15 23 42/.05));font-size:13px;
   }
   .desk-shortcuts-list kbd{
     flex:none;padding:4px 8px;border-radius:8px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;font-weight:600;
-    background:var(--desk-inner-hover,rgb(255 255 255/.12));border:1px solid var(--desk-inner-border,rgb(255 255 255/.16));
+    background:var(--surface,#fff);border:1px solid var(--border,rgb(15 23 42/.14));
   }
+  :root[data-appearance=dark] .desk-shortcuts-list kbd{background:#32353d;border-color:rgb(255 255 255/.16)}
   .desk-shortcuts-list span{text-align:right;opacity:.88;line-height:1.4}
   .desk-shortcuts-card footer{margin-top:12px;text-align:right;opacity:.62;font-size:11.5px}
   .desk-focus-task{
@@ -498,29 +504,36 @@
   .desk-focus-bar-col small{font-size:10.5px;opacity:.68}
   .desk-focus-bar-col[data-today=true] small{opacity:1;font-weight:700}
   .desk-quicknote-backdrop{
-    position:fixed;inset:0;z-index:1195;display:grid;place-items:center;padding:20px;
-    background:rgb(15 23 42/.42);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+    position:fixed;inset:0;z-index:2010;display:grid;place-items:center;padding:20px;
+    background:rgb(0 0 0/.44);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
   }
   .desk-quicknote-card{
     width:min(460px,100%);display:grid;gap:12px;padding:20px;border-radius:var(--radius-card,20px);
-    background:color-mix(in srgb,var(--surface,#24262c) 94%,transparent);
-    border:1px solid var(--desk-inner-border,rgb(255 255 255/.14));
-    color:var(--ink,#f2f2f2);box-shadow:0 24px 60px rgb(0 0 0/.38);
+    background:color-mix(in srgb,var(--surface,#fff) 96%,transparent);
+    border:1px solid var(--border,rgb(15 23 42/.12));
+    color:var(--ink,#17273a);box-shadow:0 24px 60px rgb(0 0 0/.28);
+  }
+  :root[data-appearance=dark] .desk-quicknote-card{
+    background:color-mix(in srgb,#24262c 96%,transparent);
+    border-color:rgb(255 255 255/.14);color:#f2f2f2;
   }
   .desk-quicknote-card header{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
   .desk-quicknote-card header strong{font-size:15px;font-weight:650}
   .desk-quicknote-card header small{font-size:11.5px;opacity:.65}
   .desk-quicknote-card textarea{
     width:100%;box-sizing:border-box;resize:vertical;min-height:92px;padding:12px;border-radius:var(--radius-field,11px);
-    border:1px solid var(--desk-inner-border,rgb(255 255 255/.14));background:var(--desk-inner-bg,rgb(255 255 255/.06));
+    border:1px solid var(--form-border,rgb(15 23 42/.1));background:var(--form-bg,#f4f5f7);
     color:inherit;font:inherit;font-size:13.5px;line-height:1.6;outline:none;
   }
-  .desk-quicknote-card textarea:focus{border-color:var(--blue,#0865ed);box-shadow:0 0 0 3px var(--field-ring,rgb(8 101 237/.18))}
+  :root[data-appearance=dark] .desk-quicknote-card textarea{background:#2c2f36;border-color:rgb(255 255 255/.12)}
+  .desk-quicknote-card textarea:focus{background:var(--form-bg-focus,#fff);border-color:var(--blue,#0865ed);box-shadow:0 0 0 3px var(--field-ring,rgb(8 101 237/.18))}
+  :root[data-appearance=dark] .desk-quicknote-card textarea:focus{background:#23262c;border-color:#4b96ff;box-shadow:0 0 0 3px rgb(75 150 255/.24)}
   .desk-quicknote-card footer{display:flex;justify-content:flex-end;gap:8px}
   .desk-quicknote-card footer button{
-    padding:8px 16px;border-radius:10px;border:1px solid var(--desk-inner-border,rgb(255 255 255/.14));
-    background:var(--desk-inner-bg);color:inherit;font:inherit;font-size:13px;font-weight:550;cursor:pointer;
+    padding:8px 16px;border-radius:10px;border:1px solid var(--border,rgb(15 23 42/.12));
+    background:var(--surface-soft,#f4f5f7);color:inherit;font:inherit;font-size:13px;font-weight:550;cursor:pointer;
   }
+  :root[data-appearance=dark] .desk-quicknote-card footer button{background:#32353d;border-color:rgb(255 255 255/.12)}
   .desk-quicknote-card footer button.is-primary{background:var(--blue,#0865ed);border-color:transparent;color:#fff}
   .desk-quicknote-card footer button:disabled{opacity:.45;cursor:default}
   .desk-weather-astro{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:11px;opacity:.82;padding:2px 0 0}
@@ -540,21 +553,18 @@
   .desk-basics .craft-toggle-row{padding-block:4px}
   .desk-clock .craft-rolling{align-items:center}
   .desk-clock .craft-rolling-sep.desk-colon{width:.32em;transform:translateY(-.06em)}
-}
 
-@layer wb-mobile {
-  /* 10. Mobile Touch Comfort & Safe-Area Polish */
-  @media(max-width:700px),(pointer:coarse){
-    .desk-pages[data-choosing=false] .desk-dots button,
-    .desk-dots button{position:relative}
-    .desk-dots button::after{content:"";position:absolute;inset:-8px}
-    .workbench-tool-editor:has(.desk-task-form) .page-media-editor-footer .btn{min-height:44px;height:44px}
-    dialog.page-media-editor.workbench-tool-editor[data-browse=true][data-viewport-fitted] .page-media-editor-body{
-      padding-bottom:calc(18px + env(safe-area-inset-bottom,0px));
-    }
-    .desk-batch{bottom:calc(max(16px,env(safe-area-inset-bottom,0px)) + 54px)}
-    .desk-fav-remove{opacity:.9;pointer-events:auto;width:24px;height:24px}
-    .ttp-clock-clear,.ttp-clock-caret{min-width:32px;min-height:32px}
-    .desk-collection{padding-bottom:calc(88px + env(safe-area-inset-bottom,0px))}
+/* Mobile Touch Comfort & Safe-Area Polish */
+@media(max-width:700px),(pointer:coarse){
+  .desk-pages[data-choosing=false] .desk-dots button,
+  .desk-dots button{position:relative}
+  .desk-dots button::after{content:"";position:absolute;inset:-8px}
+  .workbench-tool-editor:has(.desk-task-form) .page-media-editor-footer .btn{min-height:44px;height:44px}
+  dialog.page-media-editor.workbench-tool-editor[data-browse=true][data-viewport-fitted] .page-media-editor-body{
+    padding-bottom:calc(18px + env(safe-area-inset-bottom,0px));
   }
+  .desk-batch{bottom:calc(max(16px,env(safe-area-inset-bottom,0px)) + 54px)}
+  .desk-fav-remove{opacity:.9;pointer-events:auto;width:24px;height:24px}
+  .ttp-clock-clear,.ttp-clock-caret{min-width:32px;min-height:32px}
+  .desk-collection{padding-bottom:calc(88px + env(safe-area-inset-bottom,0px))}
 }

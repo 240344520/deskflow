@@ -1246,7 +1246,7 @@ function WorkbenchDirectory({openingSeed,remoteRevision,view,tools:shared,groups
       onExpand={()=>setFocusMode('full')}
       onCompleteTask={task=>{void studio.saveTasks((studio.desk.tasks??[]).map(t=>t.id===task.id?{...t,done:true,doneAt:Date.now()}:t),task.id);showSiteToast({type:'success',text:'已完成：'+task.text});}}
       onClose={()=>{setFocusMode('closed');setFocusTaskId(undefined);}}/></Suspense>}
-    {quickNoteOpen&&<div className="desk-quicknote-backdrop" role="dialog" aria-modal="true" aria-label="全局灵感速记" onClick={e=>{if(e.target===e.currentTarget)setQuickNoteOpen(false);}}>
+    {quickNoteOpen&&createPortal(<div className="desk-quicknote-backdrop" role="dialog" aria-modal="true" aria-label="全局灵感速记" onClick={e=>{if(e.target===e.currentTarget)setQuickNoteOpen(false);}}>
       <div className="desk-quicknote-card">
         <header><strong>灵感速记</strong><small>Alt+N 唤起 · ⌘/Ctrl+Enter 存入便签</small></header>
         <textarea autoFocus rows={4} maxLength={1000} placeholder="随手记一句想法、链接或待办…" value={quickNoteDraft}
@@ -1261,7 +1261,7 @@ function WorkbenchDirectory({openingSeed,remoteRevision,view,tools:shared,groups
           <button type="button" className="is-primary" disabled={!quickNoteDraft.trim()} onClick={()=>submitQuickNote(false)}>存入便签</button>
         </footer>
       </div>
-    </div>}
+    </div>,document.body)}
     {shortcutsOpen&&<Suspense fallback={null}><LazyShortcuts onClose={()=>setShortcutsOpen(false)}/></Suspense>}
     {studio.agenda&&<WorkbenchEditor browse title="日历" done="" save={async()=>{}} close={()=>{
       studio.setAgenda(false);
