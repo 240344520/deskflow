@@ -64,9 +64,9 @@ export function Field({label,text,content,date,panelWidth,compact,color,disabled
     className={color?'desk-color-button':compact?'desk-compact-choice':'desk-choice'} aria-label={label}
     aria-haspopup={date||color||panelWidth?'dialog':'listbox'}>
     {color?<><span className="desk-spectrum"><span style={{background:text}}/></span>
-      {!compact&&<>{text.toUpperCase()}<ChevronDown size={14}/></>}</>:<>
+      {!compact&&<>{text.toUpperCase()}<ChevronDown className="desk-choice-chevron" size={14}/></>}</>:<>
       {content??<span data-placeholder={!text||undefined}>{text||(label==='事项时间'?'不选时间':'选择日期和时间')}</span>}
-      {date?<CalendarDays size={16}/>:<ChevronDown size={15}/>}
+      {date?<CalendarDays size={16}/>:<ChevronDown className="desk-choice-chevron" size={15}/>}
     </>}
   </button>;
   return <>

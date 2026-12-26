@@ -5,11 +5,15 @@
   transition-property:transform,scale,translate,opacity;
 }
 
-/* Shared dialog chrome. Keep full-page navigation, embedded tools and confirmation actions independent. */
+/* Shared dialog chrome. Pure neutral surfaces + crisp brand blue (HeroUI / Apple style). */
 dialog {
-  --field-fill:color-mix(in srgb,var(--ink) 4%,transparent);
-  --field-stroke:color-mix(in srgb,var(--ink) 13%,transparent);
-  --option-fill:color-mix(in srgb,var(--blue) 15%,transparent);
+  --field-fill:rgb(15 23 42 / .045);
+  --field-stroke:rgb(15 23 42 / .09);
+  --option-fill:color-mix(in srgb,var(--blue,#0865ed) 12%,transparent);
+}
+:root[data-appearance=dark] dialog {
+  --field-fill:rgb(255 255 255 / .065);
+  --field-stroke:rgb(255 255 255 / .11);
 }
 dialog:is(.account-dialog,.side-drawer,.resource-filter-sheet)>header,
 dialog.resource-detail-dialog .resource-dialog-toolbar {border-bottom:0}
@@ -34,41 +38,74 @@ dialog.resource-filter-sheet>footer {border-top:0}
   :root dialog :is(.page-media-close,.resource-dialog-close,.blueprint-close,.side-drawer-close,header>button[aria-label="关闭"]):enabled{transition:none;scale:none}
 }
 
-/* Only standalone fields. Search bars, board composer, status pills and toggles own their surfaces. */
-/* Ordinary form surfaces only. Chat, search and board composers own their appearance. */
+/* Embedded AI preferences retain their original account surface. */
+dialog.account-dialog .chat-memory textarea{
+  box-sizing:border-box;
+  min-width:0;
+  color:var(--ink);
+  background-color:var(--field-fill);
+  border:1px solid var(--field-stroke);
+  border-radius:11px;
+  font-weight:400;
+  line-height:1.5;
+  transition:border-color .16s ease,background-color .16s ease,box-shadow .18s cubic-bezier(.22,1,.36,1);
+  &::placeholder {color:var(--muted);opacity:.85}
+  &:hover:enabled:not(:focus) {border-color:color-mix(in srgb,var(--ink) 22%,transparent)}
+  &:focus {
+    background-color:var(--dialog-panel,var(--surface));
+    border-color:var(--field-focus);
+    box-shadow:0 0 0 3px var(--field-ring);
+  }
+  &:is([aria-invalid=true],:user-invalid){border-color:#d94b4b;box-shadow:0 0 0 3px rgb(217 75 75 / .16)}
+  &:disabled{cursor:not-allowed;opacity:.6}
+}
+
+/* Ordinary form surfaces: Apple / HeroUI soft neutral fill + crisp brand-blue focus ring. */
 dialog:is(.page-media-editor,.account-dialog,.side-drawer,.resource-filter-sheet):not(.chat-memory){
-  --form-bg:#fff;
-  --form-text:#202124;
-  --form-muted:#70747c;
-  --form-border:#d7d9de;
-  --form-hover:#a2a6ae;
-  --form-subtle:#f4f5f6;
-  --form-focus:#2469d8;
+  --form-bg:#f4f5f7;
+  --form-bg-hover:#eceef2;
+  --form-bg-focus:#ffffff;
+  --form-text:#18191b;
+  --form-muted:#737882;
+  --form-border:rgb(15 23 42 / .08);
+  --form-hover:rgb(15 23 42 / .15);
+  --form-subtle:#ebedf1;
+  --form-focus:var(--blue,#0865ed);
+  --form-ring:color-mix(in srgb,var(--blue,#0865ed) 16%,transparent);
   :root[data-appearance=dark] &{
-    --form-bg:#24262a;
-    --form-text:#f2f3f5;
-    --form-muted:#b2b6bf;
-    --form-border:#494d55;
-    --form-hover:#737985;
-    --form-subtle:#303338;
-    --form-focus:#92baff;
+    --form-bg:#2c2f36;
+    --form-bg-hover:#343841;
+    --form-bg-focus:#23262c;
+    --form-text:#f3f4f6;
+    --form-muted:#9ea4b0;
+    --form-border:rgb(255 255 255 / .09);
+    --form-hover:rgb(255 255 255 / .17);
+    --form-subtle:#363a44;
+    --form-focus:#4b96ff;
+    --form-ring:rgb(75 150 255 / .24);
   }
   & :is(.account-field,label:has(input:not([type=checkbox],[type=radio],[type=range],[type=file]),select,textarea,.desk-choice),.task-dates>h3):not(:where(.chat-memory *,.site-lock-code *,.desk-capture *,.desk-lanes *,.desk-check,.account-login *)){
-    font-size:13px;font-weight:500;color:var(--form-text)
+    font-size:13px;font-weight:550;color:var(--form-text)
   }
   & :is(input:where(:not([type]),[type=text],[type=email],[type=password],[type=url],[type=tel],[type=number],[type=date],[type=time],[type=datetime-local]),textarea,select,.desk-choice):not(:where(.chat-memory *,.site-lock-code *,.desk-capture *,.desk-lanes *,.account-nickname *,.hd-picker-search *,.search-field *,[data-site-search-input],[hidden])){
     --field-focus:var(--form-focus);
+    --field-ring:var(--form-ring);
     box-sizing:border-box;min-width:0;
     background-color:var(--form-bg);color:var(--form-text);
-    border:1px solid var(--form-border);border-radius:8px;
-    font-size:14px;font-weight:400;line-height:1.5;padding-inline-start:12px;
-    &:not(textarea){min-height:40px;padding-block:8px}
+    border:1px solid var(--form-border);border-radius:11px;
+    font-size:14px;font-weight:400;line-height:1.5;padding-inline:12px;
+    transition:background-color .16s ease,border-color .16s ease,box-shadow .18s cubic-bezier(.22,1,.36,1);
+    &:not(textarea){min-height:42px;padding-block:8px}
     &::placeholder{color:var(--form-muted);opacity:1}
     & :is(svg,[data-placeholder]){color:var(--form-muted)}
-    @media(hover:hover){&:enabled:hover:not(:focus,[aria-expanded=true]){border-color:var(--form-hover)}}
-    &:is(:focus,[aria-expanded=true]){border-color:var(--field-focus)}
+    @media(hover:hover){&:enabled:hover:not(:focus,[aria-expanded=true]){background-color:var(--form-bg-hover);border-color:var(--form-hover)}}
+    &:is(:focus,[aria-expanded=true]){
+      background-color:var(--form-bg-focus);
+      border-color:var(--field-focus);
+      box-shadow:0 0 0 3px var(--field-ring);
+    }
     &[aria-expanded=true] svg{color:var(--field-focus)}
-    &:is([aria-invalid=true],:user-invalid){border-color:#d94b4b}
+    &:is([aria-invalid=true],:user-invalid){border-color:#d94b4b;box-shadow:0 0 0 3px rgb(217 75 75 / .16)}
     &:disabled{background-color:var(--form-subtle);cursor:not-allowed;opacity:.6}
     @media(max-width:700px),(pointer:coarse){
       font-size:16px;
@@ -98,63 +135,124 @@ dialog.page-media-editor label .desk-choice,.desk-compact-choice{
   display:flex;align-items:center;justify-content:space-between;gap:8px;cursor:pointer;
 }
 dialog.page-media-editor label .desk-choice{
-  width:100%;padding:9px 12px;text-align:left;font-family:inherit;background:var(--form-bg);color:var(--form-text)
+  width:100%;padding:9px 12px;text-align:left;font-family:inherit;
+  background:var(--form-bg);color:var(--form-text);border-radius:12px;
 }
 .desk-choice span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.desk-choice svg{flex:none;color:var(--muted)}
-.desk-choice[aria-expanded=true] svg{color:var(--blue)}
-dialog.page-media-editor .desk-field-popup{
+.desk-choice svg{flex:none;color:var(--muted);transition:transform .2s cubic-bezier(.22,1,.36,1),color .16s ease}
+.desk-choice[aria-expanded=true] svg{color:var(--form-focus,var(--blue))}
+.desk-choice[aria-expanded=true] svg.desk-choice-chevron,
+.desk-compact-choice[aria-expanded=true] svg.desk-choice-chevron{transform:rotate(180deg)}
+
+/* Floating select / calendar / color popover (HeroUI / MusicChoice glass elevation) */
+dialog.page-media-editor .desk-field-popup,.desk-field-popup{
   position:fixed;inset:auto;margin:0;padding:6px;max-width:calc(100vw - 16px);max-height:min(420px,100dvh - 16px);
   box-sizing:border-box;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;
-  color:var(--form-text);background:var(--dialog-panel);border:1px solid var(--form-border);
-  border-radius:12px;box-shadow:0 8px 24px #11182714,0 2px 5px #1118270a;font-size:14px;line-height:1.5;font-weight:400;
+  color:var(--form-text,var(--ink));
+  background:color-mix(in srgb,var(--dialog-panel,#fff) 94%,transparent);
+  backdrop-filter:blur(22px) saturate(160%);-webkit-backdrop-filter:blur(22px) saturate(160%);
+  border:1px solid var(--form-border,rgb(15 23 42 / .09));
+  border-radius:16px;
+  box-shadow:0 12px 36px rgb(15 23 42 / .16),0 2px 6px rgb(15 23 42 / .06),inset 0 1px 0 rgb(255 255 255 / .5);
+  font-size:14px;line-height:1.5;font-weight:400;
+  transition:opacity .18s cubic-bezier(.22,1,.36,1),transform .18s cubic-bezier(.22,1,.36,1);
+}
+:root[data-appearance=dark] dialog.page-media-editor .desk-field-popup,
+:root[data-appearance=dark] .desk-field-popup{
+  background:color-mix(in srgb,var(--dialog-panel,#24262c) 92%,transparent);
+  border-color:rgb(255 255 255 / .12);
+  box-shadow:0 16px 42px rgb(0 0 0 / .48),0 2px 8px rgb(0 0 0 / .24),inset 0 1px 0 rgb(255 255 255 / .08);
+}
+@starting-style{
+  dialog.page-media-editor .desk-field-popup:popover-open,
+  .desk-field-popup:popover-open{opacity:0;transform:translateY(-4px) scale(.97)}
+}
+.desk-field-popup-search{
+  position:sticky;top:0;z-index:2;padding:2px 2px 6px;
+  background:inherit;
+}
+.desk-field-popup-search input{
+  width:100%;min-height:34px!important;padding:6px 10px!important;
+  border-radius:10px!important;font-size:13px!important;
+  background:var(--form-bg,rgb(15 23 42 / .05))!important;
+  border:1px solid transparent!important;
+}
+.desk-field-popup-search input:focus{
+  background:var(--form-bg-focus,#fff)!important;
+  border-color:var(--form-focus,var(--blue))!important;
+}
+.desk-field-popup-empty{
+  padding:14px 10px;text-align:center;font-size:13px;color:var(--form-muted,var(--muted));
 }
 .desk-field-popup [role=option],.desk-field-popup button,.desk-field-popup [role=gridcell]>div{
-  display:flex;align-items:center;justify-content:center;min-height:34px;border:0;border-radius:10px;
+  display:flex;align-items:center;justify-content:center;min-height:36px;border:0;border-radius:10px;
   background:transparent;color:inherit;cursor:pointer;font:inherit;font-size:14px;font-weight:500;
+  transition:background-color .13s ease,color .13s ease,transform .12s ease;
 }
-.desk-field-popup [role=option]{border-radius:6px;font-weight:400;padding:7px 10px;justify-content:space-between;gap:10px;overflow-wrap:anywhere;box-sizing:border-box}
-.desk-field-popup [role=option] svg{flex:none;color:var(--form-focus)}
-.desk-field-popup :is([role=option],button,[role=gridcell]>div):hover{background:var(--form-subtle)}
-.desk-field-popup [role=option][aria-selected=true]{background:color-mix(in srgb,var(--form-focus) 9%,transparent);color:var(--form-text);font-weight:500}
-.desk-field-popup :is([data-focus-visible],:focus-visible){outline:2px solid var(--blue);outline-offset:-2px}
+.desk-field-popup [role=option]{
+  border-radius:10px;font-weight:450;padding:7px 10px;justify-content:space-between;gap:10px;
+  overflow-wrap:anywhere;box-sizing:border-box;
+}
+.desk-field-popup [role=option] svg{flex:none;color:var(--form-focus,var(--blue))}
+.desk-field-popup :is([role=option],button,[role=gridcell]>div):hover{background:var(--form-subtle,rgb(15 23 42 / .06))}
+.desk-field-popup [role=option][aria-selected=true]{
+  background:color-mix(in srgb,var(--form-focus,var(--blue)) 12%,transparent);
+  color:var(--form-focus,var(--blue));font-weight:600;
+}
+.desk-field-popup :is([data-focus-visible],:focus-visible){outline:2px solid var(--form-focus,var(--blue));outline-offset:-2px}
 .desk-field-popup .desk-month-nav,.desk-date-actions{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:4px}
-.desk-month-nav h2{margin:0;font-size:15px}
-.desk-field-popup button{padding:0 10px;color:var(--blue)}
+.desk-month-nav h2{margin:0;font-size:15px;font-weight:650}
+.desk-field-popup button{padding:0 10px;color:var(--form-focus,var(--blue))}
 .desk-field-popup table{width:100%;border-spacing:3px;table-layout:fixed}
 .desk-field-popup :is(td,th){padding:0;text-align:center}
-.desk-field-popup th{font-size:12px;color:var(--muted);font-weight:500}
+.desk-field-popup th{font-size:12px;color:var(--form-muted,var(--muted));font-weight:500}
 .desk-field-popup [data-outside-month]{visibility:hidden}
-.desk-field-popup [data-today]{box-shadow:inset 0 0 0 1px var(--blue)}
-.desk-field-popup [role=gridcell][aria-selected=true]>div,.desk-field-popup .desk-date-actions button:last-child{color:white;background:#165dc6}
-.desk-field-popup .desk-date-actions button:last-child:enabled:hover{background:#104da8}
-.desk-date-actions button:disabled{opacity:.5}
-.desk-date-actions [role=group]{display:flex;align-items:center;padding:4px 8px;background:var(--field-fill);border-radius:10px;font-variant-numeric:tabular-nums}
-.desk-date-actions [role=spinbutton]{padding:2px 6px;border-radius:6px;cursor:text;font-size:16px}
-.desk-date-actions [role=spinbutton]:focus{background:var(--blue);color:white;outline:none}
-@media(pointer:coarse){.desk-field-popup [role=option],.desk-field-popup button,.desk-field-popup [role=gridcell]>div{min-height:40px}}
+.desk-field-popup [data-today]{box-shadow:inset 0 0 0 1.5px var(--form-focus,var(--blue))}
+.desk-field-popup [role=gridcell][aria-selected=true]>div,
+.desk-field-popup .desk-date-actions button:last-child{
+  color:#fff;background:var(--blue,#0865ed);
+  box-shadow:0 2px 8px color-mix(in srgb,var(--blue,#0865ed) 28%,transparent);
+}
+.desk-field-popup .desk-date-actions button:last-child:enabled:hover{background:#0056d6}
+.desk-date-actions button:disabled{opacity:.45}
+.desk-date-actions [role=group]{
+  display:flex;align-items:center;padding:4px 8px;
+  background:var(--form-bg,var(--field-fill));border-radius:10px;font-variant-numeric:tabular-nums;
+}
+.desk-date-actions [role=spinbutton]{padding:2px 6px;border-radius:7px;cursor:text;font-size:16px;font-weight:500}
+.desk-date-actions [role=spinbutton]:focus{background:var(--blue,#0865ed);color:#fff;outline:none}
+@media(pointer:coarse){.desk-field-popup [role=option],.desk-field-popup button,.desk-field-popup [role=gridcell]>div{min-height:42px}}
+@media(prefers-reduced-motion:reduce){
+  .desk-choice svg,dialog.page-media-editor .desk-field-popup,.desk-field-popup,.desk-field-popup [role=option]{transition:none}
+}
 
-/* Paint one stroke inside the existing bounds. Compound fields own their focus. */
-:root{--field-focus:#476c9c}
-:root[data-appearance=dark]{--field-focus:#96bced}
-:root{--field-focus-size:1px}
+/* Global focus ring: pure crisp brand blue (replaces old muddy #476c9c). */
+:root{
+  --field-focus:var(--blue,#0865ed);
+  --field-ring:color-mix(in srgb,var(--blue,#0865ed) 16%,transparent);
+}
+:root[data-appearance=dark]{
+  --field-focus:#4b96ff;
+  --field-ring:rgb(75 150 255 / .24);
+}
+:root[data-focus-input=keyboard]{--field-focus-size:2px}
 :root body :is(input:where(:not([type]),[type=text],[type=search],[type=email],[type=password],[type=url],[type=tel],[type=number],[type=date],[type=time],[type=datetime-local]),textarea,select,.desk-choice):focus:not(:where(.desk-capture *,.account-nickname *,.hd-picker-search *,.site-lock-code *,[data-site-search-input])){
   --field-line:var(--field-focus);
   border-color:var(--field-line);
   caret-color:var(--field-line);
-  box-shadow:none;
+  box-shadow:0 0 0 3px var(--field-ring);
   outline:none;
-  &:is(:focus-visible, .desk-widget textarea){outline:var(--field-focus-size,1px) solid var(--field-line)}
+  &:is(:root[data-focus-input=keyboard] *, .desk-widget textarea){outline:var(--field-focus-size,1px) solid var(--field-line)}
   outline-offset:calc(-1 * var(--field-focus-size,1px));
-  &:is([aria-invalid=true],:user-invalid){--field-line:#d94b4b}
-  @media(forced-colors:active){outline:2px solid Highlight}
+  &:is([aria-invalid=true],:user-invalid){--field-line:#d94b4b;box-shadow:0 0 0 3px rgb(217 75 75 / .16)}
+  @media(forced-colors:active){outline:2px solid Highlight;box-shadow:none}
 }
 :root :is(.account-nickname,.hd-picker-search,.desk-capture):has(:is(input,textarea):focus){
   border-color:var(--field-focus);
+  box-shadow:0 0 0 3px var(--field-ring);
   outline:none;
-  &:is(:focus-visible, .desk-capture){outline:var(--field-focus-size,1px) solid var(--field-focus)}
+  &:is(:root[data-focus-input=keyboard] *, .desk-capture){outline:var(--field-focus-size,1px) solid var(--field-focus)}
   outline-offset:calc(-1 * var(--field-focus-size,1px));
-  box-shadow:none;
 }
 :root :is(.account-nickname,.hd-picker-search,.desk-capture) :is(input,textarea):focus{outline:none;box-shadow:none}
 @media(forced-colors:active){:root{--field-focus:Highlight;--field-focus-size:2px}}

@@ -89,25 +89,45 @@
   -webkit-backdrop-filter:blur(28px) saturate(1.7);backdrop-filter:blur(28px) saturate(1.7);
 }
 .workbench-tool-menu{
-  position:fixed;inset:auto;margin:0;box-sizing:border-box;width:max-content;min-width:204px;
+  position:fixed;inset:auto;margin:0;box-sizing:border-box;width:max-content;min-width:208px;
   max-width:calc(100vw - 16px);max-height:calc(100dvh - 16px);overflow:auto;overscroll-behavior:contain;
-  scrollbar-width:thin;padding:6px;font-size:14px;
+  scrollbar-width:thin;padding:6px;border-radius:16px;font-size:14px;
+  box-shadow:0 14px 38px rgb(15 23 42 / .18),0 2px 6px rgb(15 23 42 / .07),inset 0 1px 0 rgb(255 255 255 / .42);
+  transition:opacity .16s cubic-bezier(.22,1,.36,1),transform .16s cubic-bezier(.22,1,.36,1);
+}
+@starting-style{
+  .workbench-tool-menu:popover-open{opacity:0;transform:translateY(-4px) scale(.96)}
 }
 .workbench-tool-menu>strong{
-  display:block;margin:0 4px 4px;padding:6px 6px 7px;border-bottom:1px solid var(--desk-menu-line);
+  display:block;margin:0 4px 5px;padding:6px 6px 7px;border-bottom:1px solid var(--desk-menu-line);
   max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
   color:var(--desk-menu-muted);font-size:12px;font-weight:600;
 }
 .workbench-tool-menu :is(button,a){
   display:flex;align-items:center;gap:10px;width:100%;min-height:36px;padding:6px 10px;border:0;border-radius:10px;
   background:transparent;color:inherit;font:inherit;text-align:left;text-decoration:none;cursor:pointer;
+  transition:background-color .12s ease,color .12s ease,transform .12s ease;
 }
+.workbench-tool-menu :is(button,a) svg{flex:none;opacity:.82;transition:opacity .12s ease,color .12s ease}
 .workbench-tool-menu :is(button,a):is(:hover,:focus-visible):not(:disabled){background:var(--desk-menu-hover)}
+.workbench-tool-menu :is(button,a):is(:hover,:focus-visible):not(:disabled) svg{opacity:1;color:var(--desk-menu-accent,var(--blue))}
+.workbench-tool-menu :is(button,a):active:not(:disabled){transform:scale(.98)}
 .workbench-tool-menu button.workbench-menu-danger{color:var(--desk-menu-danger)}
-.workbench-tool-menu button.workbench-menu-danger:is(:hover,:focus-visible):not(:disabled){
-  background:color-mix(in srgb,var(--desk-menu-danger) 16%,transparent)
+.workbench-tool-menu button.workbench-menu-danger svg{color:currentColor}
+.workbench-tool-menu :is(button,a):not(.workbench-menu-danger) + button.workbench-menu-danger{
+  margin-top:5px;padding-top:7px;position:relative;
 }
+.workbench-tool-menu :is(button,a):not(.workbench-menu-danger) + button.workbench-menu-danger::before{
+  content:"";position:absolute;left:8px;right:8px;top:-3px;height:1px;background:var(--desk-menu-line);pointer-events:none;
+}
+.workbench-tool-menu button.workbench-menu-danger:is(:hover,:focus-visible):not(:disabled){
+  background:color-mix(in srgb,var(--desk-menu-danger) 14%,transparent);
+}
+.workbench-tool-menu button.workbench-menu-danger:is(:hover,:focus-visible):not(:disabled) svg{color:var(--desk-menu-danger)}
 .workbench-tool-menu button:disabled{opacity:.46;cursor:default}
+@media(prefers-reduced-motion:reduce){
+  .workbench-tool-menu,.workbench-tool-menu :is(button,a){transition:none}
+}
 @media(pointer:coarse){
   .workbench-tool-menu :is(button,a){min-height:44px}
 }
@@ -151,7 +171,7 @@
 }
 .workbench-editor-icon-controls .section-icon{width:36px;height:36px}
 .workbench-editor-icon-controls .section-icon svg{width:18px;height:18px}
-.workbench-tool-editor :is(input,textarea,select){box-sizing:border-box;width:100%;min-height:44px;min-width:0;padding:9px 12px;border:1px solid var(--control-glass-border,var(--border));border-radius:11px;background:var(--surface-soft,var(--surface));color:var(--ink);font:inherit;font-weight:400}
+.workbench-tool-editor :is(input,textarea,select){box-sizing:border-box;width:100%;min-height:42px;min-width:0;padding:9px 12px;border:1px solid var(--form-border,rgb(15 23 42/.08));border-radius:11px;background:var(--form-bg,#f4f5f7);color:var(--form-text,var(--ink));font:inherit;font-weight:400}
 .workbench-tool-editor input:is([type=checkbox],[type=radio],[type=range]):focus-visible{outline:2px solid var(--blue);outline-offset:1px}
 .workbench-tool-editor textarea{resize:vertical}
 .workbench-tool-editor [role=alert]{margin:12px 0 0;color:var(--dialog-danger)}
@@ -2042,17 +2062,24 @@ html:has(.workbench-directory),body:has(.workbench-directory){overscroll-behavio
 .desk-check .desk-spectrum{width:28px}
 .desk-spectrum span{width:72%;height:72%;border-radius:50%;box-shadow:0 0 0 2px var(--dialog-panel),inset 0 0 0 1px #17224328}
 .desk-picker .desk-color-button:is(:hover,[aria-expanded=true]),.desk-picker .desk-colors button[aria-pressed=true]{outline:2px solid var(--blue);outline-offset:2px}
-.desk-palette{padding:7px;display:grid;gap:16px}
+.desk-palette{padding:8px;display:grid;gap:14px}
 .desk-palette>div:has(>strong),.desk-palette>div:has(>button){display:flex;align-items:center;justify-content:space-between;gap:10px}
-.desk-palette strong+span{width:38px;height:22px;border-radius:7px;border:1px solid var(--field-stroke)}
-.desk-palette .react-aria-ColorArea{height:clamp(90px,20dvh,150px);border-radius:10px;box-shadow:inset 0 0 0 1px #18254022}
-.desk-palette .react-aria-SliderTrack{height:14px;border-radius:99px}
-.desk-palette .react-aria-ColorThumb{width:18px;height:18px;border-radius:50%;border:2px solid white;box-shadow:0 1px 4px #0006,0 0 0 1px #0003}
-.desk-palette .react-aria-ColorThumb[data-focus-visible]{outline:2px solid var(--blue);outline-offset:2px}
+.desk-palette strong{font-size:13.5px;font-weight:600}
+.desk-palette strong+span{width:40px;height:22px;border-radius:8px;box-shadow:inset 0 0 0 1px rgb(0 0 0/.12),0 1px 3px rgb(0 0 0/.08)}
+.desk-palette .react-aria-ColorArea{height:clamp(100px,20dvh,156px);border-radius:12px;box-shadow:inset 0 0 0 1px rgb(0 0 0/.12)}
+.desk-palette .react-aria-SliderTrack{height:14px;border-radius:999px;box-shadow:inset 0 0 0 1px rgb(0 0 0/.1)}
+.desk-palette .react-aria-ColorThumb{
+  width:20px;height:20px;border-radius:50%;border:2.5px solid #fff;
+  box-shadow:0 2px 6px rgb(0 0 0/.34),0 0 0 1px rgb(0 0 0/.18);
+  transition:transform .14s cubic-bezier(.22,1,.36,1);
+}
+.desk-palette .react-aria-ColorThumb[data-dragging]{transform:scale(1.16)}
+.desk-palette .react-aria-ColorThumb[data-focus-visible]{outline:2px solid var(--blue,#0865ed);outline-offset:2px}
 .desk-palette .react-aria-ColorThumb input{min-height:0;padding:0}
-.desk-field-popup .desk-palette input[aria-label="十六进制色值"]{min-height:38px;font:14px ui-monospace,monospace}
-.desk-field-popup .desk-palette button{min-width:66px;height:38px}
-.desk-palette small{color:var(--muted)}
+.desk-field-popup .desk-palette input[aria-label="十六进制色值"]{min-height:38px;border-radius:10px;font:500 13.5px ui-monospace,SFMono-Regular,monospace;letter-spacing:.03em}
+.desk-field-popup .desk-palette button{min-width:66px;height:38px;border-radius:10px;font-weight:600;background:var(--blue,#0865ed);color:#fff}
+.desk-field-popup .desk-palette button:hover:enabled{background:#0056d6}
+.desk-palette small{color:var(--form-muted,var(--muted));font-size:12px}
 @media(max-width:480px){.desk-colors{grid-template-columns:repeat(5,1fr);justify-items:center}}
 
 .desk-picker .desk-color-button{border-radius:50%}

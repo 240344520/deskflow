@@ -9,18 +9,29 @@ import {getLocalTimeZone,parseDate,parseTime,today,type Time} from '@internation
 export function Options({label,options,value,change,close}:{
   label:string;options:readonly Choice[];value:string;change:(key:string)=>void;close:()=>void
 }){
-  return <ListBox aria-label={label} autoFocus selectionMode="single" disallowEmptySelection
-    selectedKeys={['v:'+value]} onSelectionChange={keys=>{
-      if(keys==='all'||!keys.size)return;
-      const id=[...keys][0];
-      const key=String(id).slice(2);
-      close();
-      if(key!==value)change(key);
-    }}>
-    {options.map(([key,title])=><ListBoxItem key={key} id={'v:'+key} textValue={title} onPress={key===value?close:undefined}>
-      {title}{key===value&&<Check size={16}/>}
-    </ListBoxItem>)}
-  </ListBox>;
+  const searchable=options.length>=8;
+  const [query,setQuery]=useState('');
+  const filtered=searchable&&query.trim()
+    ?options.filter(([,title])=>title.toLowerCase().includes(query.trim().toLowerCase()))
+    :options;
+  return <>
+    {searchable&&<div className="desk-field-popup-search">
+      <input type="search" value={query} onChange={e=>setQuery(e.target.value)} placeholder={`搜索${label}…`} aria-label={`搜索${label}`}
+        onKeyDown={e=>{if(e.key==='Escape'&&query){e.preventDefault();e.stopPropagation();setQuery('');}}}/>
+    </div>}
+    {filtered.length?<ListBox aria-label={label} autoFocus={!searchable} selectionMode="single" disallowEmptySelection
+      selectedKeys={['v:'+value]} onSelectionChange={keys=>{
+        if(keys==='all'||!keys.size)return;
+        const id=[...keys][0];
+        const key=String(id).slice(2);
+        close();
+        if(key!==value)change(key);
+      }}>
+      {filtered.map(([key,title])=><ListBoxItem key={key} id={'v:'+key} textValue={title} onPress={key===value?close:undefined}>
+        <span>{title}</span>{key===value&&<Check size={16} strokeWidth={2.2}/>}
+      </ListBoxItem>)}
+    </ListBox>:<div className="desk-field-popup-empty" role="status">没有匹配项</div>}
+  </>;
 }
 
 function lunarOf(day:string){

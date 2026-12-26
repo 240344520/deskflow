@@ -7,15 +7,15 @@
 :root .standard-confirm .standard-dialog-description{margin:14px 0 28px;font-size:16px;line-height:1.6;font-weight:400;color:var(--dialog-muted)}
 :root .standard-confirm .standard-dialog-actions{display:flex;flex-direction:column;gap:12px;margin:0;width:100%}
 :root .standard-confirm .standard-dialog-actions>button{box-sizing:border-box;display:flex;flex:none;align-items:center;justify-content:center;gap:8px;width:100%;min-height:44px;height:auto;margin:0;padding:10px 20px;border:0;border-radius:999px;font:inherit;font-size:15px;line-height:24px;font-weight:600;background:var(--dialog-secondary);color:var(--dialog-ink);box-shadow:none;cursor:pointer;transition:transform .15s}
-:root .standard-confirm .standard-dialog-actions>button[data-action=primary]{background:var(--dialog-primary);color:var(--dialog-primary-ink)}
+:root .standard-confirm .standard-dialog-actions>button[data-action=primary]{background:var(--dialog-primary);color:var(--dialog-primary-ink);box-shadow:0 1px 2px rgb(9 103 240/.22),0 6px 16px rgb(9 103 240/.2),inset 0 1px 0 rgb(255 255 255/.24)}
 :root .standard-confirm .standard-dialog-actions>button[data-action=danger]{background:var(--dialog-danger-bg);color:var(--dialog-danger)}
 :root .standard-confirm .standard-dialog-actions>button:disabled{opacity:.5;cursor:wait}
 :root .standard-confirm .standard-dialog-actions>button:focus-visible{outline:2px solid var(--blue,#0868ef);outline-offset:3px}
 html[data-focus-input=pointer] .standard-confirm .standard-dialog-actions>button:focus-visible{outline:none}
 :root .standard-confirm [role=alert]{color:var(--dialog-danger);font-size:15px;line-height:1.6}
 :root .standard-confirm:focus{outline:none}
-@media(hover:hover){:root .standard-confirm .standard-dialog-actions>button:hover:not(:disabled){background:var(--dialog-secondary-hover)}:root .standard-confirm .standard-dialog-actions>button[data-action=primary]:hover:not(:disabled){background:var(--dialog-primary-hover)}:root .standard-confirm .standard-dialog-actions>button[data-action=danger]:hover:not(:disabled){background:var(--dialog-danger-hover)}}
-:root .standard-confirm .standard-dialog-actions>button:active:not(:disabled){transform:scale(.985)}
+@media(hover:hover){:root .standard-confirm .standard-dialog-actions>button:hover:not(:disabled){background:var(--dialog-secondary-hover)}:root .standard-confirm .standard-dialog-actions>button[data-action=primary]:hover:not(:disabled){background:var(--dialog-primary-hover);box-shadow:0 2px 4px rgb(9 103 240/.24),0 8px 20px rgb(9 103 240/.28),inset 0 1px 0 rgb(255 255 255/.28)}:root .standard-confirm .standard-dialog-actions>button[data-action=danger]:hover:not(:disabled){background:var(--dialog-danger-hover)}}
+:root .standard-confirm .standard-dialog-actions>button:active:not(:disabled){transform:scale(.96)}
 :root .standard-confirm .standard-dialog-actions>button[data-action=primary]:active:not(:disabled){background:var(--dialog-primary-hover)}
 :root[data-appearance] dialog:is(.account-dialog:not(.account-dropdown),.resource-detail-dialog,.page-media-editor,.blueprint-dialog,.chat-memory,.resource-filter-sheet,.side-drawer){background:var(--dialog-panel);color:var(--dialog-ink);border-color:transparent;box-shadow:var(--dialog-shadow)}
 :root[data-appearance] dialog:is(.account-dialog:not(.account-dropdown),.resource-detail-dialog,.page-media-editor,.blueprint-dialog,.chat-memory,.resource-filter-sheet,.side-drawer)::backdrop{background:var(--dialog-backdrop);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
