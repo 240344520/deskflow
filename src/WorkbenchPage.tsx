@@ -29,6 +29,7 @@ import ResourceEmptyState from './ResourceEmptyState';
 import {clearWorkbenchView,workbenchView,type WorkbenchCatalog,type WorkbenchView} from './workbenchView';
 import {useGrid,useSurface} from './workbenchSurface';
 import './workbench.css';
+import './workbench-widgets.css';
 
 const storageKey = 'deskflow-groups';
 const orderKey = 'deskflow-group-order';

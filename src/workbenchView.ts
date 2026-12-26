@@ -1,3 +1,4 @@
+import {clearWorkbenchCache} from './workbenchCache';
 import type {AccountSettings} from './workbenchPreferences';
 import type {WorkbenchTool} from './WorkbenchToolActions';
 
@@ -23,4 +24,5 @@ export function clearWorkbenchView(){
     delete current.catalog;delete current.grant;
   }
   current=undefined;
+  clearWorkbenchCache();
 }

@@ -1,0 +1,315 @@
+/* ============================================================================
+   Workbench Craft Widgets & Mobile Layer
+   Dedicated stylesheet separated from core workbench.css with explicit cascade
+   layers so widget and mobile polish rules deterministically beat base rules.
+   ============================================================================ */
+
+@layer wb-widgets, wb-mobile;
+
+@layer wb-widgets {
+  /* Light-wallpaper inner surface overrides */
+  .workbench-directory[data-card-light=true] .desk-widget textarea,
+  :where(.workbench-directory[data-card-light=true] .desk-home a){background:var(--desk-inner-bg)}
+  .workbench-directory[data-card-light=true] .desk-capture{box-shadow:inset 0 0 0 1px var(--desk-inner-border)}
+  .workbench-directory .desk-widget textarea{background:var(--desk-inner-bg);border:1px solid transparent}
+  .workbench-directory .desk-widget textarea:focus{outline:none;border-color:var(--desk-inner-border)}
+  .workbench-directory .desk-size-note{display:block;padding:2px 10px 4px;font-size:11.5px;color:var(--muted)}
+  .workbench-directory .desk-folder-delete-body{display:grid;gap:12px}
+  .workbench-directory .desk-folder-delete-body>p{margin:0;font-size:14px;line-height:1.6;color:var(--muted)}
+  .desk-history-trigger{margin-left:10px;min-height:30px;padding:0 10px;font-size:12.5px}
+  .desk-launch-ico{display:grid;place-items:center;width:32px;height:32px;border-radius:9px;flex:none;background:color-mix(in srgb,var(--blue) 12%,transparent);color:var(--blue)}
+  .desk-search-task-icon{color:var(--blue);flex:none}
+  .desk-widget-muted{color:inherit;opacity:.68;font-size:12.5px;padding:4px 2px}
+  .desk-widget-empty-inline{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 8px;border-radius:var(--wb-radius-sm,10px);background:var(--desk-inner-bg);font-size:12.5px}
+  .desk-widget-empty-inline button{padding:3px 9px;border-radius:var(--wb-radius-pill,999px);background:var(--desk-inner-hover);font-weight:550;font-size:12px}
+  .desk-widget-mini-btn{display:grid;place-items:center;width:24px;height:24px;padding:0;border-radius:7px;opacity:.76;flex:none}
+  @media(hover:hover) and (pointer:fine){
+    .desk-widget-mini-btn:hover{opacity:1;background:var(--desk-inner-hover)}
+  }
+
+  /* Offline / weak-network stale-while-revalidate status strip */
+  .desk-cache-bar{
+    display:flex;align-items:center;justify-content:space-between;gap:8px;
+    padding:4px 9px;border-radius:8px;background:var(--desk-inner-bg);
+    font-size:11.5px;line-height:1.35;opacity:.88;flex:none;
+  }
+  .desk-cache-bar span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .desk-cache-bar button{
+    flex:none;padding:2px 8px;border-radius:999px;background:var(--desk-inner-hover);
+    font-size:11px;font-weight:550;
+  }
+
+  /* Hidden default groups & 8-version Layout History */
+  .desk-hidden-groups{display:grid;gap:8px;margin-top:14px;padding:12px 14px;border-radius:14px;background:color-mix(in srgb,var(--muted) 7%,transparent)}
+  .desk-hidden-groups strong{font-size:13px;color:var(--muted);font-weight:600}
+  .desk-hidden-group-pills{display:flex;flex-wrap:wrap;gap:8px}
+  .desk-hidden-group-pills button{
+    display:inline-flex;align-items:center;gap:5px;min-height:32px;padding:0 12px;border-radius:999px;
+    background:color-mix(in srgb,var(--blue) 12%,transparent);color:var(--blue);font-size:13px;font-weight:550;
+  }
+  .desk-layout-history{margin-top:14px;padding:10px 14px;border-radius:14px;background:color-mix(in srgb,var(--muted) 6%,transparent);border:1px solid color-mix(in srgb,var(--border) 70%,transparent)}
+  .desk-layout-history summary{display:flex;align-items:center;gap:7px;font-size:13.5px;font-weight:600;color:var(--ink);cursor:pointer;list-style:none;min-height:32px}
+  .desk-layout-history summary::-webkit-details-marker{display:none}
+  .desk-layout-history summary svg{color:var(--blue);flex:none}
+  .desk-layout-history ul{list-style:none;margin:10px 0 2px;padding:0;display:grid;gap:6px}
+  .desk-layout-history li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;border-radius:10px;background:var(--dialog-panel,var(--surface));border:1px solid color-mix(in srgb,var(--border) 65%,transparent)}
+  .desk-layout-history li>span{display:grid;gap:2px;min-width:0}
+  .desk-layout-history li b{font-size:13px;font-variant-numeric:tabular-nums;color:var(--ink)}
+  .desk-layout-history li small{font-size:12px;color:var(--muted)}
+  .desk-layout-history li button{flex:none;min-height:30px;padding:0 11px;font-size:12.5px}
+
+  /* Widget @container setups */
+  .desk-widget[data-widget=消息] .desk-widget-body,
+  .desk-widget[data-widget=天气] .desk-widget-body,
+  .desk-widget[data-widget=音乐] .desk-widget-body,
+  .desk-widget[data-widget=收藏] .desk-widget-body,
+  .desk-widget[data-widget=便签] .desk-widget-body,
+  .desk-widget[data-widget=服务] .desk-widget-body,
+  .desk-widget[data-widget=最近文件] .desk-widget-body,
+  .desk-widget[data-widget="AI 快捷"] .desk-widget-body,
+  .desk-widget[data-widget=智能家居] .desk-widget-body{container-type:size}
+
+  /* 1. Messages Widget */
+  .desk-inbox-wrap{display:flex;flex-direction:column;gap:8px;min-height:0;height:100%}
+  .desk-inbox-head{display:flex;align-items:flex-start;justify-content:space-between;gap:6px;flex:none}
+  .desk-inbox-head .desk-inbox{flex:1;min-width:0;display:grid;gap:3px;padding:2px 4px;border-radius:10px;text-align:left}
+  .desk-inbox-count{display:flex;align-items:baseline;gap:5px}
+  .desk-inbox-count b{font-size:24px;line-height:1.1;font-weight:700;font-variant-numeric:tabular-nums}
+  .desk-inbox-count small{font-size:12px;opacity:.74}
+  .desk-inbox-latest{display:block;font-size:12.5px;opacity:.82;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .desk-inbox-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px;overflow:auto;scrollbar-width:none;min-height:0;flex:1}
+  .desk-inbox-list button{
+    width:100%;display:flex;align-items:flex-start;gap:7px;padding:6px 8px;border-radius:var(--wb-radius-sm,10px);
+    background:var(--desk-inner-bg);text-align:left;min-width:0;
+  }
+  .desk-inbox-dot{width:6px;height:6px;border-radius:50%;margin-top:6px;flex:none;background:transparent}
+  .desk-inbox-list button[data-unread=true] .desk-inbox-dot{background:#ff6b72;box-shadow:0 0 0 2px rgb(255 107 114/.22)}
+  .desk-inbox-row-text{flex:1;min-width:0;display:grid;gap:1px}
+  .desk-inbox-row-text strong{font-size:12.5px;font-weight:580;line-height:1.35;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
+  .desk-inbox-row-text small{font-size:11.5px;opacity:.72;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .desk-inbox-list time{font-size:11px;opacity:.62;white-space:nowrap;flex:none;font-variant-numeric:tabular-nums;margin-top:1px}
+  @container (max-height:110px){
+    .desk-inbox-list{display:none}
+  }
+  @container (min-height:112px){
+    .desk-inbox-latest{display:none}
+    .desk-inbox-count b{font-size:20px}
+  }
+
+  /* 2. Weather Widget (Apple Weather craft) */
+  .desk-weather-wrap{display:flex;flex-direction:column;gap:8px;min-height:0;height:100%;justify-content:space-between}
+  .desk-weather-hero{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:2px 2px 0}
+  .desk-weather-left{display:grid;gap:2px;min-width:0}
+  .desk-weather-city-row{display:flex;align-items:center;gap:4px}
+  .desk-weather-city{display:inline-flex;align-items:center;gap:4px;padding:2px 6px 2px 3px;border-radius:8px;font-size:12.5px;font-weight:600;opacity:.92}
+  .desk-weather-temp{display:flex;align-items:baseline;gap:8px}
+  .desk-weather-temp b{font-size:32px;line-height:1.05;font-weight:600;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+  .desk-weather-temp span{font-size:13px;font-weight:550;opacity:.88}
+  .desk-weather-range{font-size:11.5px;opacity:.74;font-variant-numeric:tabular-nums}
+  .desk-weather-icon{display:grid;place-items:center;width:48px;height:48px;border-radius:14px;background:var(--desk-inner-bg);flex:none}
+  .desk-weather-icon[data-tone=clear]{color:#ffd166}
+  .desk-weather-icon[data-tone=partly]{color:#93e5ff}
+  .desk-weather-icon[data-tone=rain],.desk-weather-icon[data-tone=storm]{color:#7cc4ff}
+  .workbench-directory[data-card-light=true] .desk-weather-icon[data-tone=clear]{color:#d97706}
+  .workbench-directory[data-card-light=true] .desk-weather-icon[data-tone=partly],
+  .workbench-directory[data-card-light=true] .desk-weather-icon[data-tone=rain]{color:#0284c7}
+  .desk-weather-metrics{display:flex;flex-wrap:wrap;gap:6px}
+  .desk-weather-metrics span{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:999px;background:var(--desk-inner-bg);font-size:11.5px}
+  .desk-weather-metrics b{font-weight:600;font-variant-numeric:tabular-nums}
+  .desk-weather-forecast{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding-top:6px;border-top:1px solid var(--desk-inner-border)}
+  .desk-weather-day{display:grid;justify-items:center;gap:4px;padding:5px 2px;border-radius:9px;background:var(--desk-inner-bg);font-size:11px}
+  .desk-weather-day span{opacity:.78}
+  .desk-weather-day b{font-size:11px;font-weight:600;font-variant-numeric:tabular-nums}
+  .desk-weather-form{display:grid;gap:6px;align-content:center}
+  .desk-weather-form-row{display:flex;gap:6px;width:100%}
+  .desk-weather-form-row button{flex:none;padding:5px 10px;border-radius:8px;background:var(--desk-inner-hover);font-size:12.5px;font-weight:550}
+  .desk-weather-form small{font-size:11px;opacity:.7;line-height:1.45}
+  @container (max-height:115px){
+    .desk-weather-metrics,.desk-weather-forecast,.desk-weather-range{display:none}
+    .desk-weather-temp b{font-size:24px}
+    .desk-weather-icon{width:36px;height:36px}
+  }
+  @container (max-height:192px){
+    .desk-weather-forecast{display:none}
+  }
+
+  /* 3. Multi-Note Widget */
+  .desk-note-wrap{display:flex;flex-direction:column;gap:6px;min-height:0;height:100%}
+  .desk-note-tabs{display:flex;align-items:center;gap:4px;overflow-x:auto;scrollbar-width:none;flex:none}
+  .desk-note-tabs button{
+    flex:none;max-width:96px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+    padding:3px 9px;border-radius:999px;font-size:11.5px;background:var(--desk-inner-bg);opacity:.78;
+  }
+  .desk-note-tabs button[aria-selected=true]{opacity:1;background:var(--desk-inner-hover);font-weight:600}
+  .desk-note-tabs .desk-note-add{display:grid;place-items:center;width:22px;height:22px;padding:0;border-radius:50%}
+  .desk-note-wrap textarea{flex:1;min-height:48px;resize:none;border-radius:var(--wb-radius-sm,10px);padding:8px 10px;font:inherit;font-size:12.5px;line-height:1.55;color:inherit}
+  .desk-note-foot{display:flex;align-items:center;justify-content:space-between;gap:6px;flex:none}
+  .desk-note-foot small{font-size:11px;opacity:.62;font-variant-numeric:tabular-nums}
+  .desk-note-actions{display:flex;align-items:center;gap:4px}
+  .desk-note-actions button{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:8px;background:var(--desk-inner-bg);font-size:11.5px;font-weight:550}
+  .desk-note-actions button:disabled{opacity:.42;cursor:default}
+
+  /* 4. Favorites Widget (Icon Grid) */
+  .desk-fav-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:7px;align-content:start}
+  .desk-fav-item{position:relative;display:flex;align-items:center;min-width:0}
+  .desk-fav-item a{
+    flex:1;min-width:0;display:flex;align-items:center;gap:8px;padding:7px 9px;border-radius:var(--wb-radius-sm,10px);
+    background:var(--desk-inner-bg);text-decoration:none;
+  }
+  .desk-fav-remove{display:none;position:absolute;top:-5px;right:-5px;width:18px;height:18px;padding:0;border-radius:50%;place-items:center;background:#12223ce6;color:#fff;font-size:10px}
+  @media(hover:hover) and (pointer:fine){
+    .desk-fav-item a:hover{background:var(--desk-inner-hover)}
+    .desk-fav-remove{display:grid;opacity:0}
+    .desk-fav-item:is(:hover,:focus-within) .desk-fav-remove{opacity:1}
+  }
+
+  .desk-fav-icon{width:24px;height:24px;border-radius:7px;overflow:hidden;flex:none;display:grid;place-items:center}
+  .desk-fav-icon :is(img,canvas,.desk-monogram){width:100%;height:100%;object-fit:cover;font-size:12px}
+  .desk-fav-title{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12.5px;font-weight:550}
+
+  /* 5. Recent Files Widget */
+  .desk-files-wrap{display:flex;flex-direction:column;min-height:0;height:100%}
+  .desk-files-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:5px;overflow:auto;scrollbar-width:none}
+  .desk-files-list li{display:flex;align-items:center;gap:4px;min-width:0;padding:4px 6px;border-radius:var(--wb-radius-sm,10px);background:var(--desk-inner-bg)}
+  .desk-widget .desk-recent-file{flex:1;min-width:0;display:flex;align-items:center;gap:8px;text-decoration:none;line-height:1.35}
+  .desk-file-ext{
+    flex:none;min-width:32px;height:24px;padding:0 5px;border-radius:6px;display:grid;place-items:center;
+    font-size:10px;font-weight:750;letter-spacing:-.02em;color:#fff;background:#64748b;
+  }
+  .desk-file-ext[data-tone=pdf]{background:#dc2626}
+  .desk-file-ext[data-tone=doc]{background:#2563eb}
+  .desk-file-ext[data-tone=sheet]{background:#059669}
+  .desk-file-ext[data-tone=img]{background:#7c3aed}
+  .desk-file-ext[data-tone=zip]{background:#d97706}
+  .desk-file-meta{flex:1;min-width:0;display:grid;gap:1px}
+  .desk-file-meta strong{font-size:12.5px;font-weight:550;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
+  .desk-file-meta small{font-size:11px;opacity:.68;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .desk-file-source-btn{flex:none;width:24px;height:24px;padding:0;display:grid;place-items:center;border-radius:6px;opacity:.68}
+  @media(hover:hover) and (pointer:fine){
+    .desk-files-list li:hover{background:var(--desk-inner-hover)}
+    .desk-file-source-btn:hover{opacity:1}
+  }
+
+  /* 6. Quick AI Widget (Dual-track & customizable) */
+  .desk-ai-wrap{display:flex;flex-direction:column;gap:8px;min-height:0}
+  .desk-ai-group{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+  .desk-ai-link{
+    display:inline-flex;align-items:center;gap:5px;padding:5px 10px;border-radius:999px;
+    background:var(--desk-inner-bg);font-size:12px;font-weight:550;line-height:1.3;
+  }
+  .desk-ai-link[data-kind=chat] svg{color:#c4b5fd}
+  .workbench-directory[data-card-light=true] .desk-ai-link[data-kind=chat] svg{color:#6d39d6}
+  .desk-ai-link[data-kind=local] svg{opacity:.8}
+  .desk-ai-custom-chip{display:inline-flex;align-items:center;gap:1px;border-radius:999px;background:var(--desk-inner-bg);padding-right:3px}
+  .desk-ai-custom-chip .desk-ai-link{background:transparent}
+  .desk-ai-del{width:18px;height:18px;padding:0;display:grid;place-items:center;border-radius:50%;opacity:.66}
+  .desk-ai-add{display:inline-flex;align-items:center;gap:4px;padding:4px 9px;border-radius:999px;border:1px dashed var(--desk-inner-border);font-size:11.5px;opacity:.78}
+  .desk-ai-editor{display:grid;gap:6px;padding:8px;border-radius:10px;background:var(--desk-inner-bg)}
+  .desk-ai-editor-actions{display:flex;justify-content:flex-end;gap:6px}
+  .desk-ai-editor-actions button{padding:3px 10px;border-radius:8px;background:var(--desk-inner-hover);font-size:12px;font-weight:550}
+  .desk-ai-editor-actions button:disabled{opacity:.42}
+
+  /* 7. Music Widget (Compact 2x1 + Rich 2x2+) */
+  .desk-widget[data-widget=音乐] .desk-widget-body{flex-direction:column;align-items:stretch;justify-content:center}
+  .desk-music-shell{display:flex;flex-direction:column;gap:10px;width:100%;min-height:0;height:100%;justify-content:center}
+  .desk-music-main{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-width:0}
+  .desk-music-main .desk-song-title{display:flex;align-items:center;gap:8px;flex:1;min-width:0;padding:3px 5px}
+  .desk-music-disc{
+    width:28px;height:28px;border-radius:50%;flex:none;display:grid;place-items:center;
+    background:var(--desk-inner-bg);box-shadow:inset 0 0 0 1px var(--desk-inner-border);
+  }
+  @media(prefers-reduced-motion:no-preference){
+    .desk-music-shell[data-playing=true] .desk-music-disc{animation:desk-spin 7s linear infinite}
+  }
+  .desk-song-meta{display:grid;min-width:0;text-align:left}
+  .desk-song-meta b{font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .desk-song-meta small{font-size:11px;opacity:.72;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .desk-player-primary{background:var(--desk-inner-bg);border-radius:50%;width:30px;height:30px;display:grid;place-items:center;padding:0}
+  .desk-music-extra{display:flex;flex-direction:column;gap:8px;min-height:0;flex:1}
+  .desk-music-progress{display:flex;align-items:center;gap:8px;width:100%}
+  .desk-music-progress time{font-size:11px;opacity:.72;font-variant-numeric:tabular-nums;min-width:30px}
+  .desk-music-progress input[type=range]{
+    flex:1;min-width:0;height:4px;appearance:none;border-radius:999px;padding:0;
+    background:linear-gradient(90deg,currentColor var(--music-pct,0%),var(--desk-inner-bg) var(--music-pct,0%));
+  }
+  .desk-music-progress input[type=range]::-webkit-slider-thumb{appearance:none;width:11px;height:11px;border-radius:50%;background:currentColor;cursor:pointer}
+  .desk-music-queue{display:flex;flex-direction:column;gap:3px;overflow:auto;scrollbar-width:none;min-height:0;flex:1}
+  .desk-music-queue button{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 8px;border-radius:8px;text-align:left;background:transparent}
+  .desk-music-queue button[data-active=true]{background:var(--desk-inner-hover);font-weight:600}
+  .desk-music-q-title{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px}
+  .desk-music-queue small{font-size:11px;opacity:.68;flex:none;max-width:36%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  @container (max-height:115px){
+    .desk-music-extra{display:none}
+  }
+
+  /* 8. Service & Smart Home Widgets */
+  .desk-service-wrap{display:flex;flex-direction:column;gap:7px;min-height:0;height:100%}
+  .desk-service-storage{display:grid;gap:5px;flex:none}
+  .desk-service-storage-head{display:flex;align-items:baseline;justify-content:space-between;gap:6px;font-size:12px}
+  .desk-service-storage-head small{font-size:11px;opacity:.72;font-variant-numeric:tabular-nums}
+  .desk-service-controls{display:flex;align-items:center;gap:8px;flex:none;font-size:12px}
+  .desk-service-controls label{display:inline-flex;align-items:center;gap:6px;cursor:pointer;margin-right:auto}
+  .desk-service-stale{font-size:11px;opacity:.7;padding:1px 6px;border-radius:999px;background:var(--desk-inner-bg)}
+  .desk-service-list{display:flex;flex-direction:column;gap:4px;overflow:auto;scrollbar-width:none;min-height:0;flex:1}
+  .desk-service-row{
+    display:flex;align-items:center;gap:6px;padding:5px 8px;border-radius:8px;background:var(--desk-inner-bg);
+    text-decoration:none;font-size:12px;min-width:0;
+  }
+  .desk-service-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:550}
+  .desk-service-row small{font-size:11px;opacity:.76;white-space:nowrap;font-variant-numeric:tabular-nums}
+  .desk-service-row small[data-state=error]{color:#ff9b95;opacity:1}
+  .workbench-directory[data-card-light=true] .desk-service-row small[data-state=error]{color:#dc2626}
+  @media(hover:hover) and (pointer:fine){
+    a.desk-service-row:hover{background:var(--desk-inner-hover)}
+  }
+  .desk-home-wrap{display:grid;gap:8px;align-content:start}
+  .desk-home-primary{display:flex;align-items:center;gap:7px;padding:7px 10px;border-radius:10px;background:var(--desk-inner-bg);font-weight:600;text-decoration:none}
+  .desk-home-primary span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .desk-home-chips{display:flex;flex-wrap:wrap;gap:6px}
+  .desk-home-chips a{padding:5px 10px;border-radius:999px;background:var(--desk-inner-bg);font-size:12px;text-decoration:none}
+  @media(hover:hover) and (pointer:fine){
+    .desk-home-primary:hover,.desk-home-chips a:hover{background:var(--desk-inner-hover)}
+  }
+
+  /* 9. Calendar Widget Compact Mode (1x1 / 2x1) & Sync Flag */
+  .desk-cal-compact{display:none}
+  .desk-cal-sync-flag{
+    display:inline-flex;align-items:center;justify-content:center;gap:3px;height:22px;padding:0 7px;
+    border-radius:999px;font-size:11px;font-weight:650;line-height:1;color:#ffcf99;background:rgb(234 88 12/.24);
+    align-self:flex-end;flex:none;
+  }
+  .desk-cal-sync-flag svg{width:12px;height:12px;flex:none}
+  .workbench-card[data-widget=日历] .desk-cal-sync-flag{
+    position:absolute;top:10px;right:38px;z-index:2;
+  }
+  .desk-cal-sync-flag[data-conflict=true]{color:#ffb4b4;background:rgb(220 38 38/.28)}
+  .workbench-directory[data-card-light=true] .desk-cal-sync-flag{color:#b45309;background:rgb(234 88 12/.14)}
+  .workbench-directory[data-card-light=true] .desk-cal-sync-flag[data-conflict=true]{color:#dc2626;background:rgb(220 38 38/.14)}
+  .workbench-tool-shell[data-size$="x1"] .desk-widget[data-widget=日历] :is(.desk-month-nav,.desk-calendar){display:none}
+  .workbench-tool-shell[data-size$="x1"] .desk-widget[data-widget=日历] .desk-cal-compact{
+    display:flex;align-items:center;gap:12px;width:100%;height:100%;padding:4px 6px;border-radius:10px;text-align:left;
+  }
+  .desk-cal-compact-day{display:grid;justify-items:center;min-width:44px;padding:4px 8px;border-radius:10px;background:var(--desk-inner-bg);line-height:1.1}
+  .desk-cal-compact-day small{font-size:10.5px;opacity:.8}
+  .desk-cal-compact-day b{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}
+  .desk-cal-compact-info{display:grid;gap:3px;min-width:0;flex:1}
+  .desk-cal-compact-info strong{font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
+  .desk-cal-compact-info small{font-size:12px;opacity:.76}
+}
+
+@layer wb-mobile {
+  /* 10. Mobile Touch Comfort & Safe-Area Polish */
+  @media(max-width:700px),(pointer:coarse){
+    .desk-pages[data-choosing=false] .desk-dots button,
+    .desk-dots button{position:relative}
+    .desk-dots button::after{content:"";position:absolute;inset:-8px}
+    .workbench-tool-editor:has(.desk-task-form) .page-media-editor-footer .btn{min-height:44px;height:44px}
+    dialog.page-media-editor.workbench-tool-editor[data-browse=true][data-viewport-fitted] .page-media-editor-body{
+      padding-bottom:calc(18px + env(safe-area-inset-bottom,0px));
+    }
+    .desk-batch{bottom:calc(max(16px,env(safe-area-inset-bottom,0px)) + 54px)}
+    .desk-fav-remove{opacity:.9;pointer-events:auto;width:24px;height:24px}
+    .ttp-clock-clear,.ttp-clock-caret{min-width:32px;min-height:32px}
+    .desk-collection{padding-bottom:calc(88px + env(safe-area-inset-bottom,0px))}
+  }
+}
