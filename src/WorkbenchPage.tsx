@@ -334,14 +334,31 @@ function WorkbenchDirectory({openingSeed,remoteRevision,view,tools:shared,groups
   });
   const selection=useCardSelection();
   const [focusMode,setFocusMode]=useState<'closed'|'full'|'mini'>('closed');
+  const [focusTaskId,setFocusTaskId]=useState<string|undefined>();
   const [shortcutsOpen,setShortcutsOpen]=useState(false);
+  const [quickNoteOpen,setQuickNoteOpen]=useState(false);
+  const [quickNoteDraft,setQuickNoteDraft]=useState('');
   useEffect(()=>{
     const el=directory.current;
     if(!el)return;
     return attachGlassSpotlight(el);
   },[]);
   useEffect(()=>{
-    const onQuestionKey=(e:KeyboardEvent)=>{
+    const onFocusTask=(e:Event)=>{
+      const id=(e as CustomEvent<{taskId?:string}>).detail?.taskId;
+      setFocusTaskId(id);
+      setFocusMode('full');
+    };
+    window.addEventListener('desk-focus-task',onFocusTask);
+    return ()=>window.removeEventListener('desk-focus-task',onFocusTask);
+  },[]);
+  useEffect(()=>{
+    const onKey=(e:KeyboardEvent)=>{
+      if(e.altKey&&!e.metaKey&&!e.ctrlKey&&e.key.toLowerCase()==='n'){
+        e.preventDefault();
+        setQuickNoteOpen(v=>!v);
+        return;
+      }
       if(e.key!=='?'||e.metaKey||e.ctrlKey||e.altKey)return;
       const t=e.target as HTMLElement|null;
       if(t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.tagName==='SELECT'||t.isContentEditable))return;
@@ -349,9 +366,30 @@ function WorkbenchDirectory({openingSeed,remoteRevision,view,tools:shared,groups
       e.preventDefault();
       setShortcutsOpen(v=>!v);
     };
-    window.addEventListener('keydown',onQuestionKey);
-    return ()=>window.removeEventListener('keydown',onQuestionKey);
+    window.addEventListener('keydown',onKey);
+    return ()=>window.removeEventListener('keydown',onKey);
   },[]);
+  function submitQuickNote(asTask=false){
+    const text=quickNoteDraft.trim();
+    if(!text)return;
+    if(asTask){
+      const existing=studio.desk.tasks??[];
+      const id=deskId();
+      void studio.saveTasks([{id,text:text.slice(0,160),description:text.length>160?text:undefined,done:false},...existing],id);
+      showSiteToast({type:'success',text:'已将速记转为待办'});
+    }else{
+      const stamp=new Date().toTimeString().slice(0,5);
+      const entry=`[${stamp}] ${text}`;
+      const existing=studio.desk.notes?.length?studio.desk.notes:[{id:'note-main',title:'随手记',text:studio.desk.note??'',updatedAt:Date.now()}];
+      const first=existing[0];
+      const merged=(first.text.trim()?`${first.text.trim()}\n${entry}`:entry).slice(0,4000);
+      const nextNotes=[{...first,text:merged,updatedAt:Date.now()},...existing.slice(1)];
+      studio.change({note:merged,notes:nextNotes});
+      showSiteToast({type:'success',text:'已存入工作台便签'});
+    }
+    setQuickNoteDraft('');
+    setQuickNoteOpen(false);
+  }
   const [importOpen,importLinks]=useState(false);
   const [nasPreset,setNasPreset]=useState<{url:string;title:string;folder?:string;icon?:string}[]|null>(null);
   async function importNasApps(){
@@ -759,6 +797,22 @@ function WorkbenchDirectory({openingSeed,remoteRevision,view,tools:shared,groups
       showSiteToast({type:'success',text:hasDesk?'已导入布局、书签、外观与便签/倒数日（待办不受影响）':'工作台配置已导入'});
     }catch(e){showSiteToast({type:'error',text:(e as Error).message||'导入配置失败，请检查文件格式。'});}
   }
+  const duplicateBookmarkIds=(()=>{
+    const seen=new Set<string>(),dups:string[]=[];
+    for(const b of bookmarks){
+      const key=b.url.trim().replace(/\/+$/,'').toLowerCase();
+      if(seen.has(key))dups.push(b.id);
+      else seen.add(key);
+    }
+    return dups;
+  })();
+  async function dedupBookmarks(){
+    if(!duplicateBookmarkIds.length)return;
+    const removed=new Set(duplicateBookmarkIds);
+    const kept=removeBookmarks(removed);
+    await commit(kept);
+    showSiteToast({type:'success',text:`已清理 ${duplicateBookmarkIds.length} 条重复书签`});
+  }
   const capacityRef=useRef(7);
   const wallpaper=useWallpaper(view,openingSeed,!!saveGroup,search,current,{
     names:groupNames,layout,
@@ -837,7 +891,7 @@ function WorkbenchDirectory({openingSeed,remoteRevision,view,tools:shared,groups
     history:{items:view.catalog?.preferences?.layoutHistory??[],restore:restoreHistoryLayout},
     removedDefaultGroups,
     restoreGroup,
-    backup:{exportJson,exportHtml,importJson},
+    backup:{exportJson,exportHtml,importJson,duplicateCount:duplicateBookmarkIds.length,dedupBookmarks},
     rename:saveGroup?openGroup:undefined,
     organize:()=>selection.set(new Set()),
     importButton:<button type="button" disabled={!current} onClick={()=>importLinks(true)}><BookMarked size={16}/>导入书签</button>,
@@ -1185,11 +1239,28 @@ function WorkbenchDirectory({openingSeed,remoteRevision,view,tools:shared,groups
   }}>
     {wallpaper.background}
     {focusMode!=='closed'&&<Suspense fallback={null}><LazyFocusMode tasks={studio.desk.tasks??[]}
+      targetTaskId={focusTaskId}
       minimized={focusMode==='mini'}
       onMinimize={()=>setFocusMode('mini')}
       onExpand={()=>setFocusMode('full')}
       onCompleteTask={task=>{void studio.saveTasks((studio.desk.tasks??[]).map(t=>t.id===task.id?{...t,done:true,doneAt:Date.now()}:t),task.id);showSiteToast({type:'success',text:'已完成：'+task.text});}}
-      onClose={()=>setFocusMode('closed')}/></Suspense>}
+      onClose={()=>{setFocusMode('closed');setFocusTaskId(undefined);}}/></Suspense>}
+    {quickNoteOpen&&<div className="desk-quicknote-backdrop" role="dialog" aria-modal="true" aria-label="全局灵感速记" onClick={e=>{if(e.target===e.currentTarget)setQuickNoteOpen(false);}}>
+      <div className="desk-quicknote-card">
+        <header><strong>灵感速记</strong><small>Alt+N 唤起 · ⌘/Ctrl+Enter 存入便签</small></header>
+        <textarea autoFocus rows={4} maxLength={1000} placeholder="随手记一句想法、链接或待办…" value={quickNoteDraft}
+          onChange={e=>setQuickNoteDraft(e.target.value)}
+          onKeyDown={e=>{
+            if(e.key==='Escape'){e.preventDefault();setQuickNoteOpen(false);}
+            else if((e.metaKey||e.ctrlKey)&&e.key==='Enter'){e.preventDefault();submitQuickNote(false);}
+          }}/>
+        <footer>
+          <button type="button" onClick={()=>setQuickNoteOpen(false)}>取消</button>
+          <button type="button" disabled={!quickNoteDraft.trim()} onClick={()=>submitQuickNote(true)}>转为待办</button>
+          <button type="button" className="is-primary" disabled={!quickNoteDraft.trim()} onClick={()=>submitQuickNote(false)}>存入便签</button>
+        </footer>
+      </div>
+    </div>}
     {shortcutsOpen&&<Suspense fallback={null}><LazyShortcuts onClose={()=>setShortcutsOpen(false)}/></Suspense>}
     {studio.agenda&&<WorkbenchEditor browse title="日历" done="" save={async()=>{}} close={()=>{
       studio.setAgenda(false);

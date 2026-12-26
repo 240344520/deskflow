@@ -1,17 +1,42 @@
 import {useEffect,useRef,useState} from 'react';
-import {CheckCircle2,CloudRain,Flame,Maximize2,Minimize2,Pause,Play,RotateCcw,VolumeX,X} from 'lucide-react';
+import {CheckCircle2,CloudRain,Flame,Maximize2,Minimize2,Pause,Play,RotateCcw,VolumeX,Waves,Wind,X} from 'lucide-react';
 import type {DeskTask} from './workbenchPreferences';
 import {burstConfetti} from './workbenchMotionFx';
 import {claimAudioChannel,onAudioChannelConflict} from './siteAudioBus';
 
 const PRESETS=[15,25,45] as const;
 const STATS_KEY='desk-focus-stats-v1';
+const HISTORY_KEY='desk-focus-history-v1';
+
+type Soundscape='off'|'rain'|'brown'|'wind';
+const SOUNDSCAPES:{id:Soundscape;label:string}[]=[
+  {id:'off',label:'静音'},
+  {id:'rain',label:'柔雨'},
+  {id:'brown',label:'深海'},
+  {id:'wind',label:'暖风'},
+];
 
 type FocusStats={date:string;count:number;minutes:number};
-const todayKey=()=>new Date().toLocaleDateString('sv-SE');
+type FocusHistory=Record<string,{count:number;minutes:number}>;
+
+const dateKey=(offsetDays=0)=>{
+  const d=new Date();
+  d.setDate(d.getDate()+offsetDays);
+  return d.toLocaleDateString('sv-SE');
+};
+
+function readHistory():FocusHistory{
+  try{
+    const raw=JSON.parse(localStorage.getItem(HISTORY_KEY)||'{}');
+    if(raw&&typeof raw==='object')return raw as FocusHistory;
+  }catch{}
+  return {};
+}
 
 function readStats():FocusStats{
-  const today=todayKey();
+  const today=dateKey(0);
+  const hist=readHistory()[today];
+  if(hist&&Number.isFinite(hist.count)&&Number.isFinite(hist.minutes))return {date:today,count:hist.count,minutes:hist.minutes};
   try{
     const raw=JSON.parse(localStorage.getItem(STATS_KEY)||'null');
     if(raw&&raw.date===today&&Number.isFinite(raw.count)&&Number.isFinite(raw.minutes))return raw;
@@ -19,11 +44,19 @@ function readStats():FocusStats{
   return {date:today,count:0,minutes:0};
 }
 
-function bumpStats(addMinutes:number):FocusStats{
+function bumpStats(addMinutes:number):{today:FocusStats;history:FocusHistory}{
+  const today=dateKey(0);
   const cur=readStats();
-  const next={date:todayKey(),count:cur.count+1,minutes:cur.minutes+addMinutes};
-  try{localStorage.setItem(STATS_KEY,JSON.stringify(next));}catch{}
-  return next;
+  const next={date:today,count:cur.count+1,minutes:cur.minutes+addMinutes};
+  const hist=readHistory();
+  hist[today]={count:next.count,minutes:next.minutes};
+  const keep=new Set(Array.from({length:30},(_,i)=>dateKey(-i)));
+  for(const k of Object.keys(hist))if(!keep.has(k))delete hist[k];
+  try{
+    localStorage.setItem(STATS_KEY,JSON.stringify(next));
+    localStorage.setItem(HISTORY_KEY,JSON.stringify(hist));
+  }catch{}
+  return {today:next,history:hist};
 }
 
 function playGentleChime(){
@@ -45,32 +78,47 @@ function playGentleChime(){
   }catch{/* Audio blocked */}
 }
 
-function createAmbientNoise(){
+function createAmbientNoise(kind:Exclude<Soundscape,'off'>){
   const Ctx=window.AudioContext||(window as unknown as {webkitAudioContext?:typeof AudioContext}).webkitAudioContext;
   if(!Ctx)return null;
   const ctx=new Ctx();
   const bufferSize=ctx.sampleRate*3;
   const buffer=ctx.createBuffer(1,bufferSize,ctx.sampleRate);
   const data=buffer.getChannelData(0);
-  let b0=0,b1=0,b2=0,b3=0,b4=0,b5=0,b6=0;
-  for(let i=0;i<bufferSize;i++){
-    const white=Math.random()*2-1;
-    b0=0.99886*b0+white*0.0555179;
-    b1=0.99332*b1+white*0.0750759;
-    b2=0.96900*b2+white*0.1538520;
-    b3=0.86650*b3+white*0.3104856;
-    b4=0.55000*b4+white*0.5329522;
-    b5=-0.7616*b5-white*0.0168980;
-    data[i]=(b0+b1+b2+b3+b4+b5+b6+white*0.5362)*0.045;
-    b6=white*0.115926;
+  if(kind==='brown'){
+    let last=0;
+    for(let i=0;i<bufferSize;i++){
+      const white=Math.random()*2-1;
+      last=(last+0.02*white)/1.02;
+      data[i]=last*1.8;
+    }
+  }else{
+    let b0=0,b1=0,b2=0,b3=0,b4=0,b5=0,b6=0;
+    for(let i=0;i<bufferSize;i++){
+      const white=Math.random()*2-1;
+      b0=0.99886*b0+white*0.0555179;
+      b1=0.99332*b1+white*0.0750759;
+      b2=0.96900*b2+white*0.1538520;
+      b3=0.86650*b3+white*0.3104856;
+      b4=0.55000*b4+white*0.5329522;
+      b5=-0.7616*b5-white*0.0168980;
+      data[i]=(b0+b1+b2+b3+b4+b5+b6+white*0.5362)*(kind==='wind'?0.032:0.045);
+      b6=white*0.115926;
+    }
   }
   const src=ctx.createBufferSource();
   src.buffer=buffer;src.loop=true;
   const filter=ctx.createBiquadFilter();
-  filter.type='lowpass';filter.frequency.value=920;
+  if(kind==='wind'){
+    filter.type='bandpass';filter.frequency.value=420;filter.Q.value=0.9;
+  }else if(kind==='brown'){
+    filter.type='lowpass';filter.frequency.value=320;
+  }else{
+    filter.type='lowpass';filter.frequency.value=920;
+  }
   const gain=ctx.createGain();
   gain.gain.setValueAtTime(0.001,ctx.currentTime);
-  gain.gain.exponentialRampToValueAtTime(0.45,ctx.currentTime+0.6);
+  gain.gain.exponentialRampToValueAtTime(kind==='brown'?0.38:0.45,ctx.currentTime+0.6);
   src.connect(filter);filter.connect(gain);gain.connect(ctx.destination);
   src.start();
   return ()=>{
@@ -81,8 +129,9 @@ function createAmbientNoise(){
   };
 }
 
-export default function WorkbenchFocusMode({tasks,minimized=false,onMinimize,onExpand,onCompleteTask,onClose}:{
+export default function WorkbenchFocusMode({tasks,targetTaskId,minimized=false,onMinimize,onExpand,onCompleteTask,onClose}:{
   tasks:DeskTask[];
+  targetTaskId?:string;
   minimized?:boolean;
   onMinimize?:()=>void;
   onExpand?:()=>void;
@@ -90,15 +139,20 @@ export default function WorkbenchFocusMode({tasks,minimized=false,onMinimize,onE
   onClose:()=>void;
 }){
   const [minutes,setMinutes]=useState<number>(25);
+  const [customInput,setCustomInput]=useState('');
   const [remaining,setRemaining]=useState(25*60);
   const [running,setRunning]=useState(false);
-  const [noise,setNoise]=useState(false);
+  const [sound,setSound]=useState<Soundscape>('off');
   const [stats,setStats]=useState<FocusStats>(readStats);
+  const [history,setHistory]=useState<FocusHistory>(readHistory);
   const [nowText,setNowText]=useState(()=>new Date().toTimeString().slice(0,5));
   const finishedRef=useRef(false);
   const stopNoiseRef=useRef<(() => void)|null>(null);
 
-  const activeTask=tasks.find(t=>!t.done&&t.doing)||tasks.find(t=>!t.done&&t.priority===1)||tasks.find(t=>!t.done);
+  const activeTask=(targetTaskId?tasks.find(t=>t.id===targetTaskId&&!t.done):undefined)
+    ||tasks.find(t=>!t.done&&t.doing)
+    ||tasks.find(t=>!t.done&&t.priority===1)
+    ||tasks.find(t=>!t.done);
 
   useEffect(()=>{
     const tick=()=>setNowText(new Date().toTimeString().slice(0,5));
@@ -107,12 +161,12 @@ export default function WorkbenchFocusMode({tasks,minimized=false,onMinimize,onE
   },[]);
 
   useEffect(()=>{
-    if(!noise){stopNoiseRef.current?.();stopNoiseRef.current=null;return;}
+    if(sound==='off'){stopNoiseRef.current?.();stopNoiseRef.current=null;return;}
     claimAudioChannel('focus-noise',{isAmbient:true});
-    try{stopNoiseRef.current=createAmbientNoise();}catch{setNoise(false);}
-    const off=onAudioChannelConflict('focus-noise',()=>setNoise(false));
+    try{stopNoiseRef.current=createAmbientNoise(sound);}catch{setSound('off');}
+    const off=onAudioChannelConflict('focus-noise',()=>setSound('off'));
     return ()=>{off();stopNoiseRef.current?.();stopNoiseRef.current=null;};
-  },[noise]);
+  },[sound]);
 
   useEffect(()=>{
     if(!running)return;
@@ -125,7 +179,9 @@ export default function WorkbenchFocusMode({tasks,minimized=false,onMinimize,onE
             finishedRef.current=true;
             playGentleChime();
             burstConfetti();
-            setStats(bumpStats(minutes));
+            const updated=bumpStats(minutes);
+            setStats(updated.today);
+            setHistory(updated.history);
           }
           return 0;
         }
@@ -138,15 +194,40 @@ export default function WorkbenchFocusMode({tasks,minimized=false,onMinimize,onE
   useEffect(()=>{
     if(minimized)return;
     const onKey=(e:KeyboardEvent)=>{
+      const tag=(e.target as HTMLElement)?.tagName;
       if(e.key==='Escape'){e.preventDefault();if(running&&onMinimize)onMinimize();else onClose();}
-      else if(e.key===' '&&(e.target as HTMLElement)?.tagName!=='BUTTON'){e.preventDefault();setRunning(r=>!r);}
+      else if(e.key===' '&&tag!=='BUTTON'&&tag!=='INPUT'){e.preventDefault();setRunning(r=>!r);}
     };
     window.addEventListener('keydown',onKey);
     return ()=>window.removeEventListener('keydown',onKey);
   },[minimized,running,onMinimize,onClose]);
 
+  const cycleSound=()=>{
+    const order:Soundscape[]=['off','rain','brown','wind'];
+    setSound(cur=>order[(order.indexOf(cur)+1)%order.length]);
+  };
+
+  const applyCustom=()=>{
+    const val=Math.round(Number(customInput));
+    if(!Number.isFinite(val)||val<1||val>180)return;
+    setRunning(false);
+    setMinutes(val);
+    setRemaining(val*60);
+    setCustomInput('');
+  };
+
+  const weekBars=Array.from({length:7},(_,i)=>{
+    const key=dateKey(i-6);
+    const entry=history[key];
+    return {key,label:key.slice(8),minutes:entry?.minutes??0,count:entry?.count??0,isToday:i===6};
+  });
+  const maxWeek=Math.max(25,...weekBars.map(b=>b.minutes));
+  const hasWeekData=weekBars.some(b=>b.minutes>0);
+
   const mm=String(Math.floor(remaining/60)).padStart(2,'0');
   const ss=String(remaining%60).padStart(2,'0');
+  const soundLabel=SOUNDSCAPES.find(s=>s.id===sound)?.label??'静音';
+  const SoundIcon=sound==='brown'?Waves:sound==='wind'?Wind:sound==='rain'?CloudRain:VolumeX;
 
   if(minimized){
     return <div className="desk-focus-mini" role="region" aria-label="番茄专注迷你浮条" data-running={running||undefined}>
@@ -156,8 +237,8 @@ export default function WorkbenchFocusMode({tasks,minimized=false,onMinimize,onE
       <button type="button" aria-label={running?'暂停专注':'继续专注'} onClick={()=>{if(remaining===0)setRemaining(minutes*60);setRunning(r=>!r);}}>
         {running?<Pause size={14}/>:<Play size={14}/>}
       </button>
-      <button type="button" aria-label={noise?'关闭柔雨白噪音':'开启柔雨白噪音'} data-active={noise||undefined} onClick={()=>setNoise(n=>!n)}>
-        {noise?<VolumeX size={14}/>:<CloudRain size={14}/>}
+      <button type="button" aria-label={`切换白噪音（当前：${soundLabel}）`} title={`白噪音：${soundLabel}（点击切换）`} data-active={sound!=='off'||undefined} onClick={cycleSound}>
+        <SoundIcon size={14}/>
       </button>
       {onExpand&&<button type="button" aria-label="展开全屏" onClick={onExpand}><Maximize2 size={13}/></button>}
       <button type="button" aria-label="结束专注" onClick={onClose}><X size={14}/></button>
@@ -176,6 +257,10 @@ export default function WorkbenchFocusMode({tasks,minimized=false,onMinimize,onE
       <div className="desk-focus-presets" role="group" aria-label="专注时长">
         {PRESETS.map(p=><button key={p} type="button" data-active={minutes===p||undefined}
           onClick={()=>{setRunning(false);setMinutes(p);setRemaining(p*60);}}>{p} 分钟</button>)}
+        <form className="desk-focus-custom" onSubmit={e=>{e.preventDefault();applyCustom();}}>
+          <input type="number" min={1} max={180} inputMode="numeric" placeholder="自定义分" aria-label="自定义专注分钟数"
+            value={customInput} onChange={e=>setCustomInput(e.target.value)} onBlur={applyCustom}/>
+        </form>
       </div>
       <div className="desk-focus-controls">
         <button type="button" className="desk-focus-primary" onClick={()=>{
@@ -183,10 +268,20 @@ export default function WorkbenchFocusMode({tasks,minimized=false,onMinimize,onE
           setRunning(r=>!r);
         }}>{running?<><Pause size={18}/>暂停</>:<><Play size={18}/>{remaining===minutes*60?'开始专注':'继续专注'}</>}</button>
         <button type="button" className="desk-focus-secondary" aria-label="重置倒计时" onClick={()=>{setRunning(false);setRemaining(minutes*60);}}><RotateCcw size={16}/>重置</button>
-        <button type="button" className="desk-focus-secondary" data-active={noise||undefined} aria-pressed={noise} aria-label="切换柔雨白噪音" onClick={()=>setNoise(n=>!n)}>
-          {noise?<><VolumeX size={16}/>关闭雨声</>:<><CloudRain size={16}/>柔雨白噪音</>}
-        </button>
       </div>
+      <div className="desk-focus-sounds" role="group" aria-label="环境白噪音">
+        {SOUNDSCAPES.map(item=><button key={item.id} type="button" data-active={sound===item.id||undefined} aria-pressed={sound===item.id}
+          onClick={()=>setSound(item.id)}>
+          {item.id==='rain'?<CloudRain size={13}/>:item.id==='brown'?<Waves size={13}/>:item.id==='wind'?<Wind size={13}/>:<VolumeX size={13}/>}
+          {item.label}
+        </button>)}
+      </div>
+      {hasWeekData&&<div className="desk-focus-week" aria-label="近 7 日专注记录">
+        {weekBars.map(bar=><div key={bar.key} className="desk-focus-bar-col" data-today={bar.isToday||undefined} title={`${bar.key}：${bar.count} 个番茄 · ${bar.minutes} 分钟`}>
+          <span className="desk-focus-bar-track"><i style={{height:`${Math.max(bar.minutes>0?14:4,Math.round((bar.minutes/maxWeek)*100))}%`}}/></span>
+          <small>{bar.isToday?'今':bar.label}</small>
+        </div>)}
+      </div>}
       {activeTask&&<div className="desk-focus-task">
         <span>当前聚焦：{activeTask.text}</span>
         {onCompleteTask&&<button type="button" onClick={e=>{const r=e.currentTarget.getBoundingClientRect();burstConfetti(r.left+r.width/2,r.top);onCompleteTask(activeTask);}}><CheckCircle2 size={15}/>完成</button>}

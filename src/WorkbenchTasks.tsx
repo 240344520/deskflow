@@ -6,7 +6,7 @@ import {useReflow,useTaskLayout} from './workbenchMotion';
 import {ChoiceField,TaskTimeField,type TaskTimeValue} from './WorkbenchFields';
 import {useEffect,useLayoutEffect,useRef,useState} from 'react';
 import {TaskHistory,TaskMenu,VoiceCapture,dayOf,dayKey} from './WorkbenchTaskExtras';
-import {Check,CheckCircle2,Clock3,ArrowUpRight,CalendarDays,Send,Repeat2,AlarmClock,ArrowRightLeft,Bell,ListChecks,Columns3,GripVertical,Plus,RefreshCw,Undo2,History} from 'lucide-react';
+import {Check,CheckCircle2,Clock3,ArrowUpRight,CalendarDays,Flame,Send,Repeat2,AlarmClock,ArrowRightLeft,Bell,ListChecks,Columns3,GripVertical,Plus,RefreshCw,Undo2,History} from 'lucide-react';
 import {useProgressBar} from 'react-aria';
 import {quickReminder} from './workbenchTaskTime';
 import {burstConfetti} from './workbenchMotionFx';
@@ -809,6 +809,10 @@ export default function Tasks({view,id:widgetId,drafts,visible,tasks,save,postpo
           </time>}
           <TaskTime task={task} now={now} filter={filter}/>
         </button>
+        {!task.done&&<button type="button" className="desk-task-focus-btn" aria-label={'专注待办：'+task.text} title="锁定此项进入番茄专注"
+          onClick={e=>{e.stopPropagation();window.dispatchEvent(new CustomEvent('desk-focus-task',{detail:{taskId:task.id}}));}}>
+          <Flame size={13}/>
+        </button>}
         {actions(task)}
       </div>)}
     </section>

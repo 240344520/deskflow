@@ -341,7 +341,7 @@ export function useWallpaper(view:WorkbenchView,openingSeed:number,canManage:boo
     preview:(name:string)=>React.ReactNode;pagePreview?:(name:string)=>PagePreview;
     history?:{items:{at:number;layout:Layout}[];restore:(item:Layout)=>Promise<void>};
     removedDefaultGroups?:string[];restoreGroup?:(name:string)=>Promise<void>;
-    backup?:{exportJson:()=>void;exportHtml:()=>void;importJson:(file:File)=>Promise<void>};
+    backup?:{exportJson:()=>void;exportHtml:()=>void;importJson:(file:File)=>Promise<void>;duplicateCount?:number;dedupBookmarks?:()=>Promise<void>};
   },
   extras?:React.ReactNode){
   const [order,setOrder]=useState<string[]|null>(null);
@@ -533,6 +533,9 @@ export function useWallpaper(view:WorkbenchView,openingSeed:number,canManage:boo
           <strong>书签管理</strong>
           <div className="desk-settings-actions">{pages.importButton}
             <button type="button" disabled={dirty} onClick={()=>{close();pages.organize();}}>批量整理</button>
+            {pages.backup?.dedupBookmarks&&<button type="button" disabled={dirty||!pages.backup.duplicateCount} onClick={()=>void pages.backup!.dedupBookmarks!()}>
+              {pages.backup.duplicateCount?`清理重复书签（${pages.backup.duplicateCount}）`:'书签无重复'}
+            </button>}
           </div>
           <p className="desk-desktop-only">从浏览器书签栏拖到桌面，或导入浏览器导出的 HTML 文件。</p>
           {dirty&&<small>请先保存设置，再批量整理。</small>}

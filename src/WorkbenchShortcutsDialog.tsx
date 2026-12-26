@@ -2,11 +2,11 @@ import {useEffect} from 'react';
 import {Keyboard,X} from 'lucide-react';
 
 const SHORTCUTS:[string,string][]=[
-  ['⌘ / Ctrl + K','打开工作台命令面板（搜工具、待办、便签与快捷操作）'],
+  ['⌘ / Ctrl + K','打开工作台命令面板（搜工具、待办、便签）'],
+  ['Alt + N','任意分页弹出全局灵感速记（存入便签或直接转待办）'],
   ['?','打开或关闭本快捷键速查表'],
-  ['双击大时钟','进入全屏番茄专注模式（支持柔雨白噪音与今日统计）'],
-  ['Space / Esc','专注模式下暂停或继续 / 退出专注'],
-  ['F2','在待办清单中直接行内重命名当前选中的待办'],
+  ['双击大时钟','进入全屏番茄专注模式（3 种白噪音与 7 日专注记录）'],
+  ['Space / Esc','专注模式下暂停或继续 / 退出或最小化'],
   ['拖拽待办到日历','在月历或周历中直接安排或修改待办日期'],
   ['自然语言快录','在待办输入框输入「明天下午3点 复盘」或「30分钟后 喝水」自动定时'],
 ];
@@ -32,7 +32,7 @@ export default function WorkbenchShortcutsDialog({onClose}:{onClose:()=>void}){
           <span>{desc}</span>
         </li>)}
       </ul>
-      <footer><small>DeskFlow 开源个人工作台效率快捷键</small></footer>
+      <footer><small>DeskFlow Open-Source Personal Workbench</small></footer>
     </div>
   </div>;
 }
