@@ -277,7 +277,7 @@ html[data-desk-surface="true"] body{background-color:var(--desk-chrome-bg,#18365
 .desk-category{justify-content:flex-end;padding-right:clamp(16px,2vw,28px);margin-right:clamp(16px,2vw,28px)}
 .desk-category:not(:empty)::after{content:"";position:absolute;inset-inline-end:0;height:85%;width:1px;background:#ffffff80}
 .desk-category .workbench-group-title{font-family:inherit;font-size:var(--clock-size);font-weight:500;line-height:1.2;letter-spacing:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:inherit;margin:0}
-.desk-settings,.desk-pages button,.desk-picker button:not(.craft-toggle-track){border:0;background:none;font:inherit;color:inherit;cursor:pointer;display:grid;place-items:center;padding:0}
+.desk-settings,.desk-pages button,:where(.desk-picker) button:where(:not(.craft-toggle-track,.craft-status-seg)){border:0;background:none;font:inherit;color:inherit;cursor:pointer;display:grid;place-items:center;padding:0}
 .desk-settings{position:absolute;right:0;top:50%;translate:0 -50%;width:42px;height:42px;background:#16244038;border:1px solid #ffffff52;backdrop-filter:blur(10px);border-radius:50%}
 @media(hover:hover) and (pointer:fine){
  .desk-settings:hover{background:#ffffff30}
