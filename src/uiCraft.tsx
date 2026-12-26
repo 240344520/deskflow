@@ -72,7 +72,7 @@ export function RollingDigits({value,className='',digitClassName='',colonClassNa
  * Accessible role="switch", pointer drag + click, keyboard Space/Enter. */
 const TOGGLE_TRAVEL=18;
 
-export function LiquidToggle({checked,onChange,label,description,disabled=false,compact=false,className='',ariaLabel}:{
+export function LiquidToggle({checked,onChange,label,description,disabled=false,compact=false,className='',ariaLabel,name}:{
   checked:boolean;
   onChange:(next:boolean)=>void;
   label?:ReactNode;
@@ -81,6 +81,7 @@ export function LiquidToggle({checked,onChange,label,description,disabled=false,
   compact?:boolean;
   className?:string;
   ariaLabel?:string;
+  name?:string;
 }){
   const travel=compact?16:TOGGLE_TRAVEL;
   const reduced=useReducedMotion();
@@ -153,8 +154,10 @@ export function LiquidToggle({checked,onChange,label,description,disabled=false,
     <motion.span className="craft-toggle-thumb" style={{x,scaleX,scaleY}}/>
   </button>;
 
-  if(!label&&!description)return control;
+  const hiddenInput=name?<input type="hidden" name={name} value="on" disabled={!checked}/>:null;
+  if(!label&&!description)return <>{hiddenInput}{control}</>;
   return <div className={`craft-toggle-row ${className}`} data-disabled={disabled||undefined}>
+    {hiddenInput}
     <label htmlFor={id} className="craft-toggle-label">
       <span>{label}</span>
       {description&&<em>{description}</em>}

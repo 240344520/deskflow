@@ -1,18 +1,32 @@
 :root {
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-12: 48px;
+  --radius-sm: 8px;
+  --radius-field: 11px;
+  --radius-md: 12px;
+  --radius-menu: 16px;
+  --radius-card: 20px;
+  --radius-dialog: 24px;
   --ink: #17273a;
   --muted: #607088;
-  --blue: #1a66e5;
-  --line: rgba(15, 23, 42, 0.11);
-  --border: rgba(15, 23, 42, 0.11);
+  --blue: #0865ed;
+  --line: #e6e8ec;
+  --border: #e6e8ec;
   --surface: #ffffff;
   --surface-raised: #f8fafc;
-  --surface-soft: #f1f5f9;
+  --surface-soft: #f4f5f7;
   --card: #ffffff;
   --page-top-bg: #fbfaf8;
   --page-gutter: clamp(20px, 3vw, 48px);
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   --action-hover-bg: rgba(15, 23, 42, 0.06);
-  --dialog-radius: 22px;
+  --dialog-radius: 24px;
   --top-glass-height: 60px;
   --mobile-page-side-inset: 16px;
   --mobile-page-header-height: 52px;
@@ -25,6 +39,7 @@
 
 *, *::before, *::after { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; min-height: 100dvh; color: var(--ink); }
+h1, h2 { text-wrap: balance; }
 a { color: var(--blue); }
 button { font-family: inherit; }
 

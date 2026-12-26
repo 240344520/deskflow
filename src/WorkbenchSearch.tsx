@@ -8,6 +8,7 @@ import {Highlight,useToolMatches} from './WorkbenchStudio';
 import SearchField from './SearchField';
 import {saveSettings,type SearchSettings as Prefs} from './workbenchPreferences';
 import {showSiteToast} from './SiteToast';
+import {LiquidToggle} from './uiCraft';
 import WorkbenchMessages from './WorkbenchMessages';
 import type {WorkbenchView} from './workbenchView';
 
@@ -99,14 +100,22 @@ export function readEngineFields(fields:FormData,prefs:Prefs){
 }
 
 export function EngineFields({prefs}:{prefs:Prefs}){
+  const [suggest,setSuggest]=useState(prefs.suggest);
+  const [history,setHistory]=useState(prefs.history);
+  const [directAppEnter,setDirectAppEnter]=useState(!!prefs.directAppEnter);
+  useEffect(()=>{
+    setSuggest(prefs.suggest);
+    setHistory(prefs.history);
+    setDirectAppEnter(!!prefs.directAppEnter);
+  },[prefs.suggest,prefs.history,prefs.directAppEnter]);
   return <>
     <strong>搜索偏好</strong>
     <ChoiceField label="默认引擎" name="defaultEngine" value={prefs.name}
       options={[...engines,...prefs.custom].map(item=>[item.name,item.name])}/>
-    <label className="desk-check"><input type="checkbox" name="suggest" defaultChecked={prefs.suggest}/><span>百度搜索联想<em>输入内容会发给百度</em></span></label>
-    <label className="desk-check"><input type="checkbox" name="history" defaultChecked={prefs.history}/>保存本机搜索记录</label>
-    <label className="desk-check"><input type="checkbox" name="directAppEnter" defaultChecked={!!prefs.directAppEnter}/>单个结果直接打开</label>
-    {prefs.custom.map(item=><label key={item.name} className="desk-check"><input type="checkbox" name="remove" value={item.name}/><span>移除 {item.name}<em>保存后生效</em></span></label>)}
+    <LiquidToggle name="suggest" checked={suggest} onChange={setSuggest} label="百度搜索联想" description="输入内容会发给百度"/>
+    <LiquidToggle name="history" checked={history} onChange={setHistory} label="保存本机搜索记录"/>
+    <LiquidToggle name="directAppEnter" checked={directAppEnter} onChange={setDirectAppEnter} label="单个结果直接打开"/>
+    {prefs.custom.map(item=><label key={item.name} className="desk-check desk-remove-engine"><input type="checkbox" name="remove" value={item.name}/><span>移除 {item.name}<em>保存后生效</em></span></label>)}
     <details className="desk-more-engine"><summary>添加搜索引擎</summary>
     <label>引擎名称<input aria-label="新增引擎名称" name="name" autoComplete="off" maxLength={24} placeholder="例如 DuckDuckGo"/></label>
     <div className="desk-engine-url">

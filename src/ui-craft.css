@@ -201,7 +201,35 @@
   outline-color:rgb(255 255 255/.1);
 }
 
+/* 7. Unified Apple-Craft Custom Checkbox (consent, multi-select, checklists) */
+:is(.account-consent,.desk-note-check,.desk-import-results,.desk-delete-bookmarks,.desk-remove-engine) input[type="checkbox"]{
+  appearance:none;-webkit-appearance:none;
+  flex:none;width:16px;height:16px;min-height:16px;margin:0;padding:0;
+  border-radius:5px;border:1.5px solid color-mix(in srgb,var(--ink,#0f172a) 26%,transparent);
+  background:var(--surface,#fff);cursor:pointer;vertical-align:middle;
+  background-repeat:no-repeat;background-position:center;background-size:11px 11px;
+  transition:background-color .16s ease,border-color .16s ease,box-shadow .18s cubic-bezier(.22,1,.36,1),transform .12s cubic-bezier(.22,1,.36,1);
+}
+:is(.account-consent,.desk-note-check,.desk-import-results,.desk-delete-bookmarks,.desk-remove-engine) input[type="checkbox"]::before{display:none}
+:root[data-appearance="dark"] :is(.account-consent,.desk-note-check,.desk-import-results,.desk-delete-bookmarks,.desk-remove-engine) input[type="checkbox"]{
+  background:#2c2f36;border-color:rgb(255 255 255/.26);
+}
+:is(.account-consent,.desk-note-check,.desk-import-results,.desk-delete-bookmarks,.desk-remove-engine) input[type="checkbox"]:hover:not(:disabled){
+  border-color:var(--blue,#0865ed);
+}
+:is(.account-consent,.desk-note-check,.desk-import-results,.desk-delete-bookmarks,.desk-remove-engine) input[type="checkbox"]:checked{
+  background-color:var(--blue,#0865ed);border-color:var(--blue,#0865ed);
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%23fff' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.3 6.2 4.8 8.7 9.7 3.4'/%3E%3C/svg%3E");
+}
+:is(.account-consent,.desk-note-check,.desk-import-results,.desk-delete-bookmarks,.desk-remove-engine) input[type="checkbox"]:focus-visible{
+  outline:none;box-shadow:0 0 0 3px var(--field-ring,rgb(8 101 237/.18));border-color:var(--blue,#0865ed);
+}
+:is(.account-consent,.desk-note-check,.desk-import-results,.desk-delete-bookmarks,.desk-remove-engine) input[type="checkbox"]:active:not(:disabled){
+  transform:scale(.92);
+}
+
 @media(prefers-reduced-motion:reduce){
   .craft-status-seg[data-status="syncing"]{animation:none}
-  .craft-status-seg,.craft-toggle-track,.craft-barchart-fill{transition:none}
+  .craft-status-seg,.craft-toggle-track,.craft-barchart-fill,
+  :is(.account-consent,.desk-note-check,.desk-import-results,.desk-delete-bookmarks,.desk-remove-engine) input[type="checkbox"]{transition:none}
 }

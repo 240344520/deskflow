@@ -6,6 +6,7 @@ import {TaskEditor} from './WorkbenchTasks';
 import {dayOf,dayKey} from './WorkbenchTaskExtras';
 import {deskId,laneOf,settingsPath,settingsSender} from './workbenchPreferences';
 import {showSiteToast} from './SiteToast';
+import {LiquidToggle} from './uiCraft';
 import WorkbenchEditor from './WorkbenchEditor';
 import {MonthGrid,useMonthDays} from './WorkbenchMonth';
 import type {useStudio} from './WorkbenchStudio';
@@ -218,7 +219,7 @@ export default function Calendar({studio,active}:{studio:ReturnType<typeof useSt
         {!draft.editable&&<small>原日历只读。保存后将在默认日历创建副本，原日程不变。</small>}
         {draft.id&&<small>仅修改这一次日程。</small>}
         <label>标题<input value={draft.title} placeholder="例如，项目例会" onChange={e=>edit({...draft,title:e.target.value})} required maxLength={512}/></label>
-        <label className="desk-check">全天<input type="checkbox" checked={draft.allDay} onChange={e=>toggleDay(draft,e.target.checked)}/></label>
+        <LiquidToggle label="全天" checked={draft.allDay} onChange={next=>toggleDay(draft,next)}/>
         {(['start','end'] as const).map(field=>{
           const adjust=field==='end'&&draft.allDay?86400000:0;
           return <DateField key={field} label={field==='start'?'开始':'结束'} allDay={draft.allDay} zone="Asia/Shanghai"
