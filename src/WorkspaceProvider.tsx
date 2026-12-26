@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
+import { installDemoMode } from './demoMode';
 
 export interface MessageSummary {
   unreadCount: number;
@@ -35,6 +36,15 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   const loadSession = useCallback(async () => {
     try {
       const res = await fetch('/api/auth/session', { cache: 'no-store' });
+      const contentType = res.headers.get('content-type') || '';
+      if ((res.status === 404 || !contentType.includes('application/json')) && !document.documentElement.dataset.deskflowDemo) {
+        installDemoMode();
+        const demoRes = await fetch('/api/auth/session', { cache: 'no-store' });
+        const demoData = await demoRes.json() as WorkspaceSession;
+        setStatus(demoData);
+        setUnavailable(false);
+        return;
+      }
       if (!res.ok) throw Error('Session unavailable');
       const data = await res.json() as WorkspaceSession;
       setStatus(data);

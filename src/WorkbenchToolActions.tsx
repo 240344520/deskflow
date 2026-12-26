@@ -1,5 +1,5 @@
 import HdIconPicker from './HdIconPicker';
-import {ChoiceField} from './WorkbenchFields';
+import {ChoiceField} from './WorkbenchChoiceField';
 import {useEffect, useRef, useState, type ReactNode} from 'react';
 import {ExternalLink,LayoutGrid, Pencil, Trash2, Upload, Images, RotateCcw} from 'lucide-react';
 import DeleteConfirmation from './DeleteConfirmation';

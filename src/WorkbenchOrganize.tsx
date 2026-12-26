@@ -2,7 +2,7 @@ import {useEffect,useRef,useState,type PointerEvent as DeskPointer} from 'react'
 import {CheckCheck,FolderInput,FolderPlus,Layers,Link2,SquareDashedMousePointer,Trash2,X} from 'lucide-react';
 import {ToolIcon} from './WorkbenchToolActions';
 import WorkbenchEditor from './WorkbenchEditor';
-import {ChoiceField} from './WorkbenchFields';
+import {ChoiceField} from './WorkbenchChoiceField';
 import {folderId} from './WorkbenchFolder';
 import type {Layout} from './workbenchPreferences';
 

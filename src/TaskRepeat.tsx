@@ -1,6 +1,6 @@
 import {useLayoutEffect,useRef,useState} from 'react';
 import {Minus,Plus,Repeat2} from 'lucide-react';
-import {Field,type Choice} from './WorkbenchFields';
+import {Field,type Choice} from './WorkbenchChoiceField';
 import {repeatChoices} from './WorkbenchTaskExtras';
 import {type Cycle} from '../server/task-cycle.mjs';
 import {motionAllowed} from './workbenchMotion';

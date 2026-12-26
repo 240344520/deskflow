@@ -11,7 +11,9 @@ import { AppearanceProvider } from './Appearance';
 import { WorkspaceProvider } from './WorkspaceProvider';
 import App from './App';
 import {installFocusFeedback} from './focusFeedback';
+import {installDemoMode, isDemoRequested} from './demoMode';
 
+if (isDemoRequested()) installDemoMode();
 const cleanupFocus = installFocusFeedback(window);
 if (import.meta.hot) import.meta.hot.dispose(cleanupFocus);
 

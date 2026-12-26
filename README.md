@@ -5,17 +5,28 @@
 # DeskFlow
 
 **高颜值、零数据库、开箱即用的玻璃拟态自托管个人工作台**
+*A glassmorphic, zero-database, self-hosted personal workspace & startpage.*
 
-拖拽收藏 · 8 种可拉伸小组件 · 9 套 WebGL 动态壁纸 · 拼音全局快启 · 农历休班日历 · 四列看板 · 多机监控 · Webhook 消息中心
+拖拽收藏 · 8 种可拉伸小组件 · 9 套 WebGL 动态壁纸 · 拼音全局快启 · 农历休班日历 · 四列看板 · 多机监控 · Webhook 消息中心 · 零后端演示模式
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Node.js](https://img.shields.io/badge/Node.js-22+-339933.svg)](https://nodejs.org)
 [![Docker](https://img.shields.io/badge/Docker-Ready-2496ED.svg)](docker-compose.yml)
 [![Zero DB](https://img.shields.io/badge/Storage-Local%20JSON-6366f1.svg)](#快速部署)
+[![Demo Mode](https://img.shields.io/badge/Live%20Demo-Zero--Backend-0ea5e9.svg)](#零后端开箱体验模式--zero-backend-demo-mode)
 
 </div>
 
 ---
+
+## 零后端开箱体验模式 / Zero-Backend Demo Mode
+
+想先体验界面、自由网格拖拽、动态壁纸和全部小组件，又不想先配服务器？DeskFlow 内置了**零后端浏览器演示模式**（所有修改自动保存在本地 `localStorage`）：
+
+- **本地一键试玩**：运行 `npm install && npm run dev`，访问 `http://localhost:5173/?demo=1` 即可直接进入完整演示工作台。
+- **静态托管预览（GitHub Pages / Vercel / Cloudflare Pages）**：运行 `VITE_DEMO_MODE=true npm run build` 构建纯静态包即可部署在线交互体验站；当静态站点探测到无后端 API 时也会自动平滑回退到演示模式。
+
+> **English Quick Overview**: DeskFlow is a self-hosted glassmorphic personal dashboard with zero database setup (local JSON storage), featuring free-grid drag & drop, folder stacking, 8 resizable widgets (Tasks Kanban, Lunar/Holiday Calendar, Weather, Multi-Note, Inbox/Webhook, Favorites, Device Monitor, Service Health), 9 WebGL live wallpapers, `Cmd/Ctrl + K` Pinyin quick launcher, and a built-in zero-backend Demo Mode (`?demo=1` or `VITE_DEMO_MODE=true`).
 
 <p align="center">
   <img src="docs/screenshots/hero-dashboard.png" alt="DeskFlow 深色单屏总控台" width="100%" />

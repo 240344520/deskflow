@@ -1,5 +1,5 @@
 import type {DeskTask} from './workbenchPreferences';
-import {ChoiceField} from './WorkbenchFields';
+import {ChoiceField} from './WorkbenchChoiceField';
 import {mobilePageQuery} from './bodyScrollLock';
 import {useLayoutEffect,useEffect,useId,useRef,useState} from 'react';
 import {ArrowDown,ArrowUp,CornerDownLeft,Plus,Search,Check,ChevronDown,ListChecks} from 'lucide-react';

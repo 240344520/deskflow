@@ -3,7 +3,7 @@ import {followWorkbenchViewport} from './workbenchViewport';
 import {useReflow} from './workbenchMotion';
 import {Organizer,useCardSelection,SelectIcon} from './WorkbenchOrganize';
 import {useAppearance} from './Appearance';
-import {ChoiceField} from './WorkbenchFields';
+import {ChoiceField} from './WorkbenchChoiceField';
 import Bookmarks,{BookmarkEditor,bookmarkDropTypes,bookmarkTitle,checkBookmarkCapacity,dropped,droppedChromeTitle} from './WorkbenchBookmarks';
 import Calendar from './WorkbenchCalendar';
 import {createPortal,flushSync} from 'react-dom';
