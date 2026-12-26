@@ -30,8 +30,18 @@
 > **English Quick Overview**: DeskFlow is a self-hosted glassmorphic personal dashboard with zero database setup (local JSON storage), featuring Liquid Glass spotlight hover cards, free-grid drag & drop, folder stacking, **9 resizable widgets** (Tasks Kanban with natural-language quick-add, per-task focus launch & micro-confetti, Lunar/Holiday Calendar, Weather 2.0 with sunrise/sunset/UV/rain alerts, Markdown Checklist Multi-Note with pin/progress/`.md` export, Countdown & Year Progress, Inbox/Webhook, Favorites, Device Monitor, Service Health), **Pomodoro Focus 2.0** (fullscreen & minimizable pill, custom minutes, 3 zero-bandwidth Web Audio soundscapes & 7-day focus chart), **`Alt + N` global quick note**, **duplicate bookmark cleanup**, **backup JSON v2**, dusk/night ambient eye-care tint, `?` shortcuts sheet, 9 WebGL live wallpapers, `Cmd/Ctrl + K` Pinyin launcher, and a live **zero-backend Demo Mode** (`https://240344520.github.io/deskflow/`).
 
 <p align="center">
-  <img src="docs/screenshots/hero-dashboard.png" alt="DeskFlow 深色单屏总控台" width="100%" />
+  <img src="docs/screenshots/hero-dashboard-v1.png" alt="DeskFlow v1.0 玻璃拟态总控台（9 种可拉伸小组件 · 实时天气 2.0 · 倒数日 · Markdown 清单便签）" width="100%" />
 </p>
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/focus-mode-2.png" alt="番茄专注 2.0（自定义时长 · 3 种零流量白噪音 · 任务联动）" width="100%" /><br/><sub><b>番茄专注 2.0</b> — 双击时钟或悬停任意待办秒进全屏，支持最小化悬浮胶囊与 3 种零流量白噪音</sub></td>
+    <td width="50%"><img src="docs/screenshots/quick-note-alt-n.png" alt="Alt+N 全局灵感速记浮层" width="100%" /><br/><sub><b>Alt + N 全局灵感速记</b> — 任意分页一键呼出，支持直接存入便签或转为待办</sub></td>
+  </tr>
+  <tr>
+    <td colspan="2"><img src="docs/screenshots/settings-liquid-ui.png" alt="Apple HIG 纯中性磨砂设置弹窗与液态弹簧开关" width="100%" /><br/><sub><b>统一设计系统</b> — Apple HIG 纯中性层次、液态玻璃弹簧开关（LiquidToggle）、柔光软填底表单与早晚护眼氛围滤镜</sub></td>
+  </tr>
+</table>
 
 ## 实战演示视频
 

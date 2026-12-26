@@ -154,7 +154,7 @@ export function useSurface(p:Preferences,root:RefObject<HTMLDivElement|null>){
       delete docRoot.dataset.deskSurface;
       docRoot.style.removeProperty('--desk-chrome-bg');
       if(!document.querySelector('dialog:modal')){
-        const fallback=docRoot.dataset.appearance==='dark'?'#151a22':'#fbfaf8';
+        const fallback=docRoot.dataset.appearance==='dark'?'#1c1e22':'#fbfaf8';
         docRoot.style.backgroundColor=fallback;
         if(theme)theme.content=fallback;
       }

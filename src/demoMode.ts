@@ -224,8 +224,15 @@ export function installDemoMode(): void {
       const msgs = demoMessages();
       return jsonResponse({ messages: msgs, total: msgs.length, hasMore: false });
     }
-    if (path === '/api/workbench/status') {
-      return jsonResponse({ checks: [], at: Date.now() });
+    if (path === '/api/workbench/status' || path === '/api/workbench/health') {
+      return jsonResponse({
+        checks: [
+          { id: 'github', ok: true, status: 200, latencyMs: 68, checkedAt: Date.now() },
+          { id: 'docker-hub', ok: true, status: 200, latencyMs: 92, checkedAt: Date.now() },
+          { id: 'cloudflare', ok: true, status: 200, latencyMs: 34, checkedAt: Date.now() },
+        ],
+        at: Date.now(),
+      });
     }
     if (path === '/api/workbench/devices') {
       return jsonResponse({

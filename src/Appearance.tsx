@@ -9,7 +9,7 @@ const key='deskflow-appearance';
 const valid=(value:unknown):value is Appearance=>value==='system'||value==='light'||value==='dark';
 function stored():Appearance{try{const value=localStorage.getItem(key);return valid(value)?value:'system';}catch{return 'system';}}
 const system=matchMedia('(prefers-color-scheme: dark)');
-function apply(mode:Appearance){const resolved=mode==='system'?(system.matches?'dark':'light'):mode;document.documentElement.dataset.appearance=resolved;document.documentElement.dataset.appearancePreference=mode;document.documentElement.style.colorScheme=resolved;document.documentElement.style.backgroundColor=resolved==='dark'?'#151a22':'#fbfaf8';document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]')?.setAttribute('content','black-translucent');document.querySelector('meta[name="theme-color"]')?.setAttribute('content',resolved==='dark'?'#151a22':'#fbfaf8');return resolved;}
+function apply(mode:Appearance){const resolved=mode==='system'?(system.matches?'dark':'light'):mode;document.documentElement.dataset.appearance=resolved;document.documentElement.dataset.appearancePreference=mode;document.documentElement.style.colorScheme=resolved;document.documentElement.style.backgroundColor=resolved==='dark'?'#1c1e22':'#fbfaf8';document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]')?.setAttribute('content','black-translucent');document.querySelector('meta[name="theme-color"]')?.setAttribute('content',resolved==='dark'?'#1c1e22':'#fbfaf8');return resolved;}
 apply(stored());
 const Context=createContext<{mode:Appearance;resolved:'light'|'dark';choose:(mode:Appearance)=>void}>({mode:'system',resolved:'light',choose:()=>{}});
 export function AppearanceProvider({children}:{children:ReactNode}){

@@ -1408,7 +1408,7 @@ function WorkbenchDirectory({openingSeed,remoteRevision,view,tools:shared,groups
             if(lone)mobileFullSpanIds.add(lone.id);
           }
         }
-        const serviceStatus=(id:string)=>studio.manager&&toolsById.get(id)?.revision!=='bookmark'&&<Status check={studio.health?.checks.find(c=>c.id===id)}
+        const serviceStatus=(id:string)=>studio.manager&&toolsById.get(id)?.revision!=='bookmark'&&<Status check={studio.health?.checks?.find(c=>c.id===id)}
           fallback={studio.health?'尚无检测结果':'暂未取得服务状态'}/>;
         const renderCard=(tool:Tool,inside=false,folderSize?:string)=>{
           const folder=foldersById.get(tool.id);
