@@ -7,7 +7,7 @@
 **高颜值、零数据库、开箱即用的玻璃拟态自托管个人工作台**
 *A glassmorphic, zero-database, self-hosted personal workspace & startpage.*
 
-拖拽收藏 · 9 种可拉伸小组件 · 9 套 WebGL 动态壁纸 · 拼音全局快启 · 全屏番茄专注与白噪音 · 农历休班日历 · 四列看板 · 多机监控 · Webhook 消息中心 · 零后端在线 Demo
+拖拽收藏 · 9 种可拉伸小组件 · 9 套 WebGL 动态壁纸 · 拼音全局快启 · 番茄专注 2.0（3 种白噪音 + 7 日柱图）· `Alt+N` 全局灵感速记 · 农历休班日历 · 四列看板 · 多机监控 · Webhook 消息中心 · 零后端在线 Demo
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Node.js](https://img.shields.io/badge/Node.js-22+-339933.svg)](https://nodejs.org)
@@ -27,7 +27,7 @@
 - **本地一键试玩**：运行 `npm install && npm run dev`，访问 `http://localhost:5173/?demo=1` 即可直接进入完整演示工作台。
 - **静态托管预览（GitHub Pages / Vercel / Cloudflare Pages）**：运行 `VITE_DEMO_MODE=true npm run build` 构建纯静态包即可部署在线交互体验站；当静态站点探测到无后端 API 时也会自动平滑回退到演示模式。
 
-> **English Quick Overview**: DeskFlow is a self-hosted glassmorphic personal dashboard with zero database setup (local JSON storage), featuring Liquid Glass spotlight hover cards, free-grid drag & drop, folder stacking, **9 resizable widgets** (Tasks Kanban with natural-language quick-add & micro-confetti, Lunar/Holiday Calendar, Weather, Markdown Checklist Multi-Note, Countdown & Year Progress, Inbox/Webhook, Favorites, Device Monitor, Service Health), **Fullscreen & Minimizable Pomodoro Focus Mode** (daily stats + zero-bandwidth Web Audio rain noise), `?` keyboard shortcuts sheet, 9 WebGL live wallpapers, `Cmd/Ctrl + K` Pinyin quick launcher, and a live **zero-backend Demo Mode** (`https://240344520.github.io/deskflow/`).
+> **English Quick Overview**: DeskFlow is a self-hosted glassmorphic personal dashboard with zero database setup (local JSON storage), featuring Liquid Glass spotlight hover cards, free-grid drag & drop, folder stacking, **9 resizable widgets** (Tasks Kanban with natural-language quick-add, per-task focus launch & micro-confetti, Lunar/Holiday Calendar, Weather 2.0 with sunrise/sunset/UV/rain alerts, Markdown Checklist Multi-Note with pin/progress/`.md` export, Countdown & Year Progress, Inbox/Webhook, Favorites, Device Monitor, Service Health), **Pomodoro Focus 2.0** (fullscreen & minimizable pill, custom minutes, 3 zero-bandwidth Web Audio soundscapes & 7-day focus chart), **`Alt + N` global quick note**, **duplicate bookmark cleanup**, **backup JSON v2**, dusk/night ambient eye-care tint, `?` shortcuts sheet, 9 WebGL live wallpapers, `Cmd/Ctrl + K` Pinyin launcher, and a live **zero-backend Demo Mode** (`https://240344520.github.io/deskflow/`).
 
 <p align="center">
   <img src="docs/screenshots/hero-dashboard.png" alt="DeskFlow 深色单屏总控台" width="100%" />
@@ -35,7 +35,7 @@
 
 ## 实战演示视频
 
-> **说明**：本视频（约 5 分钟，提供 **YouTube 4K60 在线观看**与 **1080p 61 MB 离线版**）为作者基于 **DeskFlow** 开源工作台进一步扩展搭建的完整个人站实战演示。**DeskFlow 开源版原生包含其中的核心工作台能力**（自由网格排布与撤销/布局快照、浏览器拖拽收藏与书签 HTML/批量导入、多引擎搜索与 `Cmd/Ctrl + K` 拼音快启、8 种可拉伸小组件、便签转待办、农历休班日历、四列拖拽看板、壁纸与 9 套 WebGL 动态壁纸、悬停缩略图切页、多机 SSH 监控、悬浮消息抽屉与 Webhook、移动端自适应）；视频中出现的 **AI 主动语音电话、Apple 日历/提醒/备忘录 Mac 桥接同步、Chrome 整夹导入扩展、微信小程序与在线音乐播放器** 属于作者个人站私有扩展，未内置在本开源仓库中。
+> **说明**：本视频（约 5 分钟，提供 **YouTube 4K60 在线观看**与 **1080p 61 MB 离线版**）为作者基于 **DeskFlow** 开源工作台进一步扩展搭建的完整个人站实战演示。**DeskFlow 开源版原生包含其中的核心工作台能力**（自由网格排布与撤销/布局快照、浏览器拖拽收藏与书签 HTML/JSON 备份及一键去重、多引擎搜索与 `Cmd/Ctrl + K` 拼音快启、9 种可拉伸小组件含倒数日/天气 2.0/Markdown 清单便签 2.0、番茄专注 2.0 与 `Alt+N` 全局速记、农历休班日历、四列拖拽看板、壁纸与 9 套 WebGL 动态壁纸及早晚护眼氛围滤镜、悬停缩略图切页、多机 SSH 监控、悬浮消息抽屉与 Webhook、移动端自适应）；视频中出现的 **AI 主动语音电话、Apple 日历/提醒/备忘录 Mac 桥接同步、Chrome 整夹导入扩展、微信小程序与在线音乐播放器** 属于作者个人站私有扩展，未内置在本开源仓库中。
 
 <p align="center">
   <a href="https://youtu.be/C-0iUgA51wE" title="点击前往 YouTube 在线观看 4K60 完整实战演示视频">
@@ -65,7 +65,8 @@
 ### 搜索、快启与桌面小组件
 - **全局快捷启动器（`Cmd/Ctrl + K`）**：支持中文**全拼、拼音首字母与自定义别名**秒搜应用；支持按 `待办:` / `消息:` / `文件:` 跨模块直达，还能一键找出长期未使用应用并整理成夹。
 - **多引擎聚合搜索**：内置 Google / 百度 / 必应 / 搜狗及自定义引擎，输入实时联想并同步匹配本地应用（可选唯一匹配时回车直开）。
-- **8 种可自由拉伸的桌面小组件**：内置**日历、待办、设备状态、服务健康、实时天气、便签（支持一键转待办）、消息快览、收藏夹**；均支持拖拽右下角自由调整列宽与行高。
+- **9 种可自由拉伸的桌面小组件**：内置**日历、待办（悬停一键锁定单任务进番茄专注）、倒数日（年度/月度进度条 + 自定义里程碑）、设备状态、服务健康、实时天气 2.0（含日出日落/UV/降水提醒）、多页 Markdown 便签 2.0（支持置顶、`- [ ]` 实时勾选进度、一键导出 `.md` 与转待办）、消息快览、收藏夹**；均支持拖拽右下角自由调整列宽与行高。
+- **番茄专注 2.0 与 `Alt + N` 全局灵感速记**：双击大时钟或点击任意待办火焰图标即可进入全屏专注（支持自定义分钟数、最小化底部悬浮胶囊、**3 种零流量 Web Audio 白噪音**与**近 7 日专注趋势柱图**）；在任意分页按 `Alt + N` 弹出毛玻璃灵感速记，一键存入便签或转为待办；书签管理内置 **重复 URL 一键清理** 与 **备份 JSON v2（含布局/外观/便签/倒数日）**。
 - **批量整理**：按住 Shift 点击卡片或在空白处框选，可以一起移动到其他分页、放入文件夹或新建文件夹；按 Esc 取消，保存后可撤销，单张卡片也能直接拖到底部的分页缩略图上。 删除前会列出选中的书签和域名，未选中书签时禁用删除。内置工具、文件夹和小组件保留。
 - **手动检查书签**：在批量整理中打开「检查书签」，确认后浏览器向列表中的 HTTPS 地址发送不带凭据的 HEAD 请求；受限站点需要手动核对，检查不会删除书签。
 - **[待办详情和附件](docs/screenshots/task-details.png)**。标题旁可加星标，左栏的事项时间合并日期与时刻，按需选择仅日期、全天或结束时间，下面设置重复与提醒，右栏编辑详情、查看识别结果和拖放附件，窄屏改为单列。事项时间用于日历和排序。支持公历或农历每年重复、指定星期、间隔天数和月末，完成后推进至下一次。可选到点、多个提前时间、自定义分钟数或不提醒，已有提醒仍按原时间。7 天和 30 天从现在起，包含今天，不带入历史和无日期项。各页签按日期和时间从早到晚排列，无日期备忘排在有日期事项之后。成功拆出提醒并复制附件后，关闭编辑器会移除未再改动的原备忘，可撤销。PDF 使用浏览器阅读器，支持时默认打开缩略图栏。[多次提醒示例](docs/screenshots/task-alerts.png)。无日期备忘每天显示在「今天」，不会变成逾期。文件行底色表示上传和下载进度。粘贴通知后可选择提醒或为多天会议另建提醒。“某日前提交”默认取上一工作日 17:00，会议未写时刻默认 09:00，按北京时间计算。节假日和调休使用内置日历，覆盖年份以外仅排除周末。拖入或选择文件后，点文件卡预览图片、PDF、文本或音视频。保存后可重新打开或下载，办公文档下载后使用本地软件查看。每条最多 20 个附件，单个最大 80 MB。删除待办后附件不再显示，服务器仍保留文件以支持撤销。
@@ -138,13 +139,13 @@
   </tr>
 </table>
 
-### 8 种可拉伸小组件 & 细粒度外观自定义
+### 9 种可拉伸小组件 & 细粒度外观自定义
 
 <table>
   <tr>
     <td width="50%" valign="top">
-      <img src="docs/screenshots/widget-picker.png" alt="8 种桌面小组件面板" />
-      <p align="center"><b>8 种桌面小组件自由拼装</b><br /><sub>日历、待办、设备状态、服务监控、天气、便签、消息、收藏均支持拖拽调尺寸</sub></p>
+      <img src="docs/screenshots/widget-picker.png" alt="9 种桌面小组件面板" />
+      <p align="center"><b>9 种桌面小组件自由拼装</b><br /><sub>日历、待办、倒数日、设备状态、服务监控、天气 2.0、Markdown 便签 2.0、消息、收藏均支持拖拽调尺寸</sub></p>
     </td>
     <td width="50%" valign="top">
       <img src="docs/screenshots/appearance-settings.png" alt="工作台桌面布局设置" />
