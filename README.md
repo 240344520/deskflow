@@ -13,7 +13,7 @@
 [![Node.js](https://img.shields.io/badge/Node.js-22+-339933.svg)](https://nodejs.org)
 [![Docker](https://img.shields.io/badge/Docker-Ready-2496ED.svg)](docker-compose.yml)
 [![Zero DB](https://img.shields.io/badge/Storage-Local%20JSON-6366f1.svg)](#快速部署)
-[![Demo Mode](https://img.shields.io/badge/Live%20Demo-Zero--Backend-0ea5e9.svg)](#零后端开箱体验模式--zero-backend-demo-mode)
+[![Demo Mode](https://img.shields.io/badge/Live%20Demo-Zero--Backend-0ea5e9.svg)](https://240344520.github.io/deskflow/)
 
 </div>
 
@@ -23,6 +23,7 @@
 
 想先体验界面、自由网格拖拽、动态壁纸和全部小组件，又不想先配服务器？DeskFlow 内置了**零后端浏览器演示模式**（所有修改自动保存在本地 `localStorage`）：
 
+- **在线试玩（GitHub Pages）**：[https://240344520.github.io/deskflow/](https://240344520.github.io/deskflow/)（已内置 `.github/workflows/deploy-demo.yml`，仓库开启 GitHub Pages → GitHub Actions 后随主分支自动构建更新）。
 - **本地一键试玩**：运行 `npm install && npm run dev`，访问 `http://localhost:5173/?demo=1` 即可直接进入完整演示工作台。
 - **静态托管预览（GitHub Pages / Vercel / Cloudflare Pages）**：运行 `VITE_DEMO_MODE=true npm run build` 构建纯静态包即可部署在线交互体验站；当静态站点探测到无后端 API 时也会自动平滑回退到演示模式。
 
