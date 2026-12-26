@@ -13,14 +13,16 @@ This document defines the unified visual tokens, spacing scale, and component pr
 
 | Token / Rule | Light Mode | Dark Mode | Notes |
 | --- | --- | --- | --- |
-| Brand Accent (`--blue`) | `#0865ed` | `#4b96ff` | Single primary focus, active, and selected tint |
+| 4px Spacing Tokens (`src/base.css`) | `--space-1`..`--space-12` (`4/8/12/16/20/24/32/48px`) | same | Always use `:root` spacing tokens instead of ad-hoc odd pixel values |
+| Concentric Radius Tokens (`src/base.css`) | `--radius-sm` `8px`, `--radius-field` `11px`, `--radius-md` `12px`, `--radius-menu` `16px`, `--radius-card` `20px`, `--radius-dialog` `24px` | same | Strictly obey `outer = inner + padding` |
+| Brand Accent (`--blue`) | `#0865ed` | `#4b96ff` | Single primary focus, active, keyboard `:focus-visible`, and selected tint |
+| Neutral Hairline & Soft Surface (`--line`, `--surface-soft`) | `#e6e8ec` / `#f4f5f7` | `#383838` / `#2c2c2c` | Pure neutral grays — never cold slate-blue `#dce7f3` / `#f1f6fc` |
 | Soft Neutral Form Fill (`--form-bg`) | `#f4f5f7` | `#2c2f36` | Default fill for inputs, textareas, selects, search fields |
 | Form Focus Surface (`--form-bg-focus`) | `#ffffff` | `#23262c` | Lifts cleanly on focus with `0 0 0 3px` translucent accent halo |
-| Form Subtle Border (`--form-border`) | `rgb(15 23 42 / .08)` | `rgb(255 255 255 / .09)` | Hairline neutral, never heavy gray |
-| Concentric Radii | `outer = inner + padding` | same | Inputs `11px`, triggers `12px`, popovers/menus `16px` (`6px` pad + `10px` items), modals `24px` |
-| Motion Curve (`--wb-ease`) | `cubic-bezier(.22, 1, .36, 1)` | same | Never use `transition: all`; respect `prefers-reduced-motion: reduce` |
+| Dark Glass Overlays & Backdrops | `rgb(24 25 28 / .86)` / `rgb(0 0 0 / .42)` | same | Pure neutral charcoal glass — never blue-black `#12223c` / `#1c2330` |
+| Motion Curve & Dialog Entry (`--wb-ease`) | `cubic-bezier(.22, 1, .36, 1)` + `@starting-style` | same | Never use `transition: all`; respect `prefers-reduced-motion: reduce` |
 | Tactile Press Scale | `scale(0.96)` | same | Never below `0.95`; disabled when reduced motion is preferred |
-| Image Neutral Outline | `1px solid rgb(0 0 0 / .08)` | `1px solid rgb(255 255 255 / .1)` | Pure neutral black/white inset outline prevents edge bleed |
+| Typography & Image Details | `h1, h2 { text-wrap: balance }`, `tabular-nums`, `1px` neutral image inset outline | same | Pure black 8% (light) / pure white 10% (dark) outline prevents edge bleed |
 
 ## 3. Reusable UI Craft Primitives
 
@@ -28,7 +30,8 @@ Always reuse existing primitives before creating new controls:
 
 | Need | Component / File | Built-in Craft Behavior |
 | --- | --- | --- |
-| Switches / Toggles | `LiquidToggle` (`src/uiCraft.tsx`) | `role="switch"`, click + pointer drag, velocity area-preserving droplet stretch |
+| Switches / Toggles | `LiquidToggle` (`src/uiCraft.tsx`) | `role="switch"`, click + pointer drag, velocity area-preserving droplet stretch, optional `name` hidden input for native forms |
+| Multi-select / Checklist Checkboxes | Custom Checkbox (`src/ui-craft.css`) | `16×16px / 5px` radius neutral border + solid brand-blue white checkmark (for multi-select/consent only; use `LiquidToggle` for settings) |
 | Dynamic Numbers / Clocks | `RollingDigits` (`src/uiCraft.tsx`) | Odometer strip roll on changed digits only, `tabular-nums`, zero jitter |
 | Icon State Transitions | `IconMorph` (`src/uiCraft.tsx`) | `scale 0.25→1`, `opacity 0→1`, `blur 4px→0`, `bounce: 0` spring, `initial={false}` |
 | Bar / Status Mini Charts | `CraftBarChart`, `CraftStatusBar` (`src/uiCraft.tsx`) | Spring bar growth, hover/focus active readout, accessible `sr-only` data |
