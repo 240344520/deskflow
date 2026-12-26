@@ -54,7 +54,8 @@
   .desk-layout-history li>span{display:grid;gap:2px;min-width:0}
   .desk-layout-history li b{font-size:13px;font-variant-numeric:tabular-nums;color:var(--ink)}
   .desk-layout-history li small{font-size:12px;color:var(--muted)}
-  .desk-layout-history li button{flex:none;min-height:32px;padding:0 12px;font-size:12.5px}
+  .desk-layout-history li button{flex:none;min-height:32px;padding:0 12px;border-radius:999px;background:color-mix(in srgb,var(--blue,#0865ed) 11%,transparent);color:var(--blue,#0865ed);font-size:12.5px;font-weight:550}
+  .desk-layout-history li button:hover:not(:disabled){background:color-mix(in srgb,var(--blue,#0865ed) 18%,transparent)}
 
   /* Widget @container setups */
   .desk-widget[data-widget=消息] .desk-widget-body,
@@ -540,13 +541,31 @@
   .desk-weather-astro span{display:inline-flex;align-items:center;gap:4px}
   .desk-weather-astro .is-rain{color:#38bdf8;font-weight:600}
   .desk-note-pin-mark{margin-right:4px;opacity:.85;flex:none}
-  .desk-harness-health{display:grid;gap:12px;padding:12px;border-radius:var(--radius-card,20px);border:1px solid var(--desk-inner-border,rgb(255 255 255/.14));background:var(--desk-inner-bg,rgb(255 255 255/.06));margin-bottom:12px}
-  .desk-harness-health header{display:flex;align-items:center;justify-content:space-between;gap:8px}
-  .desk-harness-health header strong{font-size:13.5px;display:inline-flex;align-items:center;gap:6px}
+  .desk-harness-health{display:grid;gap:12px;padding:16px;border-radius:var(--radius-card,20px);border:1px solid var(--border,#e6e8ec);background:var(--surface-soft,#f4f5f7);color:var(--ink);margin-bottom:12px}
+  :root[data-appearance="dark"] .desk-harness-health{background:#2c2f36;border-color:rgb(255 255 255/.1)}
+  .desk-harness-health header{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+  .desk-harness-health header strong{font-size:13.5px;font-weight:650;display:inline-flex;align-items:center;gap:6px;color:var(--ink)}
+  .desk-harness-health header strong svg{color:var(--blue,#0865ed)}
+  .desk-harness-health header button{
+    display:inline-flex;align-items:center;justify-content:center;gap:4px;
+    min-height:30px;padding:4px 12px;border-radius:999px;
+    background:var(--surface,#fff);border:1px solid var(--border,#e6e8ec);
+    color:var(--ink);font-size:12px;font-weight:550;cursor:pointer;
+    transition:background-color .16s ease,border-color .16s ease,color .16s ease,transform .14s var(--ease);
+  }
+  :root[data-appearance="dark"] .desk-harness-health header button{background:#353942;border-color:rgb(255 255 255/.12);color:#f2f2f2}
+  .desk-harness-health header button:hover:not(:disabled){
+    background:color-mix(in srgb,var(--blue,#0865ed) 10%,var(--surface,#fff));
+    border-color:color-mix(in srgb,var(--blue,#0865ed) 35%,transparent);color:var(--blue,#0865ed);
+  }
+  :root[data-appearance="dark"] .desk-harness-health header button:hover:not(:disabled){
+    background:color-mix(in srgb,var(--blue,#4b96ff) 18%,#353942);border-color:rgb(75 150 255/.4);color:#7bb4ff;
+  }
   .desk-harness-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-  .desk-harness-stat{padding:8px 12px;border-radius:10px;background:var(--desk-inner-hover,rgb(255 255 255/.05));display:grid;gap:2px}
-  .desk-harness-stat small{font-size:11px;opacity:.68}
-  .desk-harness-stat b{font-size:13px;font-weight:650;font-variant-numeric:tabular-nums}
+  .desk-harness-stat{padding:10px 12px;border-radius:var(--radius-md,12px);background:var(--surface,#fff);border:1px solid var(--border,#e6e8ec);display:grid;gap:2px}
+  :root[data-appearance="dark"] .desk-harness-stat{background:#23262c;border-color:rgb(255 255 255/.08)}
+  .desk-harness-stat small{font-size:11px;color:var(--muted)}
+  .desk-harness-stat b{font-size:13px;font-weight:650;color:var(--ink);font-variant-numeric:tabular-nums}
   .desk-service-controls .craft-toggle-row{flex:1;min-height:28px;gap:8px}
   .desk-service-controls .craft-toggle-track{width:36px;height:20px;padding:2px}
   .desk-service-controls .craft-toggle-thumb{width:16px;height:16px}
