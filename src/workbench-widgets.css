@@ -156,7 +156,7 @@
     flex:1;min-width:0;display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:var(--wb-radius-sm,10px);
     background:var(--desk-inner-bg);text-decoration:none;
   }
-  .desk-fav-remove{display:none;position:absolute;top:-5px;right:-5px;width:18px;height:18px;padding:0;border-radius:50%;place-items:center;background:#12223ce6;color:#fff;font-size:10px}
+  .desk-fav-remove{display:none;position:absolute;top:-5px;right:-5px;width:18px;height:18px;padding:0;border-radius:50%;place-items:center;background:rgb(24 25 28/.86);color:#fff;font-size:10px}
   @media(hover:hover) and (pointer:fine){
     .desk-fav-item a:hover{background:var(--desk-inner-hover)}
     .desk-fav-remove{display:grid;opacity:0}

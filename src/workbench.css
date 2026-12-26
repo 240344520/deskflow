@@ -904,7 +904,7 @@ body:has(.desk-pages[data-choosing=true],.workbench-directory[data-selecting]) :
 .desk-folder-controls button{border-radius:12px;background:rgba(115,148,192,.11);font-size:13px;padding:8px 12px;text-align:center}
 .desk-folder-content>div{position:relative;display:grid;border-radius:16px;touch-action:none;user-select:none}
 .desk-folder-controls button:hover{background:rgba(69,151,255,.2);box-shadow:inset 0 0 0 1px #74b6fa}
-.workbench-directory .desk-undo{position:fixed;max-width:72px;white-space:nowrap;bottom:calc(9px + env(safe-area-inset-bottom,0px));left:12px;z-index:10;background:#122942e6;border:1px solid #ffffff4a;border-radius:24px;backdrop-filter:blur(15px);color:#fff;padding:9px 20px;cursor:pointer;font-size:14px}
+.workbench-directory .desk-undo{position:fixed;max-width:72px;white-space:nowrap;bottom:calc(9px + env(safe-area-inset-bottom,0px));left:12px;z-index:10;background:rgb(24 25 28/.86);border:1px solid rgb(255 255 255/.18);border-radius:24px;backdrop-filter:blur(18px) saturate(140%);-webkit-backdrop-filter:blur(18px) saturate(140%);color:#fff;padding:8px 20px;cursor:pointer;font-size:14px}
 
 /* Keep the grid, pager and search independent of the animated backdrop. */
 .workbench-directory .workbench-grid{grid-auto-rows:84px}
@@ -1221,7 +1221,7 @@ body[data-desk-overview-open="true"] :is(.chat-capsule,.chat-launcher,.chat-pane
 .desk-dialog:has([data-full=true]),.desk-dialog:has([data-full=true])::backdrop{background:transparent!important;box-shadow:none!important;backdrop-filter:none!important;border-color:transparent!important}
 .desk-dialog:has([data-full=true]) :is(header,footer,.desk-pane,.desk-sections),body:has(.desk-picker[data-full=true]:not([data-preview-desktop])) :is(.desk-body,.site-header,.chat-panel-compact,.chat-launcher,.desk-undo,.chat-capsule,.chat-panel){visibility:hidden!important}
 .desk-dialog:has([data-full=true]) :is(form,.page-media-editor-body,fieldset,.desk-picker){background:transparent!important}
-.desk-picker .desk-return{position:absolute;inset:auto 50% 20px auto;translate:50% 0;width:max-content;border-radius:20px;color:white;padding:9px 20px;z-index:9;background:#12263cd9}
+.desk-picker .desk-return{position:absolute;inset:auto 50% 20px auto;translate:50% 0;width:max-content;border-radius:20px;color:white;padding:8px 20px;z-index:9;background:rgb(24 25 28/.84);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid rgb(255 255 255/.14)}
 @media(max-width:700px){
  .workbench-directory .workbench-grid{grid-auto-rows:78px}
  .workbench-directory .workbench-grid .workbench-card strong{font-size:14px}
@@ -2563,7 +2563,7 @@ dialog.workbench-tool-editor .desk-field-popup [role=option][aria-selected=true]
 .workbench-tool-shell[data-resizing]>:is(.desk-widget,.workbench-card){outline:2px solid #69cfff;outline-offset:2px}
 .workbench-tool-shell[data-resizing]::after{
   position:absolute;bottom:8px;left:50%;translate:-50%;padding:5px 12px;border-radius:var(--wb-radius-pill,999px);
-  background:#12223cec;color:#fff;font:600 12px/1.5 system-ui;content:attr(data-resizing);pointer-events:none;white-space:nowrap;box-shadow:0 4px 14px #00143344}
+  background:rgb(24 25 28/.88);color:#fff;font:600 12px/1.5 system-ui;content:attr(data-resizing);pointer-events:none;white-space:nowrap;box-shadow:0 4px 14px rgb(0 0 0/.28)}
 @media(prefers-reduced-motion:no-preference){
   .workbench-drag-preview{transition:translate .16s ease-out,scale .16s ease-out}
 }
@@ -2613,7 +2613,7 @@ dialog.workbench-tool-editor .desk-field-popup [role=option][aria-selected=true]
 .desk-picker .desk-settings-back,.desk-picker .desk-sections button svg:last-child{display:none}
 .desk-unsaved{margin-left:10px;color:var(--muted);font-size:13px}
 .desk-picker .desk-wall-step{position:absolute;inset:0;z-index:8;display:flex;justify-content:space-between;align-items:center;padding:12px;touch-action:pan-y}
-.desk-picker .desk-wall-step button{width:46px;height:46px;background:#12263caa;color:white;border-radius:50%}
+.desk-picker .desk-wall-step button{width:46px;height:46px;background:rgb(24 25 28/.68);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);color:white;border-radius:50%}
 .desk-dialog .desk-picker .desk-option,.desk-dialog .desk-picker .desk-sample .desk-option{grid-template-columns:5em minmax(0,1fr) 42px 34px;gap:6px}
 .desk-dialog .desk-picker .desk-option button{width:34px;height:36px;border-radius:50%;color:var(--blue)}
 .desk-dialog .desk-picker .desk-option button:disabled{color:var(--muted);opacity:.4}
