@@ -357,8 +357,9 @@
     background:var(--desk-inner-bg);font-size:12.5px;line-height:1.6;display:grid;gap:4px;align-content:start;
   }
   .desk-note-check{display:flex;align-items:flex-start;gap:7px;cursor:pointer}
-  .desk-note-check input{margin-top:3px;flex:none;accent-color:var(--blue,#3b82f6)}
-  .desk-note-check[data-done=true] span{text-decoration:line-through;opacity:.62}
+  .desk-note-check input{margin-top:3px;flex:none;accent-color:var(--blue,#0865ed)}
+  .desk-note-check span{transition:opacity .2s ease,color .2s ease}
+  .desk-note-check[data-done=true] span{text-decoration:line-through;opacity:.58}
   .desk-note-preview code{padding:1px 5px;border-radius:5px;background:var(--desk-inner-hover);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px}
   .desk-note-preview a{color:#7dd3fc;text-decoration:underline;text-underline-offset:2px}
   .workbench-directory[data-card-light=true] .desk-note-preview a{color:#155bc5}

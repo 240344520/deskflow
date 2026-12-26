@@ -301,7 +301,8 @@ html[data-desk-surface="true"] body{background-color:var(--desk-chrome-bg,#18365
  box-shadow:inset 0 1px 0 rgba(255,255,255,.68),0 6px 24px rgba(7,25,55,.12);
 }
 .desk-search:focus-within::before{
- background:rgba(255,255,255,.9);border-color:var(--field-focus);
+ background:rgba(255,255,255,.94);border-color:var(--field-focus,#0865ed);
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.8),0 0 0 3px var(--field-ring,rgb(8 101 237/.18)),0 10px 28px rgba(7,25,55,.14);
 }
 .workbench-directory[data-light=true] .desk-search{color:#0f243d}
 :root[data-appearance] #site-content .workbench-directory[data-light=true] .desk-search [data-site-search-input]{color:#0f243d}
@@ -1515,9 +1516,15 @@ a.workbench-card>.desk-status{position:absolute;right:10px;top:10px;margin:0}
 .desk-task-list>div+div{border-top:1px solid color-mix(in srgb,currentColor 11%,transparent)}
 .desk-widget-body .desk-task-list>div{gap:2px}
 .desk-widget-body .desk-task-list .desk-task-detail{justify-content:flex-start;gap:5px;padding-left:6px;text-align:left;opacity:1;min-width:0;flex:1;cursor:pointer;min-height:31px;font-weight:500}
-.desk-task-list .desk-task-detail span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.desk-task-list input[type=checkbox]{appearance:none;display:grid;place-items:center;background:none;width:16px;height:16px;margin:0;flex:none;border:1.5px solid currentColor;border-radius:50%;opacity:.8}
-.desk-task-list input:checked + .desk-task-detail span{text-decoration:line-through currentColor 1px;color:color-mix(in srgb,currentColor 60%,transparent)}
+.desk-task-list .desk-task-detail span{
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  background-image:linear-gradient(currentColor,currentColor);
+  background-repeat:no-repeat;background-position:0 54%;background-size:0% 1.25px;
+  transition:background-size .26s cubic-bezier(.22,1,.36,1),color .22s ease;
+}
+.desk-task-list input[type=checkbox]{appearance:none;display:grid;place-items:center;background:none;width:16px;height:16px;margin:0;flex:none;border:1.5px solid currentColor;border-radius:50%;opacity:.8;transition:background-color .18s ease,border-color .18s ease,opacity .18s ease}
+.desk-task-list input:checked + .desk-task-detail span{text-decoration:none;background-size:100% 1.25px;color:color-mix(in srgb,currentColor 56%,transparent)}
+@media(prefers-reduced-motion:reduce){.desk-task-list .desk-task-detail span,.desk-task-list input[type=checkbox]{transition:none}}
 .desk-task-list input[type=checkbox]:checked{opacity:1;background:#15ae88;border-color:transparent}
 .desk-task-list input[type=checkbox]:checked::before{content:"";width:7px;height:3px;border-left:1.5px solid white;border-bottom:1.5px solid white;transform:translateY(-1px) rotate(-45deg)}
 .desk-task-list>div:has(:focus-visible){background:var(--task-highlight);border-radius:8px}
