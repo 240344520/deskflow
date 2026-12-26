@@ -717,20 +717,27 @@ export default function Tasks({view,id:widgetId,drafts,visible,tasks,save,postpo
       cancel();
     };
   },[board]);
-  const quick=connected?quickReminder(input,now):undefined;
+  const [ignoreQuickFor,setIgnoreQuickFor]=useState('');
+  const rawQuick=quickReminder(input,now);
+  const quick=rawQuick&&ignoreQuickFor!==input?rawQuick:undefined;
   const entry=quick??{text:input.trim(),memo:true};
-  const capture=()=><div className="desk-capture" onMouseDown={e=>{
+  const capture=()=><div className="desk-capture-shell">
+    {quick&&<div className="desk-quick-preview" role="status">
+      <span><Bell size={12}/> 识别定时：{reminderText(quick.remindAt,now)}</span>
+      <button type="button" aria-label="取消自动定时" onClick={()=>setIgnoreQuickFor(input)}>保持纯文本</button>
+    </div>}
+    <div className="desk-capture" onMouseDown={e=>{
     if((e.target as Element).closest('button'))e.preventDefault();
     else if(e.target===e.currentTarget){e.preventDefault();field.current?.focus();}
   }}>
     <textarea rows={1} ref={field} aria-label="新待办" disabled={full} maxLength={160} autoComplete="off" value={input}
-      onChange={e=>setInput(e.target.value)} placeholder={full?'已满 300 条，请清理旧任务':'记一件事，回车添加'} onKeyDown={e=>{
+      onChange={e=>{setInput(e.target.value);if(ignoreQuickFor)setIgnoreQuickFor('');}} placeholder={full?'已满 300 条，请清理旧任务':'记一件事（支持「明天15点」「30分钟后」）'} onKeyDown={e=>{
         if(e.key==='Enter'&&!e.shiftKey&&!e.nativeEvent.isComposing){e.preventDefault();void submit(entry);}
       }}/>
     {!full&&<VoiceCapture receive={text=>{setInput((input+text).slice(0,160));requestAnimationFrame(()=>field.current?.focus());}}/>}
     {connected&&<button type="button" title="添加带提醒的待办" aria-label="设置提醒" disabled={full} className="desk-quick-alarm" onClick={()=>edit(entry)}><Bell size={16}/>{quick&&<time>{reminderText(quick.remindAt,now)}</time>}</button>}
     <button type="button" aria-label="添加待办" disabled={full||!entry.text.trim()} onClick={()=>{void submit(entry);field.current?.focus();}}><Send size={18}/></button>
-  </div>;
+  </div></div>;
   const completed=deleted?.completion?tasks.find(t=>t.id===deleted.task.id&&t.done):undefined;
   const undo=deleted&&(deleted.completion?!!completed:!full&&!tasks.some(t=>t.id===deleted.task.id))&&
     <button type="button" className="desk-task-undo" onClick={()=>{

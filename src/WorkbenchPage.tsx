@@ -31,6 +31,7 @@ import {useGrid,useSurface} from './workbenchSurface';
 import './workbench.css';
 import './workbench-widgets.css';
 const LazyFocusMode = lazy(() => import('./WorkbenchFocusMode'));
+const LazyShortcuts = lazy(() => import('./WorkbenchShortcutsDialog'));
 
 const storageKey = 'deskflow-groups';
 const orderKey = 'deskflow-group-order';
@@ -332,6 +333,19 @@ function WorkbenchDirectory({openingSeed,remoteRevision,view,tools:shared,groups
   });
   const selection=useCardSelection();
   const [focusOpen,setFocusOpen]=useState(false);
+  const [shortcutsOpen,setShortcutsOpen]=useState(false);
+  useEffect(()=>{
+    const onQuestionKey=(e:KeyboardEvent)=>{
+      if(e.key!=='?'||e.metaKey||e.ctrlKey||e.altKey)return;
+      const t=e.target as HTMLElement|null;
+      if(t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.tagName==='SELECT'||t.isContentEditable))return;
+      if(document.querySelector('dialog[open]'))return;
+      e.preventDefault();
+      setShortcutsOpen(v=>!v);
+    };
+    window.addEventListener('keydown',onQuestionKey);
+    return ()=>window.removeEventListener('keydown',onQuestionKey);
+  },[]);
   const [importOpen,importLinks]=useState(false);
   const [nasPreset,setNasPreset]=useState<{url:string;title:string;folder?:string;icon?:string}[]|null>(null);
   async function importNasApps(){
@@ -1141,6 +1155,7 @@ function WorkbenchDirectory({openingSeed,remoteRevision,view,tools:shared,groups
   }}>
     {wallpaper.background}
     {focusOpen&&<Suspense fallback={null}><LazyFocusMode tasks={studio.desk.tasks??[]} onCompleteTask={task=>{void studio.saveTasks((studio.desk.tasks??[]).map(t=>t.id===task.id?{...t,done:true,doneAt:Date.now()}:t),task.id);showSiteToast({type:'success',text:'已完成：'+task.text});}} onClose={()=>setFocusOpen(false)}/></Suspense>}
+    {shortcutsOpen&&<Suspense fallback={null}><LazyShortcuts onClose={()=>setShortcutsOpen(false)}/></Suspense>}
     {studio.agenda&&<WorkbenchEditor browse title="日历" done="" save={async()=>{}} close={()=>{
       studio.setAgenda(false);
       const url=new URL(location.href);
