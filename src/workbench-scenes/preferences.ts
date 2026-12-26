@@ -21,7 +21,7 @@ export type PageStyle=SceneChoice&{name:string;iconSize:number;columns:number;ga
 export const defaults={scene:'lake',macId:'',macVideo:false,macPortrait:false,brightness:100,blur:0,color:'#325175',
   endColor:'#cc0044',angle:135,seconds:true,iconSize:50,transparency:68,radius:25,gap:14,columns:0,
   align:'center',autoContrast:true,favorites:[] as SceneChoice[],recent:[] as SceneChoice[],dislikedWallpapers:[] as string[],cycle:'off',cycleScope:'all',pages:[] as PageStyle[],
-  showDescription:true,hideBookmarkUrl:false,immersiveHeader:false,hover:true,textColor:'#ffffff',clockColor:'#ffffff'};
+  showDescription:true,hideBookmarkUrl:false,immersiveHeader:false,hover:true,ambientMood:false,textColor:'#ffffff',clockColor:'#ffffff'};
 export type Preferences=typeof defaults;
 export function validMacId(id:unknown):id is string {
   return typeof id==='string'&&/^[a-z0-9-]{1,48}$/.test(id);

@@ -1,7 +1,7 @@
 // Client-side zero-backend Demo Mode for DeskFlow (activated via ?demo=1, VITE_DEMO_MODE=true, or static-host fallback).
 // All edits (layout, tasks, notes, bookmarks, wallpapers) persist locally in localStorage.
 
-const DEMO_PREFS_KEY = 'deskflow_demo_prefs_v1';
+const DEMO_PREFS_KEY = 'deskflow_demo_prefs_v2';
 
 let installed = false;
 
@@ -36,6 +36,7 @@ function defaultDemoPreferences() {
         { id: 'widget-cal-demo', group: '常用', kind: '日历' },
         { id: 'widget-weather-demo', group: '常用', kind: '天气' },
         { id: 'widget-note-demo', group: '常用', kind: '便签' },
+        { id: 'widget-countdown-demo', group: '常用', kind: '倒数日' },
         { id: 'widget-msg-demo', group: '常用', kind: '消息' },
       ],
       sizes: {
@@ -43,6 +44,7 @@ function defaultDemoPreferences() {
         'widget-cal-demo': '2x3',
         'widget-weather-demo': '2x2',
         'widget-note-demo': '2x2',
+        'widget-countdown-demo': '2x2',
         'widget-msg-demo': '2x1',
       },
       bookmarks: [
@@ -59,18 +61,22 @@ function defaultDemoPreferences() {
     },
     desk: {
       city: '上海',
-      note: '欢迎体验 DeskFlow 零后端演示模式！\n\n- 拖拽卡片或小组件自由排布\n- 右键空白处切换 9 套 WebGL 动态壁纸\n- 按 Cmd/Ctrl + K 试用拼音全局快启',
+      note: '欢迎体验 **DeskFlow** 零后端演示模式！点下方「预览」可直接勾选清单：\n\n- [ ] 双击顶部时钟开启全屏番茄专注（含柔雨白噪音）\n- [ ] 按 `?` 查看全部工作台快捷键\n- [ ] 按 `Cmd/Ctrl + K` 试用拼音全局快启\n- [x] 打开 DeskFlow 在线演示站',
       notes: [
         {
           id: 'note-welcome',
-          text: '欢迎体验 DeskFlow 零后端演示模式！\n\n- 拖拽卡片或小组件自由排布\n- 右键空白处切换 9 套 WebGL 动态壁纸\n- 按 Cmd/Ctrl + K 试用拼音全局快启',
+          text: '欢迎体验 **DeskFlow** 零后端演示模式！点下方「预览」可直接勾选清单：\n\n- [ ] 双击顶部时钟开启全屏番茄专注（含柔雨白噪音）\n- [ ] 按 `?` 查看全部工作台快捷键\n- [ ] 按 `Cmd/Ctrl + K` 试用拼音全局快启\n- [x] 打开 DeskFlow 在线演示站',
           updatedAt: now,
         },
         {
           id: 'note-ideas',
-          text: '产品灵感草稿：\n1. 支持自定义主题配色\n2. 导出配置 JSON 跨设备迁移',
+          text: '产品灵感草稿：\n- [ ] 支持自定义主题配色\n- [ ] 导出配置 JSON 跨设备迁移',
           updatedAt: now - 3600000,
         },
+      ],
+      countdowns: [
+        { id: 'cd-newyear', title: '2027 新年倒计时', date: '2027-01-01' },
+        { id: 'cd-q1', title: 'Q1 版本里程碑', date: '2027-03-31' },
       ],
       tasks: [
         { id: 'demo-task-1', text: '体验四列拖拽看板与优先级星标', date: today, priority: 1, done: false },

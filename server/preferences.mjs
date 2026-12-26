@@ -114,6 +114,7 @@ const fields = {
     hideBookmarkUrl: boolean,
     immersiveHeader: boolean,
     hover: boolean,
+    ambientMood: boolean,
   }),
   search: shape({ name: title, custom: list(engine, 32), suggest: boolean, history: boolean, directAppEnter: boolean }),
   layout: shape({

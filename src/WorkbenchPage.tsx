@@ -1047,7 +1047,9 @@ function WorkbenchDirectory({openingSeed,remoteRevision,view,tools:shared,groups
   const liftedTool=lift&&toolsById.get(preview!.item.id);
   const liftedWidget=blocks.find(block=>block.id===liftedTool?.id);
   const LiftedIcon=liftedWidget&&widgetIcons[liftedWidget.kind];
+  const ambientMood=prefs.ambientMood?(h=>h>=21||h<6?'night':h>=17?'dusk':'day')(new Date().getHours()):undefined;
   return <div ref={directory} className="workbench-directory"
+    data-ambient-mood={ambientMood}
     style={{...cardGlass,'--desk-icon':prefs.iconSize+'px',
       '--desk-radius':prefs.radius+'%','--desk-gap':prefs.gap+'px','--desk-color-title':light?'#122843':prefs.clockColor,
       '--desk-color-text':light?'#142b42':prefs.textColor,'--desk-columns':prefs.columns||undefined} as React.CSSProperties}

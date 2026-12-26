@@ -640,6 +640,7 @@ export function useWallpaper(view:WorkbenchView,openingSeed:number,canManage:boo
           <strong>标题与时钟</strong>
           <label className="desk-check"><input type="checkbox" checked={prefs.autoContrast} onChange={e=>change({autoContrast:e.target.checked})}/>自动文字对比度</label>
           <label className="desk-check"><input type="checkbox" checked={prefs.seconds} onChange={e=>change({seconds:e.target.checked})}/>显示秒数</label>
+          <label className="desk-check"><input type="checkbox" checked={!!prefs.ambientMood} onChange={e=>change({ambientMood:e.target.checked})}/><span>随早晚自动调氛围<em>傍晚微暖、深夜柔和护眼</em></span></label>
           <ColorChoice label="标题颜色" value={prefs.clockColor} onChange={hex=>change({autoContrast:false,clockColor:hex})}/>
           <div className="desk-section-head">
             <strong>卡片与图标</strong>
